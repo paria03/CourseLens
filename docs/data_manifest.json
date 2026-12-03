@@ -1,0 +1,57 @@
+{
+  "version": "issue-4-v1",
+  "base_commit": "81a37d016730a0333076d6c4f6fb232de7d889e2",
+  "freeze": {
+    "status": "candidate",
+    "audit_date": "2026-12-03",
+    "timezone": "America/Los_Angeles",
+    "tracking_issue": "https://github.com/paria03/CourseLens/issues/4",
+    "announcement_issue": "https://github.com/paria03/CourseLens/issues/1",
+    "announcement_status": "pending owner review and authorization",
+    "change_policy": "After the freeze, coordinate any data or label correction, update the version and hashes, and rerun every affected method."
+  },
+  "source_pdfs": [
+    {
+      "lecture": "03",
+      "document": "03 - Language Models.pdf",
+      "reviewed_filename": "03 - Language Models (1).pdf",
+      "sha256": "b0724ca94553262238401038c2778660cc0d49da71919d8a33928fa02074e80d",
+      "pages": 55,
+      "excluded_pages": [1, 2, 26],
+      "chunks": 52
+    },
+    {
+      "lecture": "04",
+      "document": "04 - Statistical Task Classification.pdf",
+      "reviewed_filename": "04 - Statistical Task Classification.pdf",
+      "sha256": "1e4b87ae4559cf275e30abe6dc37c25fd456c97bd85bd390d37a5a7c6685fea6",
+      "pages": 42,
+      "excluded_pages": [1, 2, 24],
+      "chunks": 39
+    }
+  ],
+  "files": {
+    "data/chunks.csv": {
+      "rows": 91,
+      "sha256": "b49976243a3625c5de5cbce2abe0e17d468c3d97a4fea0e1a61dea967306c9af",
+      "historical_sha256": "b9b0c24404c4dbb0331fd71f8841a877c517dd7aefa531feb286b929de5b8b98",
+      "changed_text_rows": 62
+    },
+    "data/questions.csv": {
+      "split": "development",
+      "rows": 30,
+      "sha256": "6e7c2d370c8bb88ca2008d869b453ea278ba855139814b2bf742cde0ac619a63",
+      "historical_sha256": "bb97fa0ffb682258282ccb7ceb96b4784fe392a8e0bbe80c346a3c639177d6c8",
+      "by_question_type": {
+        "direct": 15,
+        "paraphrased": 15
+      },
+      "by_lecture": {
+        "03": 15,
+        "04": 15
+      },
+      "changed_wording_rows": 3,
+      "changed_gold_ids": 0
+    }
+  }
+}

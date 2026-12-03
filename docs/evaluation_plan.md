@@ -9,10 +9,10 @@ The dataset covers two lectures from our NLP course:
 - **Lecture 3:** `03 - Language Models.pdf` (language models, smoothing, perplexity)
 - **Lecture 4:** `04 - Statistical Task Classification.pdf` (Naive Bayes, TF-IDF, logistic regression, evaluating classifiers)
 
-It has two parts:
-
-- **91 searchable chunks** (52 from Lecture 3, 39 from Lecture 4). Each chunk is the extracted text of one slide. Title and section-divider slides with no content of their own are not included (Lecture 3 slides 1, 2 and 26; Lecture 4 slides 1, 2 and 24).
-- **30 evaluation questions**, each linked to the one chunk that answers it.
+The dataset has one chunk per included slide and one primary gold chunk per
+development question. The [corpus audit](data_review.md) explains the slide
+selection and transcription decisions. The [data manifest](data_manifest.json)
+records the counts and file checksums.
 
 ## 2. Dataset Structure
 
@@ -21,10 +21,10 @@ It has two parts:
 | Column | Contents |
 |---|---|
 | `chunk_id` | Unique ID built from lecture and slide, e.g. `L03_p15` = Lecture 3, slide 15 |
-| `text` | Text extracted from the slide |
+| `text` | Searchable slide text, with verified equations and descriptions where needed |
 | `document` | Source PDF file name |
 | `page` | Slide number in the PDF |
-| `n_words` | Number of words in `text` (8 to 126 per chunk, median 66) |
+| `n_words` | Whitespace-delimited count, computed with `len(text.split())` |
 
 **`data/questions.csv`**: the evaluation questions.
 
@@ -37,7 +37,8 @@ It has two parts:
 | `page` | Slide that answers the question |
 | `correct_chunk_id` | The `chunk_id` from `chunks.csv` that answers the question |
 
-The questions are balanced: 15 per lecture and 15 of each type. They are conceptual rather than calculation-based, and every one is answered by the lecture slides alone, with no outside knowledge needed.
+The [question review](question_review.md) records the evidence and relevant
+alternatives for the conceptual questions.
 
 ## 3. Question Types
 
@@ -49,9 +50,12 @@ Example pair, both answered by chunk `L03_p15` (the Markov assumption slide):
 | | Question |
 |---|---|
 | Direct (Q04) | *What is the Markov assumption in n-gram language models?* |
-| Paraphrased (Q05) | *Why do n-gram models only look at the previous one or two words instead of everything earlier in the sentence?* |
+| Paraphrased (Q05) | *Why can a language model look at just a few previous words instead of the whole sentence so far?* |
 
-The dataset has four such pairs (Q01/Q02, Q04/Q05, Q17/Q18, Q25/Q26). Each pair shares the same `correct_chunk_id`, so the only difference between the two questions is the wording.
+Four direct/paraphrased pairs share a gold chunk (Q01/Q02, Q04/Q05, Q17/Q18,
+Q25/Q26). Some prompts ask about different aspects of the same concept. For
+example, Q04 asks what the Markov assumption is, and Q05 asks why a shorter
+history can be useful.
 
 ## 4. Evaluation Methodology
 
@@ -64,7 +68,9 @@ For each question, the retrieval system returns a ranked list of chunk IDs. A re
   `Top-3 = (# questions where correct_chunk_id is in ranks 1–3) / 30`
   *If the student scans a short list, how often is the answer in it?*
 
-Top-3 is always at least as high as Top-1. A large gap between them means the system finds the right area but ranks a related slide first.
+The gap between Top-1 and Top-3 is the share of questions whose gold chunk
+appears second or third. Judging whether the first-ranked slide is related
+requires reviewing that slide separately.
 
 **Illustrative example** (made-up IDs, not a result):
 
@@ -81,14 +87,19 @@ Here Top-1 = 1/3 and Top-3 = 2/3.
 We report Top-1 and Top-3 for:
 
 - **All 30 questions** (the headline numbers).
-- **Direct vs paraphrased** (15 each). This is the main comparison. We expect a keyword-based retriever to do worse on paraphrased questions; whether a meaning-based retriever narrows that gap is a question for later experiments. The four pairs give a like-for-like check of the same answer under different wording.
+- **Direct vs paraphrased** (15 each). This is the main comparison. We expect
+  a keyword-based retriever to do worse on paraphrased questions. Later
+  experiments can test whether semantic retrieval narrows the gap. The four
+  pairs hold the gold chunk fixed and provide examples for comparison. Any
+  differences in what the prompts ask limit what the pairs can tell us
+  about wording alone.
 - **Lecture 3 vs Lecture 4** (15 each), to spot a system that favours one lecture.
 
 These are overlapping breakdowns of the same 30 questions, not separate datasets. For each miss we will also note what was retrieved instead: a related slide (e.g. a summary slide, or the same concept in the other lecture) or something unrelated.
 
 ## 6. Initial TF-IDF Results
 
-Our first baseline represents each of the 91 chunks as a TF-IDF vector, ranks chunks by cosine similarity to the question, and scores the ranking against `correct_chunk_id` as described in section 4. Results on all 30 questions, as presented in Project Update 2:
+Our first baseline represents each of the 91 chunks as a TF-IDF vector, ranks chunks by cosine similarity to the question, and scores the ranking against `correct_chunk_id` as described in section 4. The table below records the historical results on the original corpus and questions, as presented in Project Update 2.
 
 | Question group | Questions | Top-1 | Top-3 |
 |---|---|---|---|
@@ -104,23 +115,20 @@ Our first baseline represents each of the 91 chunks as a TF-IDF vector, ranks ch
 
 ## 7. Current Status
 
-- **Dataset complete.** All 30 questions have a `correct_chunk_id`, and every one was verified by reading the chunk text, not just by matching document and page. A chunk was accepted only if it fully answers the question by itself. The supporting slide evidence for each question is recorded in a separate review document (`question_review.md`).
-- **TF-IDF baseline and initial evaluation complete.** Top-1 and Top-3 results for all 30 questions are in section 6.
+- **Team freeze announcement pending.** The manifest records the freeze candidate.
+- **Historical TF-IDF baseline preserved.** The [reproducibility notes](data_review.md#historical-baseline-and-audit-check) explain how to rerun the baseline without overwriting the tracked outputs and record the development checks on the audited data.
 - **Still planned:**
   - a keyword-only baseline for comparison;
   - parameter tuning (no parameter search has been run yet);
   - error analysis of individual misses;
   - semantic retrieval experiments, such as word embeddings, on the same labeled questions.
 
-See `results/tfidf_metrics.json` for configuration and breakdowns and `results/tfidf_predictions.csv` for individual rankings. Run `python evaluate_tfidf.py` to reproduce the results.
-
 ## 8. Limitations
 
 - **Small dataset.** With 30 questions, each question is worth about 3.3 percentage points overall and 6.7 points within a 15-question group, so small differences between systems or groups should not be over-interpreted.
 - **Exact chunk-ID scoring and overlapping concepts.** Some ideas appear on more than one slide, such as Laplace smoothing and Bayes' Rule in both lectures, and the summary slides that restate earlier definitions. Because each question has a single correct chunk, retrieving a related slide counts as a miss even when it is relevant. We will flag these cases in the error analysis rather than count them as correct.
-- **Text-extraction issues.** Chunks contain text extracted from the slides, so:
-  - formulas that appear only as images are missing;
-  - tables come out flattened;
-  - on two-column slides, headings can end up separated from their text (e.g. the L1/L2 regularisation slide).
-
-  We checked that every assigned chunk still answers its question, but these issues could affect how well a retrieval system matches some slides.
+- **Text representation.** The historical extraction lost image formulas,
+  table structure, and column associations. The audit restored verified
+  information, including the L1/L2 comparison. The resulting passages still
+  condense some visual material, and the [corpus audit](data_review.md#source-caveats)
+  documents source discrepancies that limit which claims can be made.
