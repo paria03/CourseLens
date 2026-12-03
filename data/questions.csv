@@ -3,9 +3,9 @@ Q01,What is the definition of a language model?,direct,03 - Language Models.pdf,
 Q02,How can a computer figure out whether a sentence sounds natural instead of being a random jumble of words?,paraphrased,03 - Language Models.pdf,5,L03_p05
 Q03,Why isn't just counting how often each word appears enough to tell a real sentence apart from a scrambled one?,paraphrased,03 - Language Models.pdf,10,L03_p10
 Q04,What is the Markov assumption in n-gram language models?,direct,03 - Language Models.pdf,15,L03_p15
-Q05,Why do n-gram models only look at the previous one or two words instead of everything earlier in the sentence?,paraphrased,03 - Language Models.pdf,15,L03_p15
-Q06,Could the same probability model we use for predicting words also help sort messages into junk vs. not junk?,paraphrased,03 - Language Models.pdf,24,L03_p24
-Q07,"Why would my model give a perfectly reasonable sentence like ""I like rain"" a probability of zero?",paraphrased,03 - Language Models.pdf,28,L03_p28
+Q05,Why can a language model look at just a few previous words instead of the whole sentence so far?,paraphrased,03 - Language Models.pdf,15,L03_p15
+Q06,Can estimating word probabilities also help sort messages into junk vs. not junk?,paraphrased,03 - Language Models.pdf,24,L03_p24
+Q07,"If my model uses only patterns it saw during training, why might it give a perfectly reasonable sentence like ""I like rain"" a probability of zero?",paraphrased,03 - Language Models.pdf,28,L03_p28
 Q08,What is perplexity and how is it defined for a language model?,direct,03 - Language Models.pdf,29,L03_p29
 Q09,"If a model has a perplexity of 10, what does that mean, and is a lower or higher number better?",direct,03 - Language Models.pdf,30,L03_p30
 Q10,How does Laplace (add-one) smoothing work?,direct,03 - Language Models.pdf,32,L03_p32
