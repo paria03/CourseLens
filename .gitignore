@@ -1,3 +1,14 @@
 .venv/
 __pycache__/
 *.pyc
+.DS_Store
+.env
+.env.*
+!.env.example
+.cache/
+models/
+model_cache/
+*.safetensors
+*.pt
+*.pth
+.pytest_cache/
