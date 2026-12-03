@@ -1,6 +1,28 @@
 # CourseLens
 KAP: Krishna, Angelina, Paria
 
+## Shared interface for the app and evaluation
+
+New components should use `retrieval.py` rather than import the CLI's internal
+functions:
+
+```python
+from retrieval import available_methods, build_retriever
+
+retriever = build_retriever("tfidf")
+matches = retriever.search("Why do we use smoothing?", top_k=3)
+```
+
+Only TF-IDF is implemented in this scaffold. `available_methods()` lists working
+methods; the reserved keyword and embedding methods fail explicitly until added.
+Each match includes passage text, chunk ID, source document, integer page number
+and similarity score. See [the interface contract](docs/interfaces.md) for exact
+behavior and [CONTRIBUTING.md](CONTRIBUTING.md) for file ownership and PR rules.
+
+The top-level requirements file currently includes the retrieval dependencies.
+Component owners add app/evaluation packages in their own requirements files;
+Paria coordinates their inclusion in the shared installation command.
+
 ## Run the TF-IDF baseline
 
 Use Python 3.11 or newer. From the repository folder:
