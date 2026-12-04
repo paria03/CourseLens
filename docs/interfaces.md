@@ -9,7 +9,7 @@ or fields. The initial implementation is tracked in issue #3.
 ```python
 from retrieval import available_methods, build_retriever
 
-print(available_methods())  # ["tfidf"] for now
+print(available_methods())  # ["keyword", "tfidf"]
 retriever = build_retriever(method="tfidf")
 matches = retriever.search("Why do we use smoothing?", top_k=3)
 
@@ -24,9 +24,9 @@ used to fit the vocabulary or IDF.
 
 ### Method names and availability
 
-| Method ID | Status in this scaffold |
+| Method ID | Status |
 |---|---|
-| `keyword` | Reserved, not implemented |
+| `keyword` | Implemented using distinct word overlap; see [retrieval settings](retrieval.md) |
 | `tfidf` | Implemented using the existing baseline |
 | `word_embeddings` | Reserved, not implemented |
 | `sentence_transformer` | Reserved, not implemented |
@@ -50,7 +50,8 @@ directory.
 The CSV requires `chunk_id`, `text`, `document` and `page` columns. Extra columns
 such as `n_words` are allowed and retained. IDs must be nonempty and unique,
 text and source document must be nonempty, and page must be a positive integer.
-Invalid data or a corpus without a usable TF-IDF vocabulary raises `ValueError`.
+Invalid data raises `ValueError`. TF-IDF also raises `ValueError` for a corpus
+without a usable vocabulary.
 Missing/unreadable files raise the normal `FileNotFoundError`/`OSError`.
 
 ### Match fields

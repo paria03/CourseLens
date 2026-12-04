@@ -1,0 +1,58 @@
+# Retrieval methods
+
+## Keyword matching
+
+Keyword matching counts how many different words the question and passage share.
+For example, "unseen words words" and "Smoothing unseen words" share two words,
+so the score is `2.0`. Repeating a word does not increase the score.
+
+We lowercase both texts and split them into word tokens with `\b\w+\b`.
+Punctuation separates tokens. Single letters, numbers and underscores are kept.
+We keep common words such as "the" and "is", and do not stem words or expand
+synonyms. Only the passage's `text` field contributes to the score.
+
+```python
+from retrieval import build_retriever
+
+retriever = build_retriever(method="keyword")
+matches = retriever.search("Why use smoothing for unseen words?", top_k=3)
+
+for match in matches:
+    print(match["score"], match["document"], match["page"])
+    print(match["text"])
+```
+
+Build once and reuse the retriever. Passage words are prepared when it loads
+the CSV. Results are sorted by decreasing score, then by chunk ID for ties.
+Blank, punctuation-only and no-overlap questions return no results. `top_k`
+must be a positive integer, excluding booleans. Search returns at most that
+many positive-score matches.
+
+The result includes the original passage, chunk ID, document, integer page and
+float score. Extra columns such as `slide_title`, `section` and `topic` are
+preserved when present. They are optional and do not affect ranking. Rebuild
+the retriever after changing the corpus; an existing instance keeps its loaded
+snapshot. Keyword matching uses only Python's standard library.
+
+This is a simple baseline. It misses synonyms and different word forms, ignores
+word order, and gives common words the same weight as distinctive words. Longer
+passages have more chances to share words. A high score does not mean the
+passage supports an answer, and the score is not a probability.
+
+## TF-IDF
+
+Use `build_retriever(method="tfidf")` for the existing TF-IDF baseline. Its
+tokenization, weights, cosine scores and ranking are unchanged by the keyword
+implementation. Scores from the two methods use different scales.
+
+## Checks and evaluation
+
+```bash
+python -m unittest discover -s tests -p 'test_retrieval*.py' -v
+```
+
+Tests use small made-up passages for keyword scoring and compare the TF-IDF
+adapter with the existing implementation on development questions. Do not tune
+on the held-out questions or QA evaluation cases. Krishna owns official
+benchmark runs and committed result files; final comparisons wait for the
+completed corpus freeze in issue #27.
