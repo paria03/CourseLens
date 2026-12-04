@@ -85,6 +85,28 @@ class KeywordTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_retriever("keyword", self.chunks_path)
 
+    def test_malformed_csv_is_rejected(self):
+        bad_csvs = [
+            "chunk_id,text,document,page,text\nA,first,lecture.pdf,1,second\n",
+            "chunk_id,text,document,page,topic,topic\nA,text,lecture.pdf,1,one,two\n",
+            "chunk_id,text,document,page\nA,cat,lecture.pdf,1,extra\n",
+            "chunk_id,text,document,page,topic\nA,cat,lecture.pdf,1\n",
+            'chunk_id,text,document,page\nA,"cat,lecture.pdf,1\n',
+            'chunk_id,text,document,page\nA,"cat"oops,lecture.pdf,1\n',
+        ]
+        for bad_csv in bad_csvs:
+            self.chunks_path.write_text(bad_csv)
+            with self.subTest(csv=bad_csv), self.assertRaises(ValueError):
+                build_retriever("keyword", self.chunks_path)
+
+    def test_blank_metadata_and_quoted_multiline_text_are_valid(self):
+        text = 'cat, "dog"\nsmoothing'
+        self.write_chunks([["A", text, "lecture.pdf", "1", ""]])
+        retriever = build_retriever("keyword", self.chunks_path)
+        match = retriever.search("cat")[0]
+        self.assertEqual(match["topic"], "")
+        self.assertEqual(match["text"], text)
+
     def test_default_path_and_old_csv_without_metadata(self):
         self.chunks_path.write_text(
             "chunk_id,text,document,page\nA,smoothing,lecture.pdf,1\n"

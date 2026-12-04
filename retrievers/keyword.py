@@ -16,11 +16,23 @@ class KeywordRetriever:
             chunks_path = Path(__file__).resolve().parents[1] / "data" / "chunks.csv"
 
         with Path(chunks_path).open(encoding="utf-8-sig", newline="") as file:
-            reader = csv.DictReader(file)
-            required_fields = {"chunk_id", "text", "document", "page"}
-            if not required_fields.issubset(reader.fieldnames or []):
-                raise ValueError("Chunks CSV needs chunk_id, text, document and page columns.")
-            self.chunks = list(reader)
+            try:
+                reader = csv.DictReader(file, strict=True)
+                fields = reader.fieldnames or []
+                required_fields = {"chunk_id", "text", "document", "page"}
+                if not required_fields.issubset(fields):
+                    raise ValueError("Chunks CSV needs chunk_id, text, document and page columns.")
+                if len(fields) != len(set(fields)):
+                    raise ValueError("Chunks CSV must not have duplicate column names.")
+
+                self.chunks = []
+                for chunk in reader:
+                    # Missing cells become None; explicitly blank cells stay "".
+                    if None in chunk or None in chunk.values():
+                        raise ValueError("Each chunks CSV row must match the header's cell count.")
+                    self.chunks.append(chunk)
+            except csv.Error as error:
+                raise ValueError(f"Invalid chunks CSV: {error}") from error
 
         if not self.chunks:
             raise ValueError("The chunks CSV has no passages.")

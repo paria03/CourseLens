@@ -30,7 +30,11 @@ many positive-score matches.
 
 The result includes the original passage, chunk ID, document, integer page and
 float score. Extra columns such as `slide_title`, `section` and `topic` are
-preserved when present. They are optional and do not affect ranking. Rebuild
+preserved when present. They are optional and do not affect ranking. CSV headers
+must be unique and every row must have the same number of cells as the header.
+Explicitly blank optional cells are allowed; missing cells, extra cells and
+malformed quoting raise `ValueError`. Valid quoted commas/newlines are allowed.
+Rebuild
 the retriever after changing the corpus; an existing instance keeps its loaded
 snapshot. Keyword matching uses only Python's standard library.
 
