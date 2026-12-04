@@ -4,6 +4,7 @@ import csv
 import hashlib
 from pathlib import Path
 import re
+from tempfile import NamedTemporaryFile
 from urllib.request import urlretrieve
 
 import numpy as np
@@ -25,7 +26,8 @@ def load_word_vectors():
 
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
     if not MODEL_PATH.exists():
-        download_path = MODEL_PATH.with_suffix(".download")
+        with NamedTemporaryFile(dir=MODEL_PATH.parent, suffix=".download", delete=False) as file:
+            download_path = Path(file.name)
         try:
             urlretrieve(MODEL_URL, download_path)
             if hashlib.md5(download_path.read_bytes()).hexdigest() != MODEL_MD5:
@@ -45,11 +47,23 @@ class WordEmbeddingRetriever:
             chunks_path = PROJECT_FOLDER / "data" / "chunks.csv"
 
         with Path(chunks_path).open(encoding="utf-8-sig", newline="") as file:
-            reader = csv.DictReader(file)
-            required_fields = {"chunk_id", "text", "document", "page"}
-            if not required_fields.issubset(reader.fieldnames or []):
-                raise ValueError("Chunks CSV needs chunk_id, text, document and page columns.")
-            self.chunks = list(reader)
+            try:
+                reader = csv.DictReader(file, strict=True)
+                fields = reader.fieldnames or []
+                required_fields = {"chunk_id", "text", "document", "page"}
+                if not required_fields.issubset(fields):
+                    raise ValueError("Chunks CSV needs chunk_id, text, document and page columns.")
+                if len(fields) != len(set(fields)):
+                    raise ValueError("Chunks CSV must not have duplicate column names.")
+
+                self.chunks = []
+                for chunk in reader:
+                    # Missing cells become None; explicitly blank cells stay "".
+                    if None in chunk or None in chunk.values():
+                        raise ValueError("Each chunks CSV row must match the header's cell count.")
+                    self.chunks.append(chunk)
+            except csv.Error as error:
+                raise ValueError(f"Invalid chunks CSV: {error}") from error
 
         if not self.chunks:
             raise ValueError("The chunks CSV has no passages.")

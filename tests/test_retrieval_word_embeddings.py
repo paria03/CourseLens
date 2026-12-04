@@ -1,6 +1,7 @@
 """Use tiny word vectors to check the method without downloading a model."""
 
 import csv
+from concurrent.futures import ThreadPoolExecutor
 import gzip
 import hashlib
 import os
@@ -8,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from threading import Barrier
 import unittest
 from unittest.mock import patch
 
@@ -115,6 +117,29 @@ class WordEmbeddingTests(unittest.TestCase):
             build_retriever("word_embeddings", self.chunks_path)
         self.loader.assert_not_called()
 
+    def test_malformed_csv_is_rejected_before_loading_model(self):
+        bad_csvs = [
+            "chunk_id,text,document,page,text\nA,first,lecture.pdf,1,second\n",
+            "chunk_id,text,document,page,topic,topic\nA,text,lecture.pdf,1,one,two\n",
+            "chunk_id,text,document,page\nA,cat,lecture.pdf,1,extra\n",
+            "chunk_id,text,document,page,topic\nA,cat,lecture.pdf,1\n",
+            'chunk_id,text,document,page\nA,"cat,lecture.pdf,1\n',
+            'chunk_id,text,document,page\nA,"cat"oops,lecture.pdf,1\n',
+        ]
+        for bad_csv in bad_csvs:
+            self.chunks_path.write_text(bad_csv)
+            with self.subTest(csv=bad_csv), self.assertRaises(ValueError):
+                build_retriever("word_embeddings", self.chunks_path)
+        self.loader.assert_not_called()
+
+    def test_blank_metadata_and_quoted_multiline_text_are_valid(self):
+        text = 'cat, "dog"\nkitten'
+        self.write_chunks([["A", text, "lecture.pdf", "1", ""]])
+        retriever = build_retriever("word_embeddings", self.chunks_path)
+        match = retriever.search("cat")[0]
+        self.assertEqual(match["topic"], "")
+        self.assertEqual(match["text"], text)
+
     def test_old_csv_and_default_path_from_another_directory(self):
         self.chunks_path.write_text("chunk_id,text,document,page\nA,cat,lecture.pdf,1\n")
         retriever = build_retriever("word_embeddings", str(self.chunks_path))
@@ -172,7 +197,28 @@ class ModelCacheTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     load_word_vectors()
         self.assertFalse(self.model_path.exists())
-        self.assertFalse(self.model_path.with_suffix(".download").exists())
+        self.assertEqual(list(self.model_path.parent.glob("*.download")), [])
+
+    def test_concurrent_downloads_use_separate_temporary_files(self):
+        barrier = Barrier(2)
+        download_paths = []
+
+        def download_fixture(url, path):
+            download_paths.append(path)
+            path.write_bytes(self.payload)
+            # Both workers finish writing before either publishes its file.
+            barrier.wait(timeout=5)
+
+        with patch("retrievers.word_embeddings.urlretrieve", side_effect=download_fixture):
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                first = executor.submit(load_word_vectors)
+                second = executor.submit(load_word_vectors)
+                self.assertEqual(first.result().vector_size, 2)
+                self.assertEqual(second.result().vector_size, 2)
+
+        self.assertEqual(len(set(download_paths)), 2)
+        self.assertEqual(self.model_path.read_bytes(), self.payload)
+        self.assertEqual(list(self.model_path.parent.glob("*.download")), [])
 
     def test_corrupt_cache_fails_without_silent_replacement(self):
         self.model_path.parent.mkdir()
@@ -187,6 +233,7 @@ class ModelCacheTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 load_word_vectors()
         self.assertFalse(self.model_path.exists())
+        self.assertEqual(list(self.model_path.parent.glob("*.download")), [])
 
 
 if __name__ == "__main__":

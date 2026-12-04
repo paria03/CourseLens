@@ -82,7 +82,9 @@ The first build downloads the fixed file to `model_cache/` inside the project.
 That folder is ignored by Git. Subsequent builds verify and read the cached
 file, so they work offline. Build once and reuse the retriever in the app:
 search does not reload weights or recalculate passage vectors. Importing a
-module does not download anything. Download/permission/checksum errors are
+module does not download anything. Concurrent downloads use separate temporary
+files, verify each checksum and atomically replace the shared cache file.
+Download/permission/checksum errors are
 reported rather than silently switching methods. If a cache checksum fails,
 delete that file and build again. Leave model files out of PRs.
 
@@ -112,7 +114,10 @@ for match in matches:
    vectors. The zero cutoff is a ranking policy, not a QA confidence threshold.
 
 Only passage `text` is embedded. Source fields and optional metadata are
-preserved without affecting scores. Rebuild after any corpus/model change;
+preserved without affecting scores. The same strict CSV rules as keyword search
+apply: unique headers, matching row cell counts and valid quoting, with explicitly
+blank optional metadata allowed. Invalid CSVs raise `ValueError` before loading
+the model. Rebuild after any corpus/model change;
 the retriever holds a snapshot. For reproducibility, record the model ID,
 file checksum, loader/dependency versions, these settings and corpus hash
 alongside official comparison runs.
