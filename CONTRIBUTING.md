@@ -34,8 +34,11 @@ code as part of an unrelated task.
    in the PR. Keep personal files and presentation binaries out of code PRs.
 4. Coordinate changes to `docs/interfaces.md` before implementing them. App and
    evaluator code should consume the contract, not another person's internals.
-5. Paria coordinates merges one at a time after affected owners review interface
-   or data changes. No direct project-work pushes or force-pushes to `main`.
+5. Each author may merge their own PR after at least one other teammate approves
+   it and the relevant checks pass. Include affected owners in interface/data
+   reviews. Paria's separate permission is not required. Follow dependency order
+   and coordinate merges that touch the same files. No direct project-work
+   pushes or force-pushes to `main`.
 6. Before final review, update your branch from `main` and rerun affected checks.
    If a conflict appears, contact the file owner and resolve it deliberately.
    Do not replace an entire shared file just to clear conflict markers.
