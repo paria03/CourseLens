@@ -131,6 +131,11 @@ the completed frozen corpus, not inferred from the smoke example.
 
 ## Checks and evaluation
 
+Each implemented retriever exposes `get_metadata()` for evaluation logging.
+See the [configuration contract](interfaces.md#retriever-configuration-metadata)
+for its fields and the #12/#13 handoff. The getter reports settings and installed
+versions without running another search or changing rankings.
+
 ```bash
 python -m unittest discover -s tests -p 'test_retrieval*.py' -v
 ```

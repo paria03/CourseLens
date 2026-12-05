@@ -9,8 +9,11 @@ from urllib.request import urlretrieve
 
 import numpy as np
 
+from ._metadata import dependency_versions
+
 
 MODEL_NAME = "glove-wiki-gigaword-50"
+TOKEN_PATTERN = r"\b\w+\b"
 MODEL_URL = (
     "https://github.com/piskvorky/gensim-data/releases/download/"
     "glove-wiki-gigaword-50/glove-wiki-gigaword-50.gz"
@@ -88,6 +91,8 @@ class WordEmbeddingRetriever:
                 raise ValueError(f"Passage {chunk_id} needs a positive page number.")
 
         self.word_vectors = load_word_vectors()
+        self.model_id = MODEL_NAME
+        self.model_revision = f"md5:{MODEL_MD5}"
         self.prepared_passages = []
         for chunk in self.chunks:
             vector = self.get_vector(chunk["text"])
@@ -95,7 +100,7 @@ class WordEmbeddingRetriever:
 
     def get_vector(self, text):
         """Average known word vectors, then normalize the result for cosine."""
-        words = re.findall(r"\b\w+\b", text.lower())
+        words = re.findall(TOKEN_PATTERN, text.lower())
         vector = np.zeros(self.word_vectors.vector_size)
         count = 0
         for word in words:
@@ -111,6 +116,31 @@ class WordEmbeddingRetriever:
         if length > 0:
             vector = vector / length
         return vector
+
+    def get_metadata(self):
+        """Describe the loaded resource and the mean-vector search settings."""
+        return {
+            "method": "word_embeddings",
+            "retrieval_parameters": {
+                "token_pattern": TOKEN_PATTERN,
+                "lowercase": True,
+                "stop_words": None,
+                "stemming": False,
+                "word_counts": "token_occurrences",
+                "pooling": "mean_in_vocabulary",
+                "normalization": "l2_after_mean",
+                "word_vector_normalization": None,
+                "oov_policy": "skip_unknown_words",
+                "zero_information_policy": "no_matches",
+                "vector_size": int(self.word_vectors.vector_size),
+                "score": "cosine",
+                "score_min_exclusive": 0.0,
+                "tie_break": "chunk_id_ascending",
+            },
+            "model_id": self.model_id,
+            "model_revision": self.model_revision,
+            "dependency_versions": dependency_versions(("gensim", "numpy", "scipy", "smart-open")),
+        }
 
     def search(self, question, top_k=3):
         if not isinstance(question, str):
