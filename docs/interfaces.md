@@ -9,7 +9,7 @@ or fields. The initial implementation is tracked in issue #3.
 ```python
 from retrieval import available_methods, build_retriever
 
-print(available_methods())  # ["keyword", "tfidf", "word_embeddings"]
+print(available_methods())  # ["keyword", "tfidf", "word_embeddings", "sentence_transformer"]
 retriever = build_retriever(method="tfidf")
 matches = retriever.search("Why do we use smoothing?", top_k=3)
 
@@ -29,7 +29,7 @@ used to fit the vocabulary or IDF.
 | `keyword` | Implemented using distinct word overlap; see [retrieval settings](retrieval.md) |
 | `tfidf` | Implemented using the existing baseline |
 | `word_embeddings` | Implemented using mean GloVe vectors; see [retrieval settings](retrieval.md#static-word-embeddings) |
-| `sentence_transformer` | Reserved, not implemented |
+| `sentence_transformer` | Implemented using pinned MiniLM sentence embeddings; see [retrieval settings](retrieval.md#sentence-transformer) |
 
 `available_methods()` returns a fresh list of implemented method IDs only.
 The UI should build its choices from this list. It will eventually contain
@@ -133,8 +133,9 @@ dictionary must not change the retriever or later metadata calls.
   policy. The resource is `glove-wiki-gigaword-50`, identified by verified checksum
   `md5:c289bc5d7f2f02c6dc9f2f9b67641813`. The model identity is retained at build
   time; versions cover Gensim, NumPy, SciPy and smart-open.
-- The sentence transformer in #8 must implement this same method and report its
-  pinned full model revision. It remains unavailable until implemented.
+- The sentence transformer reports its pinned full model revision, loaded
+  dimensions, encoding settings and passage-cache key. Versions cover Sentence
+  Transformers, PyTorch, Transformers, Tokenizers, Hugging Face Hub and NumPy.
 
 Calling the getter does not rebuild, download, fit or search. It reads package
 versions from installed distribution metadata; missing package metadata raises

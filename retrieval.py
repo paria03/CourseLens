@@ -6,7 +6,7 @@ METHOD_NAMES = ("keyword", "tfidf", "word_embeddings", "sentence_transformer")
 
 def available_methods():
     """List working methods only, so the UI does not offer unfinished ones."""
-    return ["keyword", "tfidf", "word_embeddings"]
+    return ["keyword", "tfidf", "word_embeddings", "sentence_transformer"]
 
 
 def build_retriever(method="tfidf", chunks_path=None):
@@ -25,6 +25,11 @@ def build_retriever(method="tfidf", chunks_path=None):
         from retrievers.word_embeddings import WordEmbeddingRetriever
 
         return WordEmbeddingRetriever(chunks_path)
+
+    if method == "sentence_transformer":
+        from retrievers.sentence_transformer import SentenceTransformerRetriever
+
+        return SentenceTransformerRetriever(chunks_path)
 
     # Import here so keyword search does not need the TF-IDF libraries.
     from retrievers.tfidf import TfidfRetriever

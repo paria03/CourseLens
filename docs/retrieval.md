@@ -129,6 +129,87 @@ perform worse than TF-IDF; a semantic similarity score is not evidence that a
 passage answers the question. Final accuracy must be measured by Krishna on
 the completed frozen corpus, not inferred from the smoke example.
 
+## Sentence transformer
+
+Use `build_retriever(method="sentence_transformer")` for contextual whole-text
+embeddings. This is separate from the GloVe baseline: we pass the full text to
+the model's tokenizer and encoder instead of averaging independent word vectors.
+No training or fine-tuning is performed on lecture questions.
+
+### Model and setup
+
+- Model: `sentence-transformers/all-MiniLM-L6-v2`.
+- Pinned full revision: `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`.
+- Output: 384 dimensions; model license: Apache-2.0.
+- Library: `sentence-transformers==6.3.0`, in `requirements-retrieval.txt`.
+- Backend/device: PyTorch on CPU, float32 weights and embeddings. No GPU is
+  required. Remote custom code is disabled and the public model needs no token.
+- Sources: [model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+  and [Sentence Transformers API](https://sbert.net/docs/package_reference/sentence_transformer/model.html).
+
+```bash
+python -m pip install -r requirements.txt
+python -c "from retrieval import build_retriever; build_retriever('sentence_transformer')"
+```
+
+The first explicit build downloads the pinned model into
+`model_cache/sentence_transformer/`. Imports do not load PyTorch, download weights
+or build an index. Reuse a constructed retriever for subsequent questions.
+For a cached model on an offline machine, set `HF_HUB_OFFLINE=1` before launching
+Python. Missing models, permission/download failures and invalid caches surface
+as errors; there is no silent fallback to a different retrieval method.
+
+### Encoding and scoring
+
+Questions and passage texts use the same `encode()` settings: batch size 32,
+float32 NumPy output, L2 normalization and an empty prompt. The maximum input
+length is 256 model tokens; longer texts are truncated by the tokenizer. Text
+is passed as written, with no separate stemming, stopword removal or manual
+lowercasing. Tokenization and contextual pooling are defined by the pinned model.
+
+Only passage `text` contributes to embeddings. Source/optional metadata is
+retained in results without entering the model. Compute cosine similarity as
+the dot product of unit vectors. Return positive scores in decreasing order,
+using ascending chunk ID for exact ties. Scores are Python floats, pages are
+integers, and `top_k` follows the shared positive-integer contract.
+
+Empty, whitespace-only and punctuation-only questions return no matches.
+An encoded zero vector also returns no matches. Other questions reach the
+encoder even without shared keywords; there is no static-word OOV rejection.
+A zero-vector passage cannot receive a positive score. A high similarity is
+not proof that a passage supports an answer.
+
+### Passage embedding cache
+
+Normalized passage vectors are saved as non-pickle NumPy files under ignored
+`model_cache/sentence_embeddings/`. The SHA-256 filename depends on:
+
+- The exact corpus bytes/checksum, including row order and metadata changes.
+- Model ID and full revision.
+- Encoding settings, including input limit, normalization, precision and batch size.
+- Relevant installed library versions and loaded vector dimensions.
+
+A matching cache avoids re-encoding passages on the next build. The model still
+loads for encoding new questions. Search reuses the model and prepared passage/
+vector pairs; it does not reload the model or encode all passages again.
+Changing the corpus, model revision, encoding settings or dependency versions
+creates a different cache key. Existing retrievers remain snapshots and must
+be rebuilt after changes.
+
+Cached arrays are checked for shape, float32 dtype, finite values and unit/zero
+norms. An invalid cache raises `ValueError`; delete that cache file and rebuild.
+Unique temporary files and atomic replacement prevent partial cache publication
+when builds overlap. No weights, embeddings or cache files belong in commits.
+
+`get_metadata()` exposes the fixed model revision, effective encoding settings,
+dimensions, package versions and cache key. The evaluator still records corpus
+and question hashes separately, as described in the shared metadata contract.
+
+This model can still miss NLP terminology, formulas and intended meaning.
+Truncation may drop information near the end of long passages. A functional
+smoke check does not establish accuracy; Krishna's final comparisons must use
+the completed frozen corpus and approved evaluation splits.
+
 ## Checks and evaluation
 
 Each implemented retriever exposes `get_metadata()` for evaluation logging.

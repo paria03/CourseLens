@@ -34,14 +34,11 @@ class RetrievalInterfaceTests(unittest.TestCase):
 
     def test_only_implemented_methods_are_available(self):
         methods = available_methods()
-        self.assertEqual(methods, ["keyword", "tfidf", "word_embeddings"])
+        self.assertEqual(methods, ["keyword", "tfidf", "word_embeddings", "sentence_transformer"])
         methods.append("not_a_real_method")
-        self.assertEqual(available_methods(), ["keyword", "tfidf", "word_embeddings"])
+        self.assertEqual(available_methods(), ["keyword", "tfidf", "word_embeddings", "sentence_transformer"])
         with self.assertRaises(ValueError):
             build_retriever("unknown")
-        for method in ["sentence_transformer"]:
-            with self.subTest(method=method), self.assertRaises(NotImplementedError):
-                build_retriever(method)
 
     def test_custom_corpus_sources_and_ties(self):
         retriever = build_retriever("tfidf", self.chunks_path)
@@ -96,8 +93,10 @@ class RetrievalInterfaceTests(unittest.TestCase):
             "import sys; import retrieval; import retrievers; "
             "assert 'sklearn' not in sys.modules; "
             "assert 'gensim' not in sys.modules; "
+            "assert 'sentence_transformers' not in sys.modules; "
+            "assert 'torch' not in sys.modules; "
             "assert 'tfidf_retrieval' not in sys.modules; "
-            "assert retrieval.available_methods() == ['keyword', 'tfidf', 'word_embeddings']"
+            "assert retrieval.available_methods() == ['keyword', 'tfidf', 'word_embeddings', 'sentence_transformer']"
         )
         result = subprocess.run(
             [sys.executable, "-c", code], cwd=self.folder.name,

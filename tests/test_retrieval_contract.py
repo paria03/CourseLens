@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from gensim.models import KeyedVectors
 import numpy as np
@@ -42,6 +42,21 @@ class MetadataTests(unittest.TestCase):
         loader = patch("retrievers.word_embeddings.load_word_vectors", return_value=vectors)
         loader.start()
         self.addCleanup(loader.stop)
+
+        sentence_model = Mock()
+        sentence_model.get_embedding_dimension.return_value = 2
+        sentence_model.encode.side_effect = lambda texts, **kwargs: np.tile(
+            np.array([[1, 0]], dtype=np.float32), (len(texts), 1)
+        )
+        sentence_loader = patch("retrievers.sentence_transformer.load_model", return_value=sentence_model)
+        sentence_loader.start()
+        self.addCleanup(sentence_loader.stop)
+        cache = patch(
+            "retrievers.sentence_transformer.EMBEDDING_CACHE_FOLDER",
+            Path(self.folder.name) / "embeddings",
+        )
+        cache.start()
+        self.addCleanup(cache.stop)
 
     def test_every_available_method_has_json_metadata(self):
         fields = {
@@ -123,6 +138,8 @@ class MetadataTests(unittest.TestCase):
                     "tfidf_retrieval.TfidfVectorizer.fit_transform", side_effect=AssertionError("refit")
                 ), patch(
                     "retrievers.word_embeddings.load_word_vectors", side_effect=AssertionError("reload")
+                ), patch(
+                    "retrievers.sentence_transformer.load_model", side_effect=AssertionError("reload")
                 ):
                     retriever.get_metadata()
 
