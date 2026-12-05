@@ -28,6 +28,8 @@ def read_csv(path, fields, content):
             raise ValueError(f"{path} is missing required columns: {', '.join(missing_fields)}.")
         if len(headers) != len(set(headers)):
             raise ValueError(f"{path} has duplicate column names.")
+        if any(not name.strip() for name in headers):
+            raise ValueError(f"{path} needs nonempty column names.")
 
         for row in reader:
             location = f"{path}:{reader.line_num}"

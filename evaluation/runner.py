@@ -9,11 +9,10 @@ uses a private snapshot of the corpus. Results appear at the final path
 after all files are written and closed. Hidden .staging-* directories left
 by an interrupted process are incomplete and do not reserve the run ID.
 
-Retriever configuration metadata is marked incomplete. The public contract
-does not expose effective parameters, model identifiers or revisions, so
-those fields are null. Installed versions of known TF-IDF dependencies
-are recorded. Effective configuration and dependency reporting for all
-methods await the public contract coordinated with Paria in Issue #13.
+Retriever configuration is complete when the public get_metadata() result
+passes validation. Older retrievers without the getter record incomplete
+configuration and any known installed dependency versions. An invalid
+result or a failing getter prevents publication.
 
 Use a development verification run on the current corpus to check the runner.
 The official comparison in Issue #15 requires approved held-out data, the
@@ -29,6 +28,7 @@ import re
 import subprocess
 import tempfile
 from importlib import metadata
+from inspect import getattr_static
 from pathlib import Path
 
 from retrieval import available_methods, build_retriever
@@ -45,6 +45,9 @@ SPLIT_FILES = {
 }
 RANKING_FIELDS = ("retrieved_chunk_ids", "similarity_scores")
 PREDICTION_FIELDS = (*QUESTION_FIELDS, *RANKING_FIELDS, "top1_hit", "top3_hit")
+RETRIEVER_METADATA_FIELDS = {
+    "method", "retrieval_parameters", "model_id", "model_revision", "dependency_versions",
+}
 TFIDF_DEPENDENCIES = ("scikit-learn", "numpy", "scipy", "joblib", "narwhals", "threadpoolctl")
 
 
@@ -84,7 +87,7 @@ def git_metadata():
     return {"commit": commit, "dirty": bool(status)}
 
 
-def dependency_versions(method):
+def fallback_dependency_versions(method):
     versions = {}
     if method == "tfidf":
         for package in TFIDF_DEPENDENCIES:
@@ -94,6 +97,90 @@ def dependency_versions(method):
                 # Dependency sets can vary across installed scikit-learn versions.
                 continue
     return versions
+
+
+def uses_json_types(value):
+    """Reject Python values that json.dumps would silently coerce."""
+    if type(value) is dict:
+        return all(type(key) is str and uses_json_types(item) for key, item in value.items())
+    if type(value) is list:
+        return all(uses_json_types(item) for item in value)
+    return type(value) in (type(None), str, bool, int, float)
+
+
+def validate_retriever_metadata(info, method):
+    context = f"{method!r} get_metadata()"
+    if type(info) is not dict:
+        raise ValueError(f"{context} must return a dictionary.")
+    missing = RETRIEVER_METADATA_FIELDS - info.keys()
+    if missing:
+        raise ValueError(f"{context} is missing fields: {', '.join(sorted(missing))}.")
+    if info.keys() != RETRIEVER_METADATA_FIELDS:
+        raise ValueError(f"{context} must return only the five agreed fields.")
+    if info["method"] != method:
+        raise ValueError(f"{context} reported method {info['method']!r}, expected {method!r}.")
+    if type(info["retrieval_parameters"]) is not dict:
+        raise ValueError(f"{context} retrieval_parameters must be a dictionary.")
+
+    lexical = method in ("keyword", "tfidf")
+    for field in ("model_id", "model_revision"):
+        value = info[field]
+        if lexical and value is not None:
+            raise ValueError(f"{context} {field} must be null for lexical retrieval.")
+        if not lexical and (type(value) is not str or not value.strip()):
+            raise ValueError(f"{context} {field} must be a nonempty string for pretrained retrieval.")
+
+    versions = info["dependency_versions"]
+    if type(versions) is not dict:
+        raise ValueError(f"{context} dependency_versions must be a dictionary.")
+    for package, reported in versions.items():
+        if (type(package) is not str or not package.strip()
+                or type(reported) is not str or not reported.strip()):
+            raise ValueError(f"{context} dependency_versions must map package names to version strings.")
+        try:
+            installed = metadata.version(package)
+        except metadata.PackageNotFoundError as error:
+            raise ValueError(f"{context} reported {package!r}, which has no installed package metadata.") from error
+        if reported != installed:
+            raise ValueError(f"{context} reported {package} {reported!r}, but {installed!r} is installed.")
+
+    # The encoder also detects non-finite numbers and circular containers.
+    try:
+        json.dumps(info, allow_nan=False)
+        valid_types = uses_json_types(info)
+    except (TypeError, ValueError, RecursionError) as error:
+        raise ValueError(f"{context} must return finite JSON data: {error}") from error
+    if not valid_types:
+        raise ValueError(f"{context} must use ordinary JSON types and string dictionary keys.")
+
+
+def retriever_metadata(retriever, method):
+    """Read the public getter or report incomplete metadata for older retrievers."""
+    missing = object()
+    try:
+        getter = getattr(retriever, "get_metadata", missing)
+        if getter is missing:
+            # A broken descriptor can raise AttributeError during lookup.
+            if getattr_static(retriever, "get_metadata", missing) is not missing:
+                raise AttributeError("get_metadata() could not be accessed")
+        else:
+            info = getter()
+    except Exception as error:
+        raise ValueError(
+            f"{method!r} get_metadata() failed: {error}. Check the retriever and its dependencies."
+        ) from error
+
+    if getter is missing:
+        return {
+            "method": method,
+            "retrieval_parameters": None,
+            "model_id": None,
+            "model_revision": None,
+            "dependency_versions": fallback_dependency_versions(method),
+            "retriever_configuration_status": "incomplete",
+        }
+    validate_retriever_metadata(info, method)
+    return {**info, "retriever_configuration_status": "complete"}
 
 
 def write_run(run_folder, split, outputs):
@@ -177,16 +264,8 @@ def run_evaluation(methods, split, chunks_path, run_id, *, project_folder=PROJEC
         snapshot.write_bytes(corpus_bytes)
         for method in methods:
             retriever = build_retriever(method=method, chunks_path=snapshot)
+            run_metadata = {**common_metadata, **retriever_metadata(retriever, method)}
             predictions = predict(retriever, questions)
-            run_metadata = {
-                **common_metadata,
-                "method": method,
-                "dependency_versions": dependency_versions(method),
-                "retriever_configuration_status": "incomplete",
-                "retrieval_parameters": None,
-                "model_id": None,
-                "model_revision": None,
-            }
             outputs[method] = (predictions, summarize(predictions), run_metadata)
 
         write_run(run_folder, split, outputs)

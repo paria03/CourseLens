@@ -13,7 +13,7 @@ import textwrap
 import unittest
 from importlib.metadata import version
 from pathlib import Path
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 
 from evaluation.metrics import predict, summarize
 from evaluation.runner import git_metadata, run_evaluation
@@ -185,7 +185,10 @@ class RunnerTests(unittest.TestCase):
     def test_run_metadata_uses_actual_files_and_versions(self):
         self.write_csv(self.heldout_path, QUESTION_HEADER, HELDOUT)
         git = {"commit": "a" * 40, "dirty": True}
-        with patch("evaluation.runner.git_metadata", return_value=git):
+        legacy_retriever = FakeRetriever({"classify spam": ["B"]})
+        with patch("evaluation.runner.git_metadata", return_value=git), patch(
+            "evaluation.runner.build_retriever", return_value=legacy_retriever,
+        ):
             folder, _ = self.evaluate(split="heldout", run_id="test-hashes")
         info = json.loads((folder / "heldout" / "tfidf" / "metadata.json").read_text())
         self.assertEqual(info["run_id"], "test-hashes")
@@ -207,6 +210,168 @@ class RunnerTests(unittest.TestCase):
         self.assertIsNone(info["retrieval_parameters"])
         self.assertIsNone(info["model_id"])
         self.assertIsNone(info["model_revision"])
+
+    def test_complete_metadata_keeps_each_methods_reported_settings(self):
+        configurations = {
+            "keyword": {
+                "method": "keyword",
+                "retrieval_parameters": {"score": "overlap", "lowercase": True},
+                "model_id": None,
+                "model_revision": None,
+                "dependency_versions": {},
+            },
+            "tfidf": {
+                "method": "tfidf",
+                "retrieval_parameters": {"ngram_range": [1, 2], "vocabulary_size": 7},
+                "model_id": None,
+                "model_revision": None,
+                "dependency_versions": {"scikit-learn": version("scikit-learn")},
+            },
+            "word_embeddings": {
+                "method": "word_embeddings",
+                "retrieval_parameters": {"pooling": "mean", "vector_size": 2},
+                "model_id": "fixture-vectors",
+                "model_revision": "fixture-revision",
+                "dependency_versions": {"numpy": version("numpy")},
+            },
+        }
+        methods = list(configurations)
+        original = json.loads(json.dumps(configurations))
+        retrievers = []
+        for info in configurations.values():
+            retriever = FakeRetriever({"smoothing": ["A"], "metadatatoken": []})
+            retriever.get_metadata = Mock(return_value=info)
+            retrievers.append(retriever)
+
+        with patch("evaluation.runner.available_methods", return_value=methods), patch(
+            "evaluation.runner.build_retriever", side_effect=retrievers,
+        ) as build:
+            folder, _ = self.evaluate(methods)
+
+        self.assertEqual(build.call_count, len(methods))
+        self.assertEqual(configurations, original)
+        for method, retriever in zip(methods, retrievers):
+            with self.subTest(method=method):
+                retriever.get_metadata.assert_called_once_with()
+                self.assertEqual(retriever.calls, [("smoothing", 3), ("metadatatoken", 3)])
+                info = json.loads((folder / "development" / method / "metadata.json").read_text())
+                self.assertEqual(info["retriever_configuration_status"], "complete")
+                for field, value in original[method].items():
+                    self.assertEqual(info[field], value)
+                self.assertEqual(info["top_k"], 3)
+                self.assertEqual(info["corpus"]["sha256"],
+                                 hashlib.sha256(self.chunks_path.read_bytes()).hexdigest())
+                self.assertEqual(info["questions"]["sha256"],
+                                 hashlib.sha256(self.dev_path.read_bytes()).hexdigest())
+
+    def test_metadata_requires_exact_fields_and_valid_values(self):
+        valid = {
+            "method": "tfidf", "retrieval_parameters": {},
+            "model_id": None, "model_revision": None, "dependency_versions": {},
+        }
+        cases = [
+            (None, "return a dictionary"),
+            ({**valid, "extra": True}, "only the five agreed fields"),
+            ({**valid, "method": "keyword"}, "reported method"),
+            ({**valid, "retrieval_parameters": []}, "retrieval_parameters must be a dictionary"),
+            ({**valid, "model_id": "unexpected"}, "model_id must be null"),
+            ({**valid, "dependency_versions": []}, "dependency_versions must be a dictionary"),
+            ({**valid, "dependency_versions": {"numpy": 10}}, "map package names to version strings"),
+            ({**valid, "dependency_versions": {"": "1.0"}}, "map package names to version strings"),
+            ({**valid, "dependency_versions": {"numpy": ""}}, "map package names to version strings"),
+            ({**valid, "dependency_versions": {"numpy": "wrong-version"}}, "is installed"),
+            ({**valid, "dependency_versions": {"courselens-uninstalled-fixture": "1.0"}},
+             "no installed package metadata"),
+        ]
+        for field in valid:
+            missing = {key: value for key, value in valid.items() if key != field}
+            cases.append((missing, f"missing fields: {field}"))
+
+        self.assert_invalid_metadata("tfidf", cases)
+
+    def test_pretrained_methods_require_model_identity_and_revision(self):
+        for method in ("word_embeddings", "sentence_transformer"):
+            valid = {
+                "method": method, "retrieval_parameters": {"vector_size": 2},
+                "model_id": "vectors", "model_revision": "revision", "dependency_versions": {},
+            }
+            cases = [
+                ({**valid, field: value}, f"{field} must be a nonempty string")
+                for field in ("model_id", "model_revision")
+                for value in (None, " ", 7)
+            ]
+            with self.subTest(method=method):
+                self.assert_invalid_metadata(method, cases)
+
+    def test_metadata_rejects_non_finite_and_non_json_values(self):
+        valid = {
+            "method": "tfidf", "model_id": None, "model_revision": None,
+            "dependency_versions": {},
+        }
+        cases = [
+            ({**valid, "retrieval_parameters": {"nested": [value]}}, "finite JSON data")
+            for value in (float("nan"), float("inf"), float("-inf"), Path("settings"))
+        ]
+        cases.extend([
+            ({**valid, "retrieval_parameters": {"nested": (1, 2)}}, "ordinary JSON types"),
+            ({**valid, "retrieval_parameters": {1: "numeric key"}}, "ordinary JSON types"),
+        ])
+        self.assert_invalid_metadata("tfidf", cases)
+
+    def assert_invalid_metadata(self, method, cases):
+        for info, message in cases:
+            retriever = FakeRetriever({})
+            retriever.get_metadata = Mock(return_value=info)
+            with self.subTest(info=info), patch(
+                "evaluation.runner.available_methods", return_value=[method],
+            ), patch("evaluation.runner.build_retriever", return_value=retriever):
+                with self.assertRaisesRegex(ValueError, message):
+                    self.evaluate((method,))
+            self.assertEqual(retriever.calls, [])
+            self.assertFalse(self.results.exists())
+
+    def test_metadata_getter_failures_abort_the_whole_comparison(self):
+        working = FakeRetriever({"smoothing": ["A"], "metadatatoken": []})
+        working.get_metadata = Mock(return_value={
+            "method": "keyword", "retrieval_parameters": {"score": "overlap"},
+            "model_id": None, "model_revision": None, "dependency_versions": {},
+        })
+        for error in (RuntimeError("configuration could not be read"), AttributeError("missing state")):
+            failing = FakeRetriever({})
+            failing.get_metadata = Mock(side_effect=error)
+            with self.subTest(error=error), patch(
+                "evaluation.runner.available_methods", return_value=["keyword", "tfidf"],
+            ), patch("evaluation.runner.build_retriever", side_effect=[working, failing]):
+                with self.assertRaisesRegex(ValueError, "'tfidf' get_metadata.*failed") as failure:
+                    self.evaluate(("keyword", "tfidf"))
+            self.assertIs(failure.exception.__cause__, error)
+            self.assertEqual(failing.calls, [])
+            self.assertFalse(self.results.exists())
+
+    def test_invalid_metadata_in_later_method_cannot_publish_earlier_results(self):
+        working, failing = [FakeRetriever({"smoothing": ["A"], "metadatatoken": []})
+                            for _ in range(2)]
+        working.get_metadata = Mock(return_value={
+            "method": "keyword", "retrieval_parameters": {"score": "overlap"},
+            "model_id": None, "model_revision": None, "dependency_versions": {},
+        })
+        failing.get_metadata = Mock(return_value={"method": "tfidf"})
+        with patch("evaluation.runner.available_methods", return_value=["keyword", "tfidf"]), patch(
+            "evaluation.runner.build_retriever", side_effect=[working, failing],
+        ):
+            with self.assertRaisesRegex(ValueError, "'tfidf' get_metadata.*missing fields"):
+                self.evaluate(("keyword", "tfidf"))
+        self.assertEqual(len(working.calls), len(DEV))
+        self.assertEqual(failing.calls, [])
+        self.assertFalse(self.results.exists())
+
+    def test_noncallable_metadata_getter_is_an_error(self):
+        retriever = FakeRetriever({})
+        retriever.get_metadata = None
+        with patch("evaluation.runner.build_retriever", return_value=retriever):
+            with self.assertRaisesRegex(ValueError, "get_metadata.*failed.*not callable"):
+                self.evaluate()
+        self.assertFalse(self.results.exists())
 
     def test_git_metadata_reads_commit_and_dirty_status(self):
         with patch("evaluation.runner.subprocess.check_output",
@@ -255,6 +420,23 @@ class RunnerTests(unittest.TestCase):
             self.write_csv(self.chunks_path, ("chunk_id", "text"), [("A", "smoothing")])
             with self.assertRaisesRegex(ValueError, "missing required columns: document, page"):
                 self.evaluate()
+        build.assert_not_called()
+        self.assertFalse(self.results.exists())
+
+    def test_blank_column_names_are_rejected_before_build(self):
+        fixtures = [
+            (self.chunks_path, CHUNK_HEADER[:-1], [row[:-1] for row in CHUNKS]),
+            (self.dev_path, QUESTION_HEADER, DEV),
+        ]
+        with patch("evaluation.runner.build_retriever") as build:
+            for path, header, rows in fixtures:
+                for name in ("", " ", "\t"):
+                    with self.subTest(file=path.name, column=name):
+                        self.write_csv(path, (*header, name), [(*row, "value") for row in rows])
+                        with self.assertRaisesRegex(ValueError, "nonempty column names") as error:
+                            self.evaluate()
+                        self.assertIn(str(path), str(error.exception))
+                self.write_csv(path, header, rows)
         build.assert_not_called()
         self.assertFalse(self.results.exists())
 
