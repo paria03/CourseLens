@@ -116,7 +116,7 @@ for match in matches:
 
 Only passage `text` is embedded. Source fields and optional metadata are
 preserved without affecting scores. The same strict CSV rules as keyword search
-apply: unique headers, matching row cell counts and valid quoting, with explicitly
+apply: nonempty unique headers, matching row cell counts and valid quoting, with explicitly
 blank optional metadata allowed. Invalid CSVs raise `ValueError` before loading
 the model. Rebuild after any corpus/model change;
 the retriever holds a snapshot. For reproducibility, record the model ID,

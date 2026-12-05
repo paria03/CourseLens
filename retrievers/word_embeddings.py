@@ -55,6 +55,8 @@ class WordEmbeddingRetriever:
                     raise ValueError("Chunks CSV needs chunk_id, text, document and page columns.")
                 if len(fields) != len(set(fields)):
                     raise ValueError("Chunks CSV must not have duplicate column names.")
+                if any(not field.strip() for field in fields):
+                    raise ValueError("Chunks CSV needs nonempty column names.")
 
                 self.chunks = []
                 for chunk in reader:
@@ -86,9 +88,10 @@ class WordEmbeddingRetriever:
                 raise ValueError(f"Passage {chunk_id} needs a positive page number.")
 
         self.word_vectors = load_word_vectors()
-        self.passage_vectors = []
+        self.prepared_passages = []
         for chunk in self.chunks:
-            self.passage_vectors.append(self.get_vector(chunk["text"]))
+            vector = self.get_vector(chunk["text"])
+            self.prepared_passages.append((chunk, vector))
 
     def get_vector(self, text):
         """Average known word vectors, then normalize the result for cosine."""
@@ -120,7 +123,7 @@ class WordEmbeddingRetriever:
             return []
 
         matches = []
-        for chunk, vector in zip(self.chunks, self.passage_vectors):
+        for chunk, vector in self.prepared_passages:
             # The dot product of two unit vectors is their cosine similarity.
             score = float(np.dot(question_vector, vector))
             if score > 0:

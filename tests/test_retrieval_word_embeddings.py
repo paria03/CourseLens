@@ -132,6 +132,15 @@ class WordEmbeddingTests(unittest.TestCase):
                 build_retriever("word_embeddings", self.chunks_path)
         self.loader.assert_not_called()
 
+    def test_blank_column_names_fail_before_loading_model(self):
+        for name in ["", "   ", "\t"]:
+            self.chunks_path.write_text(
+                f"chunk_id,text,document,page,{name}\nA,cat,lecture.pdf,1,value\n"
+            )
+            with self.subTest(header=name), self.assertRaisesRegex(ValueError, "nonempty column names"):
+                build_retriever("word_embeddings", self.chunks_path)
+        self.loader.assert_not_called()
+
     def test_blank_metadata_and_quoted_multiline_text_are_valid(self):
         text = 'cat, "dog"\nkitten'
         self.write_chunks([["A", text, "lecture.pdf", "1", ""]])
