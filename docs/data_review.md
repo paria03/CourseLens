@@ -1,6 +1,6 @@
 # Lecture corpus audit
 
-Issue [#4](https://github.com/paria03/CourseLens/issues/4) reviewed the corpus
+The historical Issue [#4](https://github.com/paria03/CourseLens/issues/4) reviewed the corpus
 and development labels as of December 3, 2026 (Pacific time). The source PDFs
 were `03 - Language Models (1).pdf` (55 pages) and
 `04 - Statistical Task Classification.pdf` (42 pages). The Lecture 3 download
@@ -29,8 +29,8 @@ page numbers agree, and all CSV source names and gold links were verified.
   Naive Bayes/TF-IDF and logistic regression/classifier evaluation.
 
 These six pages provide navigation and titles. The instructional evidence is on
-the included slides, so all six exclusions are retained. Both corpus versions
-have zero exact duplicate passages after normalizing case and whitespace.
+the included slides, so all six exclusions are retained. Both Issue #4 corpus versions
+had zero exact duplicate passages after normalizing case and whitespace.
 Recaps, reused examples, and related slides are intentional and preserve distinct
 source references. The remaining 29 passages were retained as written.
 The established word count is `len(text.split())`. The range and median moved
@@ -84,7 +84,7 @@ This is a searchable text representation of the slides.
   zero-count case unspecified. The two passages preserve the equations as
   printed and tie the subtraction to the observed-count context. Page 52's
   Kneser–Ney equation explicitly uses `max(c - d, 0)` for its discounted
-  count. The audit leaves the page 52 formula and passage unchanged.
+  count. The Issue #4 audit left the page 52 formula and passage unchanged.
 - Lecture 3 page 50 itself questions whether the chart counts came from the
   stated corpus. The chunk retains the lecture's context examples and the
   warning. No numeric chart values were copied.
@@ -111,8 +111,7 @@ offer broad-query refinement. The shared adapter permits optional fields, but
 only passage text contributes to ranking. Several slide titles are generic
 prompts or captions, and a useful topic taxonomy would need review. The
 orientation pages support coarse groupings, but do not label every slide.
-This candidate keeps the current headers and leaves metadata and any ranking
-use of it for coordination through issue #1.
+Issue #4 kept the original headers. Issue #27 adds the agreed fields without indexing them; see the follow-up audit below.
 
 [The question review](question_review.md) records the evidence and alternatives
 for every gold page and explains the three wording changes. All 30 questions
@@ -121,16 +120,18 @@ or label metadata changed. The original exact-ID scoring rule is unchanged.
 
 ## Freeze and reproducibility
 
-[The manifest](data_manifest.json) identifies version `issue-4-v1` as the
-local freeze candidate and records raw-byte SHA-256 hashes and data-row counts
-without headers. The two CSVs retain their original CRLF record endings.
+The Issue #4 manifest originally identified `issue-4-v1` as a local freeze
+candidate. The current [manifest](data_manifest.json) preserves that version
+and its hashes as history, and records the proposed Issue #27 version.
+The development and corpus CSVs retain their original CRLF record endings.
 Recompute with `shasum -a 256 data/chunks.csv data/questions.csv` and validate
 with `python -m unittest discover -s tests -v`.
 
-The team freeze announcement in issue #1 is pending owner review and
-authorization. Once announced, changes require coordination, a new version
-and hashes, a rebuilt index, and reruns of every affected method. Krishna
-owns the corpus and label files.
+Issue #4 was approved and merged in PR #26, and the `issue-4-v1` freeze
+was [announced in issue #1](https://github.com/paria03/CourseLens/issues/1#issuecomment-7395850404)
+on December 3. The Issue #27 revision is not yet approved or announced.
+Changes require coordination, a new version and hashes, a rebuilt index,
+and reruns of every affected method. Krishna owns the corpus and label files.
 
 ### Historical baseline and audit check
 
@@ -167,3 +168,153 @@ the audited top-three rankings for Q05, Q21, and Q24. The vocabulary increased
 from 1,224 to 1,230 terms. Q24's unchanged gold chunk fell out of the top
 three, reducing both audited-corpus runs by one Top-3 hit. Top-1 counts
 stayed the same.
+
+
+## Issue #27 follow-up audit — December 4, 2026 (Pacific time)
+
+The two supplied PDFs match the original SHA-256 fingerprints and page counts.
+Compared the existing 91 passages against the corresponding source pages,
+including the rendered equations, diagrams, tables and actual titles. The six
+cover/orientation exclusions remain unchanged. The earlier Issue #4 audit is
+retained above; the new `issue-27-v1` candidate builds on it. No gold labels,
+question wording, QA cases, chunk IDs, page/document fields or historical
+benchmark outputs were changed. No retrieval results were used to choose edits.
+
+| Source | PDF pages | Included chunks | Text enriched | Metadata added |
+|---|---:|---:|---:|---:|
+| Lecture 3 | 55 | 52 | 20 | 52 |
+| Lecture 4 | 42 | 39 | 16 | 39 |
+| Total | 97 | 91 | 36 | 91 |
+
+### Formula and visual changes
+
+The existing readable plain-text notation is preserved. Added LaTeX is stored
+as literal `\(...\)` inline math in passage `text`, accompanied by plain-English
+interpretation. It is searchable text, not a new rendering or math parser.
+Where a printed formula was expanded into equivalent compact notation (such as
+a product or a set cardinality), the surrounding prose identifies the meaning.
+
+| Source pages | Added or clarified evidence |
+|---|---|
+| L03 9, 12–14, 17 | Unigram count estimate, event/word chain rules, conditional probability and bigram/trigram count fractions. |
+| L03 20 | Distinguishes the slide's rounded bigram products from the equal exact fractions implied by the toy counts; keeps printed values. |
+| L03 25, 29 | Bayes rule with diagram labels; sequence and bigram perplexity equations and the zero-probability case. |
+| L03 32, 34, 37–38 | Add-one/add-k fractions and the two formulas displayed in the perplexity exercise; no exercise answers invented. |
+| L03 42–44 | Weighted interpolation, Zipf inverse-rank curve, and mapping token counts to frequency-of-frequency counts. |
+| L03 46, 48–49 | Good-Turing unseen mass/adjusted counts, the fitted count trend, absolute discounting and labeled interpolation terms. |
+| L03 51–52 | Normalized distinct-bigram context probability and the three Kneser–Ney expressions, including the zero floor and successor-count weight. |
+| L04 9–11, 13 | Bayes classifier, independent-token likelihood and argmax, class prior, and explicit limits of the suspect word-likelihood/smoothing formulas. |
+| L04 16, 19–20, 22 | Normalized TF, IDF, TF-IDF product, logarithm plot, verified table rows and alternative TF/smoothed IDF formulas. |
+| L04 28–31 | Sigmoid and weighted feature input, midpoint of the plot, grouped BCE expression, and caution about the example's log-column labels. |
+| L04 33, 35 | Gradient update and the two convergence checks; L1/L2 constraints and the contour/feasible-region geometry. |
+| L04 40–41 | Precision and recall fractions, both F1 forms and the heatmap axes. |
+
+The original visual descriptions on other pages remain sufficient for the
+instructional comparisons (including L03 11, 13, 18–19, 22, 31, 39–40,
+45, 47, 50, 54 and L04 3–7, 17–18, 21, 26–27, 39). Decorative images,
+non-instructional portraits/logos and unreadable plot details were not added.
+The code does not process slide images at query time; it retrieves the reviewed
+text. Equations and figures may still lose fine layout, typography or detail.
+
+### Additional source caveats
+
+- L03 p20 prints rounded intermediate probabilities. Exact counts from the
+  toy example give both sentences probability 1/3. The passage explicitly
+  distinguishes printed approximations from the derived exact values.
+- L03 p49 prints the observed-count subtraction without a zero floor. It
+  remains as printed and is not represented as a complete zero-count rule.
+  For p51–52, the context probability is written as a ratio of distinct
+  observed bigram sets, as described by p51, rather than copying ambiguous
+  summation typography in the p52 denominator. This is equivalent to summing
+  distinct predecessor counts across successor types.
+- L04 p11 and p13 use the across-class word count denominator; the latter also
+  prints a questionable lower bound. Those expressions are still not presented
+  as valid general Naive Bayes word-likelihood formulas. No external estimator
+  is substituted. The unambiguous prior formula and smoothing idea are retained.
+- L04 p20 includes inconsistent printed products (e.g. chase and hide) and a
+  missing park product. Verified gardens, balls and dogs rows are represented;
+  inconsistent or absent cells are not treated as correct calculations.
+- L04 p22 labels a raw-count variant as prior examples, although p17's worked
+  table uses length-normalized TF. The passage notes the distinction.
+- L04 p30–31 show BCE as a negative mean. The transcription explicitly groups
+  both log terms under the sum. On p31 the two worked log-column headings appear
+  reversed: for predicted value 0.3140, -0.3769 is approximately log(1-0.3140).
+  The passage uses the annotated class-term equation, not the swapped labels;
+  the selected log terms are before the leading minus sign. The loss description
+  avoids the slide's imprecise claim of exponential growth.
+- L04 p32's questionable closed-form cost table remains excluded, as does
+  numeric evidence from the unreliable chart on L03 p50. These are documented
+  limits, not claims that the original lectures have been corrected.
+
+### Metadata handoff
+
+Both affected owners accepted `slide_title`, `section` and `topic` in
+[Issue #27](https://github.com/paria03/CourseLens/issues/27#issuecomment-7405995530)
+([UI acceptance](https://github.com/paria03/CourseLens/issues/27#issuecomment-7428091336)).
+
+- `slide_title`: actual title visible on the source slide, with typography
+  normalized (ligatures and ellipses). Generic titles remain generic; an unclear
+  title would be blank. All 91 included slides have identifiable titles.
+- `section`: broader lecture section, based on orientation slides and the
+  content sequence. Lecture 3 uses Language Models (23) and Perplexity /
+  Smoothing (29). Lecture 4 uses Naive Bayes (12), TF-IDF (9), Logistic
+  Regression (12), and Evaluating Classifiers (6).
+- `topic`: editorial topic labels grouped by related slide content, for
+  clarification choices. These 26 distinct labels are not asserted to be
+  verbatim headings. The labels are based on the slides, not on questions or
+  benchmark rankings. For example, L03 p17 belongs to Markov assumption and
+  n-gram estimates; L04 p35 belongs to Regularisation.
+
+The metadata columns are optional for retrievers and retained for display;
+only `text` is indexed. Explicit blanks in optional cells are legal. The
+current audited corpus has all three fields filled; older CSVs can omit them.
+LaTeX changes are real changes to indexed text: they can change tokenization,
+vocabulary, IDF and semantic vectors. No ranking invariance is assumed for
+text edits. Metadata-only edits must not change rankings.
+
+### Evaluation evidence and freeze
+
+Rechecked the 30 development questions and 20 held-out questions against
+source-page evidence and unchanged gold links, and the 11 QA cases against
+supplied/withheld passage IDs and the source content. No question files changed.
+The new context-probability, BCE and TF-IDF text makes the formula/table
+interpretations more explicit without changing the expected labels. L04 p20
+now includes the gardens row, so the historical H18 evidence note in
+`question_review.md` about its omission applies to `issue-4-v1` only; its
+primary p17 gold is unchanged. The p31 warning confirms the historical H14
+caveat. The QA07 add-k value, QA08 circular constraint, and QA09 feature pairing
+remain absent from their respective supplied passage sets; QA10/QA11 still
+have their intended context distinction. No held-out retrieval or QA generation
+was run. Issue #5's datasets were approved and merged in PR #28; any older
+pending-review language in the historical question review refers to that earlier
+checkpoint.
+
+The manifest records the 91 chunks, 30 development questions, 20 held-out
+questions and 11 fixed QA cases, and all raw-byte hashes. Only the corpus hash
+changes from the preceding dataset version; the three question/case files are
+byte-identical. `issue-27-v1` remains a candidate pending Paria/Angelina review,
+retrieval compatibility confirmation, merge and announcement in #1. Do not run
+#15 official comparisons against it until the team confirms the freeze. After
+approval, record the actual review/merge status; announce the finalized hashes
+and record the announcement link only after posting it. Rebuild each retriever
+and any corpus-derived cache against the finalized corpus. Keep model weight
+caches separate from corpus indexes; the pinned pretrained weights do not need
+redownloading merely because the corpus changes. Preserve historical runs and
+record the corpus/question version for new runs.
+
+Validation command: `python -B -m unittest discover -s tests -p 'test_evaluation_corpus.py' -v`.
+
+Local verification of this candidate: six corpus audit tests passed. In a
+separate integration copy of PR #34 (`95b4e700b0619156c5c53c5110f5e17700a258ed`)
+with PR #31 (`3d5f2311bd39a9d9ecce4f80d174210a4af812d9`), the full combined
+suite passed 77 tests using `python -B -m unittest discover -s tests -v`.
+The environment used Python 3.13.5, scikit-learn 1.8.0, NumPy 2.3.5,
+SciPy 1.17.0, Gensim 4.4.0 and smart-open 7.6.1, not the team's pinned
+installation. The actual keyword and TF-IDF implementations and a GloVe
+retriever using small synthetic vectors built both old and new CSVs. Six
+functional queries confirmed exact score/ranking invariance when only metadata
+was added, and results from the enriched corpus returned the three fields.
+Legacy TF-IDF search/adapter equivalence passed in the regression suite.
+Full pretrained-model and sentence-transformer checks remain for #13 on the
+reviewed corpus; this is preliminary integration evidence, not final #13
+sign-off or an official #15 evaluation.
