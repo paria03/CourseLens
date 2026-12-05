@@ -2,13 +2,21 @@
   "version": "issue-27-v1",
   "base_commit": "b206bcfcfd21ba35e2e95434cfb867da0f4f302f",
   "freeze": {
-    "status": "candidate",
+    "status": "frozen",
     "audit_date": "2026-12-04",
     "timezone": "America/Los_Angeles",
     "tracking_issue": "https://github.com/paria03/CourseLens/issues/27",
+    "review_status": "approved",
+    "reviewer": "paria03",
+    "review": "https://github.com/paria03/CourseLens/pull/36#pullrequestreview-6202247437",
+    "source_verification": "Paria checked the changed formulas and metadata for consistency with the prior audit. Paria did not repeat the full 97-page visual audit. The local PDFs differed in SHA-256 from the exact copies listed below, which were unavailable to Paria. Page-for-page source provenance relies on the documented author audit.",
+    "merge_commit": "55287b587e9cf3f2318e5c6a45bfec5b5eab7637",
     "announcement_issue": "https://github.com/paria03/CourseLens/issues/1",
-    "announcement_status": "pending teammate review, merge and announcement",
-    "change_policy": "Coordinate any further data or label correction, update version and hashes, rebuild affected indexes, and rerun every affected method. Official comparisons require the reviewed and announced version."
+    "announcement_status": "announced",
+    "announcement": "https://github.com/paria03/CourseLens/issues/1#issuecomment-7447771843",
+    "retrieval_compatibility_issue": "https://github.com/paria03/CourseLens/issues/13",
+    "retrieval_compatibility_status": "pending final sign-off",
+    "change_policy": "Coordinate any further data or label correction, update version and hashes, rebuild affected indexes, and rerun every affected method. Official comparisons require the reviewed and announced version and final retrieval compatibility sign-off under #13."
   },
   "source_pdfs": [
     {
@@ -134,7 +142,7 @@
     },
     {
       "version": "issue-27-v1",
-      "description": "Source-verified math and visual detail, source titles and editorial metadata; all question and QA files unchanged; candidate until review and announcement.",
+      "description": "Source-audited math and visual detail, source titles and editorial metadata. All question and QA files unchanged. Reviewed, merged, frozen and announced.",
       "text_chunk_ids": [
         "L03_p09",
         "L03_p12",
