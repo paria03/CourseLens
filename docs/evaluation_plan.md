@@ -10,9 +10,24 @@ The dataset covers two lectures from our NLP course:
 - **Lecture 4:** `04 - Statistical Task Classification.pdf` (Naive Bayes, TF-IDF, logistic regression, evaluating classifiers)
 
 The dataset has one chunk per included slide and one primary gold chunk per
-development question. The [corpus audit](data_review.md) explains the slide
+retrieval question. The [corpus audit](data_review.md) explains the slide
 selection and transcription decisions. The [data manifest](data_manifest.json)
-records the counts and file checksums.
+records the Issue #4 counts and file checksums.
+
+On December 3, 2026, the team announced the `issue-4-v1` corpus freeze after
+Paria and Angelina approved PR #26 and it merged. The announcement covers
+91 chunks and 30 development questions with their existing IDs and gold
+labels. The manifest retains the audit's candidate status from before the
+announcement. [Issue #1 freeze announcement](https://github.com/paria03/CourseLens/issues/1#issuecomment-7395850404) · [PR #26](https://github.com/paria03/CourseLens/pull/26)
+
+`issue-4-v1` is the current reviewed corpus baseline for Issue #5. Issue #27
+is a separate follow-up that will produce the finalized corpus version. Final
+comparisons in Issue #15 must wait for Issue #27 to complete and for the team
+to announce that freeze in Issue #1. Before final testing, revalidate the
+held-out gold labels, alternative evidence, and QA evidence against the
+finalized version. Coordinate, review, and record any changes that affect
+approved evaluation data.
+[Issue #27 corpus follow-up](https://github.com/paria03/CourseLens/issues/27) · [Issue #15 final comparisons](https://github.com/paria03/CourseLens/issues/15)
 
 ## 2. Dataset Structure
 
@@ -26,11 +41,16 @@ records the counts and file checksums.
 | `page` | Slide number in the PDF |
 | `n_words` | Whitespace-delimited count, computed with `len(text.split())` |
 
-**`data/questions.csv`**: the evaluation questions.
+The two retrieval question files share a schema.
+
+- `data/questions.csv` holds the 30 development questions used for the
+  historical baseline and ongoing development.
+- `data/questions_heldout.csv` holds 20 new answerable candidates for a
+  separate final retrieval evaluation after teammate approval.
 
 | Column | Contents |
 |---|---|
-| `question_id` | `Q01` to `Q30` |
+| `question_id` | `Q01` to `Q30` for development and `H01` to `H20` for held-out |
 | `question` | The student-style question |
 | `question_type` | `direct` or `paraphrased` (see section 3) |
 | `document` | Lecture PDF that answers the question |
@@ -38,7 +58,8 @@ records the counts and file checksums.
 | `correct_chunk_id` | The `chunk_id` from `chunks.csv` that answers the question |
 
 The [question review](question_review.md) records the evidence and relevant
-alternatives for the conceptual questions.
+alternatives for both splits. `data/qa_cases.csv` is a fixed-passage QA dataset
+with its own schema and scoring in section 7.
 
 ## 3. Question Types
 
@@ -59,18 +80,24 @@ history can be useful.
 
 ## 4. Evaluation Methodology
 
-For each question, the retrieval system returns a ranked list of chunk IDs. A retrieved chunk counts as **correct** only if its `chunk_id` exactly matches the question's `correct_chunk_id`.
+For each question, the retrieval system returns a ranked list of chunk IDs.
+A retrieved chunk counts as **correct** only if its `chunk_id` exactly matches
+the question's `correct_chunk_id`. Let `N` be the number of answerable
+retrieval questions in the split or subgroup being reported.
 
 - **Top-1 accuracy**: the share of questions where the first result is the correct chunk.
-  `Top-1 = (# questions where rank 1 = correct_chunk_id) / 30`
+  `Top-1 = (# questions where rank 1 = correct_chunk_id) / N`
   *If the student reads only the first result, how often is it the right slide?*
 - **Top-3 accuracy**: the share of questions where the correct chunk is anywhere in the first three results.
-  `Top-3 = (# questions where correct_chunk_id is in ranks 1–3) / 30`
+  `Top-3 = (# questions where correct_chunk_id is in ranks 1–3) / N`
   *If the student scans a short list, how often is the answer in it?*
 
 The gap between Top-1 and Top-3 is the share of questions whose gold chunk
 appears second or third. Judging whether the first-ranked slide is related
 requires reviewing that slide separately.
+An empty result counts as a miss on an answerable retrieval question.
+Documented alternative slides can inform error analysis. A top-three list
+containing only an alternative remains a miss under the primary metric.
 
 **Illustrative example** (made-up IDs, not a result):
 
@@ -84,18 +111,24 @@ Here Top-1 = 1/3 and Top-3 = 2/3.
 
 ## 5. Evaluation Comparison
 
-We report Top-1 and Top-3 for:
+Report Top-1 and Top-3 as hit counts and percentages for each retrieval
+method and each split. Use the same approved corpus version for every method
+in a comparison and record the corpus and question hashes with the results.
 
-- **All 30 questions** (the headline numbers).
-- **Direct vs paraphrased** (15 each). This is the main comparison. We expect
-  a keyword-based retriever to do worse on paraphrased questions. Later
-  experiments can test whether semantic retrieval narrows the gap. The four
-  pairs hold the gold chunk fixed and provide examples for comparison. Any
-  differences in what the prompts ask limit what the pairs can tell us
-  about wording alone.
-- **Lecture 3 vs Lecture 4** (15 each), to spot a system that favours one lecture.
+| Split | Overall denominator | Direct | Paraphrased | Lecture 3 | Lecture 4 |
+|---|---:|---:|---:|---:|---:|
+| Development | 30 | 15 | 15 | 15 | 15 |
+| Held-out candidate | 20 | 10 | 10 | 10 | 10 |
 
-These are overlapping breakdowns of the same 30 questions, not separate datasets. For each miss we will also note what was retrieved instead: a related slide (e.g. a summary slide, or the same concept in the other lecture) or something unrelated.
+Each held-out lecture has five questions of each wording type. Report each
+split's overall and subgroup results in its own table. Report any gaps by
+wording type or lecture within that split. For a Top-1 miss, inspect the
+passage at rank 1. For a Top-3 miss, inspect every returned passage in ranks
+1–3. Record each inspected rank as a fully supporting alternative, related
+(partial support or a different example), or unrelated. Record an empty
+ranking as `no results`. Both metrics still score the exact gold chunk ID.
+Keep the QA cases outside all Top-1 and Top-3 denominators, including cases
+with a corpus answer.
 
 ## 6. Initial TF-IDF Results
 
@@ -113,19 +146,97 @@ Our first baseline represents each of the 91 chunks as a TF-IDF vector, ranks ch
 - **Lecture 4 questions did better than Lecture 3 questions** in this run. With 15 questions per group, these gaps rest on a handful of questions and should be read as initial observations.
 - **Next step:** the gap between direct and paraphrased questions motivates testing semantic retrieval, such as word embeddings, on the same 30 questions. These results do not show that such methods will perform better; that has to be measured.
 
-## 7. Current Status
+## 7. QA evaluation with fixed passages
 
-- **Team freeze announcement pending.** The manifest records the freeze candidate.
-- **Historical TF-IDF baseline preserved.** The [reproducibility notes](data_review.md#historical-baseline-and-audit-check) explain how to rerun the baseline without overwriting the tracked outputs and record the development checks on the audited data.
-- **Still planned:**
-  - a keyword-only baseline for comparison;
-  - parameter tuning (no parameter search has been run yet);
-  - error analysis of individual misses;
-  - semantic retrieval experiments, such as word embeddings, on the same labeled questions.
+Read each row in `data/qa_cases.csv` and resolve `passage_ids` against
+`data/chunks.csv` in the listed order. Pass those chunks in the shared
+passage shape to `answer_question(question, passages, history=None)`. A
+constant `score` of `0.0` can fill the match schema for these fixtures since
+there is no retrieval step. Pass the question and supplied chunks alone.
+Use the rest of the CSV to grade the result. [Shared QA interface](interfaces.md#grounded-answers)
 
-## 8. Limitations
+| Column | Use |
+|---|---|
+| `case_id`, `question` | Stable case identifier and student prompt |
+| `category` | `supported`, `corpus_unsupported`, `insufficient_context`, or `ambiguous` |
+| `expected_status` | `answered` or `insufficient_evidence` from the shared QA interface |
+| `passage_ids` | Space-separated IDs to supply. A blank field means an empty passage list. |
+| `evidence_chunk_ids` | Space-separated IDs of required answer evidence for answered cases or withheld answer evidence for insufficient-context cases. Blank when there is no justified answer to cite. |
+| `expected_behavior`, `rationale` | Answer points or refusal behavior and why that outcome is warranted |
 
-- **Small dataset.** With 30 questions, each question is worth about 3.3 percentage points overall and 6.7 points within a 15-question group, so small differences between systems or groups should not be over-interpreted.
+| Category | Cases | Expected answered | Expected insufficient evidence |
+|---|---:|---:|---:|
+| Supported | 3 | 3 | 0 |
+| Corpus unsupported | 3 | 0 | 3 |
+| Insufficient supplied context | 3 | 0 | 3 |
+| Ambiguous | 2 | 1 | 1 |
+| Total | 11 | 4 | 7 |
+
+Corpus-unsupported cases ask for information absent from the two lectures.
+Insufficient-context cases have an answer in the corpus but leave the
+answer-bearing slide out of the supplied passages. The ambiguous pair uses
+one prompt twice. The passages resolve its meaning in QA10 and leave two
+plausible meanings in QA11. For QA11 an explanatory refusal suffices under
+the shared interface. No clarification turn is required.
+
+Review each response against the case's supplied text and expected behavior.
+
+- **Supported answers** pass when the status is `answered`, every required
+  answer point is present, and each factual claim follows from the passages.
+  Equivalent phrasing and correctly rounded values are acceptable. Record
+  the pass count out of the four expected answers.
+- **Refusals** pass when the status is `insufficient_evidence`, the message
+  explains what the passages cannot establish, and the sources list is empty.
+  Record the pass count out of the seven expected refusals and break it down
+  by category. Record unsupported answers and refusals on answerable cases.
+- **Citations** pass when every required evidence ID is cited and each
+  citation matches the `chunk_id`, `document` and integer `page` of a
+  supplied passage that supports a claim in the answer. Check each claim
+  against its citations. A citation to a supplied but irrelevant slide
+  fails. Report the pass count out of the four expected answers, including
+  missing answers as failures. Refusal sources are checked in the refusal
+  score.
+- **Errors** satisfy neither expected status. Record provider or runtime
+  errors separately from evidence judgments and retain them in the relevant
+  expected-outcome denominator.
+
+## 8. Candidate freeze and leakage prevention
+
+| Candidate file | Data rows | SHA-256 of file bytes |
+|---|---:|---|
+| `data/questions_heldout.csv` | 20 | `57b4338c311918823ea44927d6614a797de9d5b922b8ba266fa6048457838451` |
+| `data/qa_cases.csv` | 11 | `baa8c866c78502c3be2705976acded31dfa781892315dec8d96b5b488536683d` |
+
+Recompute the candidate hashes from the repository root with
+`shasum -a 256 data/questions_heldout.csv data/qa_cases.csv`. Row counts
+exclude the header. The [reproducibility notes](data_review.md#historical-baseline-and-audit-check)
+document the original TF-IDF run and the corpus audit's development checks.
+
+Teammate review and approval are pending. Review the question wording,
+primary labels, alternatives, and QA outcomes against the evidence. Record
+any reviewed corrections and recompute counts and hashes before publishing
+the final held-out freeze. Final testing uses the approved bytes.
+
+Use development questions or separate development fixtures for tuning retrieval
+parameters, model choices, prompts, or refusal behavior. Index only lecture
+passage text. Keep held-out questions, labels, and these QA cases out of
+tuning inputs and examples. Set retrieval parameters and QA prompts before
+the final run. Question authoring and evidence review use passage content
+with no rankings or model outputs.
+
+No accidental exposure was observed during Issue #5. The candidate questions
+were accessed for authoring and static checks. No retrieval or QA evaluation
+was run on either candidate file. If a candidate is accidentally exposed
+in tuning or premature testing, log its ID, date, component, and use. Review
+whether to exclude or replace the affected items before claiming a clean
+held-out result. Update the counts and hashes for any approved replacement
+and disclose the exposure with the reported results.
+
+## 9. Limitations
+
+- **Small dataset.** Each development question is worth about 3.3 percentage
+  points overall. Each held-out question is worth 5 points overall and 10
+  points in a ten-question group. A few questions can move the percentages.
 - **Exact chunk-ID scoring and overlapping concepts.** Some ideas appear on more than one slide, such as Laplace smoothing and Bayes' Rule in both lectures, and the summary slides that restate earlier definitions. Because each question has a single correct chunk, retrieving a related slide counts as a miss even when it is relevant. We will flag these cases in the error analysis rather than count them as correct.
 - **Text representation.** The historical extraction lost image formulas,
   table structure, and column associations. The audit restored verified

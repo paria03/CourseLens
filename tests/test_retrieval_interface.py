@@ -34,12 +34,12 @@ class RetrievalInterfaceTests(unittest.TestCase):
 
     def test_only_implemented_methods_are_available(self):
         methods = available_methods()
-        self.assertEqual(methods, ["tfidf"])
+        self.assertEqual(methods, ["keyword", "tfidf"])
         methods.append("not_a_real_method")
-        self.assertEqual(available_methods(), ["tfidf"])
+        self.assertEqual(available_methods(), ["keyword", "tfidf"])
         with self.assertRaises(ValueError):
             build_retriever("unknown")
-        for method in ["keyword", "word_embeddings", "sentence_transformer"]:
+        for method in ["word_embeddings", "sentence_transformer"]:
             with self.subTest(method=method), self.assertRaises(NotImplementedError):
                 build_retriever(method)
 
@@ -96,7 +96,7 @@ class RetrievalInterfaceTests(unittest.TestCase):
             "import sys; import retrieval; import retrievers; "
             "assert 'sklearn' not in sys.modules; "
             "assert 'tfidf_retrieval' not in sys.modules; "
-            "assert retrieval.available_methods() == ['tfidf']"
+            "assert retrieval.available_methods() == ['keyword', 'tfidf']"
         )
         result = subprocess.run(
             [sys.executable, "-c", code], cwd=self.folder.name,

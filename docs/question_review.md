@@ -1,4 +1,4 @@
-# Development question review
+# Question and QA case review
 
 Each question was checked against its original PDF page and the audited passage.
 The evidence below describes what a student can answer from the gold passage.
@@ -58,3 +58,81 @@ types stayed the same. There are 15 direct and 15 paraphrased questions.
 Q18 concerns the lecture's bag-of-words representation, Q22 explicitly asks
 about basic IDF, and Q29 uses spam as the positive class on its source slide.
 Those scope details were recorded here while retaining the original prompts.
+
+## Held-out retrieval candidates (Issue #5)
+
+**Teammate review is pending.** The 20 questions in
+[`data/questions_heldout.csv`](../data/questions_heldout.csv) are candidates
+for the held-out freeze. Each lecture contributes five direct and five
+paraphrased questions.
+
+Each primary chunk contains enough text to answer its question on its own.
+The labels were chosen from the frozen text and verified against the matching
+one-based PDF pages. The two PDFs match the Issue #4 fingerprints in the
+[data manifest](data_manifest.json). An alternative is marked when another
+slide supports the question or a stated part of it. These notes inform error
+analysis. Primary retrieval scoring uses the exact `correct_chunk_id`.
+
+| ID | Type | Gold and PDF page | Evidence in the gold passage | Alternative or related evidence |
+|---|---|---|---|---|
+| H01 | Direct | `L03_p09` (p. 9) | The unigram table counts two instances of “like” among nine tokens and gives 2/9. | `L03_p08` gives 2/9 and the toy corpus. Page 9 shows the unigram calculation explicitly. |
+| H02 | Direct | `L03_p17` (p. 17) | The denominator is the count of the preceding two words together. | `L03_p16` explains relative frequency in the bigram case. |
+| H03 | Direct | `L03_p25` (p. 25) | The diagram labels `P(b given a)` as likelihood and `P(a given b)` as posterior. | `L04_p09` applies the equation to documents and labels the likelihood. |
+| H04 | Direct | `L03_p46` (p. 46) | For a count of 1, three categories occurred once and one occurred twice. The adjusted count is `(1 + 1) × 1 / 3 = 2/3`. | `L03_p48` repeats the Good-Turing formula with different data. `L03_p45` introduces the categories and counts. |
+| H05 | Direct | `L03_p52` (p. 52) | The `max` operation floors the discounted count at zero. The continuation probability divides the number of distinct observed bigrams ending in the target word by the total number of distinct observed bigrams. | Partial support: the frozen `L03_p49` passage adds a cross-reference to the zero floor on page 52. The original page 49 shows interpolated absolute discounting with an ordinary unigram probability. `L03_p51` gives the continuation probability. Together these two frozen passages cover both parts. |
+| H06 | Paraphrased | `L03_p14` (p. 14) | Multiply the first word's probability, the second given the first, and the third given the first two. | `L03_p12` gives the same three-event factorization in general notation. |
+| H07 | Paraphrased | `L03_p22` (p. 22) | Generation stops when the model emits `</s>`. | `L03_p16` defines the end marker in the training corpus. |
+| H08 | Paraphrased | `L03_p31` (p. 31) | Smoothing reallocates probability from observed word pairs to unseen pairs. | `L03_p36` describes the transfer for Laplace smoothing. |
+| H09 | Paraphrased | `L03_p30` (p. 30) | The slide explicitly says low perplexity on held-out text gives no guarantee of good performance on other NLP tasks. | `L03_p55` discusses perplexity for comparing language models and limits its examples to that use. |
+| H10 | Paraphrased | `L03_p43` (p. 43) | The pruning section recommends removing low-frequency words or n-grams. | |
+| H11 | Direct | `L04_p09` (p. 9) | `P(document)` is shared by all classes for the same document, so it leaves the class ranking unchanged. | `L04_p10` shows the resulting class choice using only the numerator. |
+| H12 | Direct | `L04_p22` (p. 22) | The Boolean variant assigns 1 whenever the term is present, regardless of how often it appears. | `L04_p17` works out normalized term frequency, a different variant. |
+| H13 | Direct | `L04_p28` (p. 28) | The feature weight's sign determines whether the output increases or decreases as the input feature increases. | `L04_p29` applies the sigmoid to several weighted features. |
+| H14 | Direct | `L04_p31` (p. 31) | In the annotated equation, label 0 selects `log(1 - p)` inside the negative mean. The original worked table appears to swap its two log-column headings. For `p = 0.3140`, the entry under `log(p)` is `-0.3769`, approximately `log(1 - p)`. Use the annotated equation for the label. | Complete alternative: substituting label 0 into the formula in `L04_p30` gives the same term. |
+| H15 | Direct | `L04_p33` (p. 33) | The pseudocode stops when either the parameter-update norm or the gradient norm falls below the threshold. | |
+| H16 | Paraphrased | `L04_p05` (p. 5) | Sorting into several topics uses more than two possible labels. The junk-mail example has two. | `L04_p03` illustrates the two email labels. |
+| H17 | Paraphrased | `L04_p11` (p. 11) | The class prior is 1/3 because one of the three example reviews is positive. | `L04_p06` and `L04_p07` show the three labeled reviews, from which the same fraction can be counted. |
+| H18 | Paraphrased | `L04_p17` (p. 17) | “Gardens” occurs once in each of those two documents. Dividing by document length gives 1/7 in the first and 1/5 in the third. | Complete alternative by calculation: `L04_p16` supplies the term-frequency formula and the example documents. The original PDF page 20 shows the rounded `gardens` term frequencies (0.143 and 0.200). The frozen `L04_p20` passage omits that row. |
+| H19 | Paraphrased | `L04_p29` (p. 29) | The slide uses `>= 0.5` for class 1 and labels the positive review 1. | `L04_p28` shows the probability curve and its midpoint. |
+| H20 | Paraphrased | `L04_p39` (p. 39) | The actual-negative row and predicted-positive column intersect at 2 false positives. | `L04_p40` uses false positives for a spam example. |
+
+The labels use these source-specific interpretations.
+
+- H02 asks for the denominator of a count estimate. Q04 asks how much
+  history the Markov assumption retains. H06 asks for the full-history
+  factors before any approximation.
+- H04 distinguishes the adjusted count from the resulting probability and
+  the mass reserved for unseen categories. H05 asks about the zero floor
+  and the continuation probability in the Kneser-Ney equation.
+- H08 asks where probability mass comes from. Q10 and Q11 ask about the
+  add-one calculation and its large-vocabulary behavior. H09 asks about
+  transfer to other tasks. Q08 and Q09 ask about the definition and
+  interpretation of perplexity.
+- H11 asks why the denominator can be ignored for a fixed document.
+  H12 and H18 address Boolean and length-normalized term frequency,
+  respectively. Q22 addresses basic inverse document frequency.
+- H19 uses the worked classifier's tie rule. H20 reads a specific table
+  cell. Q29 asks which metric is affected by a different classifier's
+  false alarms.
+
+## QA case candidates (Issue #5)
+
+**Teammate review is pending.** The 11 cases in
+[`data/qa_cases.csv`](../data/qa_cases.csv) test whether the supplied evidence
+supports an answer and whether the citations point to that evidence.
+QA10 and QA11 deliberately use the same question with different passages
+to test whether context resolves the ambiguous wording.
+
+| Case | Supplied evidence and reason for the expected outcome |
+|---|---|
+| QA01 | `L03_p35` gives both worked probabilities. `L03_p33` is the earlier exercise and lacks the smoothed value. This tests exact worked values and citation of the result. |
+| QA02 | `L04_p39` gives 7 true positives and 13 false negatives. `L04_p40` gives the recall formula. `L04_p41` is a related F1 slide. An answer needs both the calculation and its source counts. |
+| QA03 | `L03_p43` identifies 0.4 as the example discount and says the score is a relative frequency. `L03_p42` covers ordinary backoff and could attract an incorrect citation. |
+| QA04 | `L03_p30` and `L03_p55` cover perplexity. The illustrative 10 is easy to mistake for a reported value. The corpus gives no GPT-2 result on WikiText-103. |
+| QA05 | `L04_p14` supplies a spam exercise and `L04_p26` describes Naive Bayes as fast. The corpus gives no elapsed training time for the exercise. |
+| QA06 | Supply an empty passage list. The closest corpus evidence, `L04_p39`, is a confusion matrix at one operating point. The corpus gives no reported ROC-AUC. |
+| QA07 | `L03_p33` and `L03_p34` supply the counts and a Laplace exercise. The distinct add-k exercise in withheld `L03_p37` specifies `k = 0.1`. |
+| QA08 | `L04_p34` and `L04_p42` name L1 and L2. Only the withheld diagram in `L04_p35` assigns the circle to L2. This tests whether outside familiarity is substituted for evidence. |
+| QA09 | `L04_p16` defines TF-IDF and `L04_p27` contrasts the two models. Withheld `L04_p36` explicitly pairs raw counts with Naive Bayes and TF-IDF with logistic regression. |
+| QA10 | `L04_p06` resolves the meaning as favorable review sentiment, labeled 1. `L04_p28` adds no alternative meaning for the label. |
+| QA11 | `L04_p39` concerns positive reviews and `L04_p40` uses spam as positive. Either is plausible with the bare question. The expected response states that the intended task is unclear and returns empty sources under the existing QA contract. |
