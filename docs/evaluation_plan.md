@@ -45,8 +45,8 @@ The two retrieval question files share a schema.
 
 - `data/questions.csv` holds the 30 development questions used for the
   historical baseline and ongoing development.
-- `data/questions_heldout.csv` holds 20 new answerable candidates for a
-  separate final retrieval evaluation after teammate approval.
+- `data/questions_heldout.csv` holds the 20 approved answerable questions for
+  the separate held-out retrieval evaluation.
 
 | Column | Contents |
 |---|---|
@@ -118,7 +118,7 @@ in a comparison and record the corpus and question hashes with the results.
 | Split | Overall denominator | Direct | Paraphrased | Lecture 3 | Lecture 4 |
 |---|---:|---:|---:|---:|---:|
 | Development | 30 | 15 | 15 | 15 | 15 |
-| Held-out candidate | 20 | 10 | 10 | 10 | 10 |
+| Held-out | 20 | 10 | 10 | 10 | 10 |
 
 Each held-out lecture has five questions of each wording type. Report each
 split's overall and subgroup results in its own table. Report any gaps by
@@ -129,6 +129,56 @@ passage at rank 1. For a Top-3 miss, inspect every returned passage in ranks
 ranking as `no results`. Both metrics still score the exact gold chunk ID.
 Keep the QA cases outside all Top-1 and Top-3 denominators, including cases
 with a corpus answer.
+
+### Running the shared evaluator
+
+From the repository root, use these commands for development verification.
+
+```bash
+python -m evaluation --help
+python -m evaluation --methods tfidf --split development --run-id dev-tfidf
+python -m evaluation --methods keyword tfidf --split development --run-id dev-lexical
+```
+
+| Argument | Behavior |
+|---|---|
+| `--methods` (alias `--method`) | One or more space-separated method IDs. The default is `tfidf`. The runner checks the installed retrievers through `available_methods()` and reports unavailable selections. |
+| `--split` | `development` reads `data/questions.csv` and is the default. `heldout` reads `data/questions_heldout.csv` and is reserved for the approved comparison. |
+| `--chunks-path` | Corpus CSV path. The default is `data/chunks.csv` in the repository. |
+| `--run-id` | A fresh ID for each invocation, including when switching splits. Start with an ASCII letter or digit and use only ASCII letters, digits, hyphens, and underscores. Omit it to use a UTC timestamp. |
+
+Each selected method reads the same private snapshot of the captured corpus
+bytes. The runner hashes those bytes and the question bytes it parses with
+SHA-256, and stores the source paths in metadata. The runner publishes the
+complete run under `results/<run_id>/<split>/<method>/` and rejects an existing
+run ID.
+
+- `predictions.csv` contains question and gold IDs, ranked chunk IDs and
+  scores as parallel JSON arrays, and Top-1 and Top-3 hit flags.
+- `metrics.json` contains counts and accuracy fractions overall, by wording
+  type, and by lecture document. The CLI displays accuracy as percentages.
+- `metadata.json` records the run ID, split, input paths, hashes and counts,
+  Git commit and dirty status, Python version, and evaluation `top_k`.
+
+After building each retriever, the runner reads its public `get_metadata()`
+method. It validates and saves the returned method ID, effective
+`retrieval_parameters`, `model_id`, `model_revision`, and installed
+`dependency_versions`. Keyword and TF-IDF use null model fields, and
+keyword may report an empty dependency dictionary. Pretrained methods must
+supply a model identifier and a revision or verified resource checksum.
+A successful validation produces `retriever_configuration_status: complete`.
+A retriever without the getter produces `incomplete`, with any known
+installed dependency versions recorded. A failing getter or invalid
+metadata stops the run before publication.
+[Public metadata implementation](https://github.com/paria03/CourseLens/pull/34)
+
+For official comparisons, wait for the completed Issue #27 freeze and its
+announcement in Issue #1, revalidate the approved question labels and evidence
+against that corpus, and complete the Issue #13 retrieval compatibility checks.
+Use the same frozen corpus and available method list for both splits, a
+different run ID for each split, and complete retriever configuration
+metadata. Keep QA evaluation in the fixed-passage workflow in section 7.
+[Final comparison requirements](https://github.com/paria03/CourseLens/issues/15)
 
 ## 6. Initial TF-IDF Results
 
@@ -200,22 +250,24 @@ Review each response against the case's supplied text and expected behavior.
   errors separately from evidence judgments and retain them in the relevant
   expected-outcome denominator.
 
-## 8. Candidate freeze and leakage prevention
+## 8. Approved evaluation datasets and leakage prevention
 
-| Candidate file | Data rows | SHA-256 of file bytes |
+| Merged file | Data rows | SHA-256 of file bytes |
 |---|---:|---|
 | `data/questions_heldout.csv` | 20 | `57b4338c311918823ea44927d6614a797de9d5b922b8ba266fa6048457838451` |
 | `data/qa_cases.csv` | 11 | `baa8c866c78502c3be2705976acded31dfa781892315dec8d96b5b488536683d` |
 
-Recompute the candidate hashes from the repository root with
+Recompute the merged dataset hashes from the repository root with
 `shasum -a 256 data/questions_heldout.csv data/qa_cases.csv`. Row counts
 exclude the header. The [reproducibility notes](data_review.md#historical-baseline-and-audit-check)
 document the original TF-IDF run and the corpus audit's development checks.
 
-Teammate review and approval are pending. Review the question wording,
-primary labels, alternatives, and QA outcomes against the evidence. Record
-any reviewed corrections and recompute counts and hashes before publishing
-the final held-out freeze. Final testing uses the approved bytes.
+Paria approved the held-out and QA datasets in PR #28, and PR #28 merged.
+Before final testing, revalidate the question wording, primary labels,
+alternatives, and QA outcomes against the completed Issue #27 corpus.
+Record any reviewed corrections and recompute counts and hashes before
+publishing the final held-out freeze. Final testing uses the approved bytes.
+[Dataset approval and merge](https://github.com/paria03/CourseLens/pull/28)
 
 Use development questions or separate development fixtures for tuning retrieval
 parameters, model choices, prompts, or refusal behavior. Index only lecture
