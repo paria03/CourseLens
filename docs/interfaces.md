@@ -100,6 +100,58 @@ Krishna owns data and its freeze/checksums. Any later corpus correction must be
 versioned and all affected comparisons rerun. Rebuild an existing retriever
 after a corpus change; it is a snapshot, not a live view of the CSV.
 
+## Retriever configuration metadata
+
+Every implemented retriever provides `get_metadata()` after construction:
+
+```python
+retriever = build_retriever("tfidf")
+info = retriever.get_metadata()
+```
+
+The result is a fresh JSON-serializable dictionary with exactly these fields:
+
+| Field | Contents |
+|---|---|
+| `method` | The shared method ID |
+| `retrieval_parameters` | Actual tokenization, scoring, pooling/normalization, OOV/zero-information policy, score filtering and tie order, as applicable |
+| `model_id` | Pretrained resource name, or `None` for keyword/TF-IDF |
+| `model_revision` | Immutable model revision or verified resource checksum, or `None` for keyword/TF-IDF |
+| `dependency_versions` | Relevant installed library versions as strings; keyword returns `{}` |
+
+Values use ordinary Python JSON types, with finite numbers. No classes, NumPy
+scalars, weights, paths, API keys or credentials are included. Editing a returned
+dictionary must not change the retriever or later metadata calls.
+
+- Keyword reports distinct-word overlap and the normalization used by its
+  tokenizer. It uses only the standard library; the runner records Python.
+- TF-IDF reads effective settings from its fitted vectorizer, including the
+  token pattern, IDF/TF switches, normalization, n-gram range, dtype, feature
+  limits and fitted vocabulary size. It records scikit-learn, NumPy and SciPy
+  versions. The fitted vocabulary and weights remain in the retriever.
+- Word embeddings report the loaded vector dimensions and the mean/normalization
+  policy. The resource is `glove-wiki-gigaword-50`, identified by verified checksum
+  `md5:c289bc5d7f2f02c6dc9f2f9b67641813`. The model identity is retained at build
+  time; versions cover Gensim, NumPy, SciPy and smart-open.
+- The sentence transformer in #8 must implement this same method and report its
+  pinned full model revision. It remains unavailable until implemented.
+
+Calling the getter does not rebuild, download, fit or search. It reads package
+versions from installed distribution metadata; missing package metadata raises
+`importlib.metadata.PackageNotFoundError` instead of inventing a version.
+
+Paria owns the getters and retrieval-contract tests under #13. Krishna owns
+calling the method and validating/saving its output under #12. The evaluator
+continues to record corpus/question hashes, code revision, Python version and
+evaluation `top_k` separately. Only mark a run's configuration complete after
+the required metadata has been validated; `None` model fields are valid for
+keyword/TF-IDF. The metadata handoff can finish before full #13 sign-off, which
+still waits for #8 and #27.
+
+This configuration metadata is separate from the optional `slide_title`,
+`section` and `topic` passage fields used for display and clarification. Only
+passage text enters retrieval by default.
+
 ## Grounded answers
 
 This specifies Angelina's planned QA interface, not an implemented function in

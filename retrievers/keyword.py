@@ -5,9 +5,12 @@ from pathlib import Path
 import re
 
 
+TOKEN_PATTERN = r"\b\w+\b"
+
+
 def get_words(text):
     """Lowercase words and keep each word only once."""
-    return set(re.findall(r"\b\w+\b", text.lower()))
+    return set(re.findall(TOKEN_PATTERN, text.lower()))
 
 
 class KeywordRetriever:
@@ -60,6 +63,26 @@ class KeywordRetriever:
             # Keep each passage with its words so they cannot get out of order.
             words = get_words(chunk["text"])
             self.prepared_passages.append((chunk, words))
+
+    def get_metadata(self):
+        """Describe the settings used by this keyword baseline."""
+        return {
+            "method": "keyword",
+            "retrieval_parameters": {
+                "token_pattern": TOKEN_PATTERN,
+                "lowercase": True,
+                "stop_words": None,
+                "stemming": False,
+                "word_counts": "distinct",
+                "score": "distinct_word_overlap",
+                "score_min_exclusive": 0.0,
+                "tie_break": "chunk_id_ascending",
+                "zero_information_policy": "no_matches",
+            },
+            "model_id": None,
+            "model_revision": None,
+            "dependency_versions": {},
+        }
 
     def search(self, question, top_k=3):
         if not isinstance(question, str):

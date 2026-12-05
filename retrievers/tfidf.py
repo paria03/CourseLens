@@ -1,9 +1,11 @@
 """Adapt the existing TF-IDF code to the shared retrieval interface."""
 
 import csv
+from copy import deepcopy
 from pathlib import Path
 
 from tfidf_retrieval import build_index, search as search_chunks
+from ._metadata import dependency_versions
 
 
 class TfidfRetriever:
@@ -40,6 +42,31 @@ class TfidfRetriever:
 
         # Reuse the original settings and ranking instead of changing the baseline.
         self.vectorizer, self.chunk_vectors = build_index(self.chunks)
+
+    def get_metadata(self):
+        """Read settings from the fitted vectorizer, not a separate default list."""
+        settings = deepcopy(self.vectorizer.get_params())
+        parameters = {}
+        for name in (
+            "analyzer", "encoding", "decode_error", "strip_accents", "lowercase",
+            "stop_words", "token_pattern", "max_df", "min_df", "max_features",
+            "binary", "norm", "use_idf", "smooth_idf", "sublinear_tf",
+        ):
+            parameters[name] = settings[name]
+        parameters["ngram_range"] = list(settings["ngram_range"])
+        parameters["dtype"] = settings["dtype"].__name__
+        parameters["vocabulary_size"] = len(self.vectorizer.vocabulary_)
+        parameters["score"] = "cosine"
+        parameters["score_min_exclusive"] = 0.0
+        parameters["tie_break"] = "chunk_id_ascending"
+        parameters["zero_information_policy"] = "no_matches"
+        return {
+            "method": "tfidf",
+            "retrieval_parameters": parameters,
+            "model_id": None,
+            "model_revision": None,
+            "dependency_versions": dependency_versions(("scikit-learn", "numpy", "scipy")),
+        }
 
     def search(self, question, top_k=3):
         """Return matching passages and their sources, sorted by similarity."""
