@@ -99,6 +99,14 @@ class KeywordTests(unittest.TestCase):
             with self.subTest(csv=bad_csv), self.assertRaises(ValueError):
                 build_retriever("keyword", self.chunks_path)
 
+    def test_blank_column_names_are_rejected(self):
+        for name in ["", "   ", "\t"]:
+            self.chunks_path.write_text(
+                f"chunk_id,text,document,page,{name}\nA,cat,lecture.pdf,1,value\n"
+            )
+            with self.subTest(header=name), self.assertRaisesRegex(ValueError, "nonempty column names"):
+                build_retriever("keyword", self.chunks_path)
+
     def test_blank_metadata_and_quoted_multiline_text_are_valid(self):
         text = 'cat, "dog"\nsmoothing'
         self.write_chunks([["A", text, "lecture.pdf", "1", ""]])

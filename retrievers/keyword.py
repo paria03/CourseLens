@@ -24,6 +24,8 @@ class KeywordRetriever:
                     raise ValueError("Chunks CSV needs chunk_id, text, document and page columns.")
                 if len(fields) != len(set(fields)):
                     raise ValueError("Chunks CSV must not have duplicate column names.")
+                if any(not field.strip() for field in fields):
+                    raise ValueError("Chunks CSV needs nonempty column names.")
 
                 self.chunks = []
                 for chunk in reader:
@@ -38,7 +40,7 @@ class KeywordRetriever:
             raise ValueError("The chunks CSV has no passages.")
 
         seen_ids = set()
-        self.passage_words = []
+        self.prepared_passages = []
         for chunk in self.chunks:
             chunk_id = chunk["chunk_id"]
             if not chunk_id or not chunk_id.strip() or chunk_id in seen_ids:
@@ -55,8 +57,9 @@ class KeywordRetriever:
             if chunk["page"] < 1:
                 raise ValueError(f"Passage {chunk_id} needs a positive page number.")
 
-            # Prepare the passage words once, instead of on every search.
-            self.passage_words.append(get_words(chunk["text"]))
+            # Keep each passage with its words so they cannot get out of order.
+            words = get_words(chunk["text"])
+            self.prepared_passages.append((chunk, words))
 
     def search(self, question, top_k=3):
         if not isinstance(question, str):
@@ -66,7 +69,7 @@ class KeywordRetriever:
 
         question_words = get_words(question)
         matches = []
-        for chunk, words in zip(self.chunks, self.passage_words):
+        for chunk, words in self.prepared_passages:
             shared_words = question_words.intersection(words)
             score = len(shared_words)
             if score > 0:
