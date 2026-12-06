@@ -33,10 +33,20 @@ def load_model():
             f"Local model path {MODEL_ID!r} would override the pinned Hugging Face model. "
             "Rename that local path before building the retriever."
         )
+    from huggingface_hub import snapshot_download
+
+    # Resolve the Hub identity first; never let the model loader interpret it
+    # as a relative directory in the current working directory.
+    snapshot = snapshot_download(
+        repo_id=MODEL_ID, revision=MODEL_REVISION,
+        cache_dir=str(MODEL_CACHE_FOLDER), token=False,
+        allow_patterns=["*.json", "*.txt", "*.safetensors"],
+    )
+    snapshot_path = str(Path(snapshot).resolve())
     from sentence_transformers import SentenceTransformer
 
     return SentenceTransformer(
-        MODEL_ID, revision=MODEL_REVISION, device="cpu",
+        snapshot_path, device="cpu", local_files_only=True,
         cache_folder=str(MODEL_CACHE_FOLDER), trust_remote_code=False,
         token=False, model_kwargs={"dtype": "float32"},
     )
@@ -98,7 +108,7 @@ class SentenceTransformerRetriever:
         self.batch_size = BATCH_SIZE
         self.versions = dependency_versions(DEPENDENCIES)
         self.encoding_settings = {
-            "model_source": "pinned_huggingface_revision",
+            "model_source": "absolute_huggingface_snapshot_v2",
             "model_id": self.model_id,
             "model_revision": self.model_revision,
             "max_seq_length": self.model.max_seq_length,
@@ -192,7 +202,7 @@ class SentenceTransformerRetriever:
         return {
             "method": "sentence_transformer",
             "retrieval_parameters": {
-                "model_source": "pinned_huggingface_revision",
+                "model_source": "absolute_huggingface_snapshot_v2",
                 "text_preprocessing": "pinned_model_tokenizer",
                 "max_seq_length": self.encoding_settings["max_seq_length"],
                 "batch_size": self.batch_size,

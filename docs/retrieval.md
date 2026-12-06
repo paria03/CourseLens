@@ -159,6 +159,11 @@ If a local path named `sentence-transformers/all-MiniLM-L6-v2` exists relative
 to the working directory, construction raises `ValueError` before loading a
 model or reading passage caches. Rename that path to prevent the library from
 treating it as a local model instead of the pinned Hub resource.
+The loader resolves the full Hub revision with `snapshot_download()` and passes
+its absolute snapshot directory to Sentence Transformers with local-only loading.
+A relative model directory created after the initial guard cannot override that
+snapshot. Only JSON configuration, tokenizer text and safetensors files are
+requested; alternative weight formats are not downloaded.
 For a cached model on an offline machine, set `HF_HUB_OFFLINE=1` before launching
 Python. Missing models, permission/download failures and invalid caches surface
 as errors; there is no silent fallback to a different retrieval method.
@@ -191,9 +196,10 @@ Normalized passage vectors are saved as non-pickle NumPy files under ignored
 
 - The exact corpus bytes/checksum, including row order and metadata changes.
 - Model ID and full revision.
-- Pinned-Hub model-source policy. Caches created by the older loader without
-  this field are not reused; passage vectors are rebuilt once while the model
-  weight cache remains reusable.
+- Absolute-snapshot model-source policy (`absolute_huggingface_snapshot_v2`).
+  Caches from both earlier loaders (without a source field or with
+  `pinned_huggingface_revision`) are not reused; passage vectors are rebuilt
+  once while the model weight cache remains reusable.
 - Encoding settings, including input limit, normalization, precision and batch size.
 - Relevant installed library versions and loaded vector dimensions.
 

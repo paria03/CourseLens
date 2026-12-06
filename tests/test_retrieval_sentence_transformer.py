@@ -1,6 +1,7 @@
 """Check sentence retrieval and caching with a tiny offline encoder."""
 
 from concurrent.futures import ThreadPoolExecutor
+import builtins
 import csv
 import hashlib
 import json
@@ -17,7 +18,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from retrieval import build_retriever
-from retrievers.sentence_transformer import MODEL_ID, load_model
+from retrievers.sentence_transformer import MODEL_ID, MODEL_REVISION, load_model
 
 
 PROJECT_FOLDER = Path(__file__).resolve().parents[1]
@@ -141,6 +142,56 @@ class SentenceTransformerTests(unittest.TestCase):
             fake_module.SentenceTransformer.assert_not_called()
         finally:
             os.chdir(previous)
+
+    def test_local_directory_created_during_import_cannot_override_snapshot(self):
+        snapshot = self.root / "snapshots" / MODEL_REVISION
+        snapshot.mkdir(parents=True)
+        fake_hub = ModuleType("huggingface_hub")
+        fake_hub.snapshot_download = Mock(return_value=str(snapshot))
+        fake_encoder = ModuleType("sentence_transformers")
+        fake_encoder.SentenceTransformer = Mock(return_value=self.model)
+        original_import = builtins.__import__
+
+        def import_with_local_directory(name, *args, **kwargs):
+            if name == "sentence_transformers":
+                (self.root / MODEL_ID).mkdir(parents=True, exist_ok=True)
+            return original_import(name, *args, **kwargs)
+
+        previous = Path.cwd()
+        try:
+            os.chdir(self.root)
+            with patch.dict(sys.modules, {
+                "huggingface_hub": fake_hub, "sentence_transformers": fake_encoder,
+            }), patch("builtins.__import__", side_effect=import_with_local_directory):
+                self.assertIs(load_model(), self.model)
+            self.assertTrue((self.root / MODEL_ID).is_dir())
+            download_settings = fake_hub.snapshot_download.call_args.kwargs
+            self.assertEqual(download_settings["repo_id"], MODEL_ID)
+            self.assertEqual(download_settings["revision"], MODEL_REVISION)
+            self.assertIs(download_settings["token"], False)
+            args, settings = fake_encoder.SentenceTransformer.call_args
+            self.assertEqual(args, (str(snapshot.resolve()),))
+            self.assertTrue(settings["local_files_only"])
+            self.assertFalse(settings["trust_remote_code"])
+            self.assertEqual(settings["device"], "cpu")
+            self.assertEqual(settings["model_kwargs"], {"dtype": "float32"})
+        finally:
+            os.chdir(previous)
+
+    def test_cache_from_the_previous_path_guard_is_not_reused(self):
+        first = self.build()
+        legacy_settings = first.encoding_settings.copy()
+        legacy_settings["model_source"] = "pinned_huggingface_revision"
+        legacy_key = hashlib.sha256(json.dumps(legacy_settings, sort_keys=True).encode()).hexdigest()
+        first.cache_path.unlink()
+        wrong_vectors = np.tile(np.array([[0, 1]], dtype=np.float32), (len(self.rows), 1))
+        np.save(first.cache_path.parent / f"{legacy_key}.npy", wrong_vectors, allow_pickle=False)
+        self.model.calls.clear()
+
+        rebuilt = self.build()
+        self.assertNotEqual(rebuilt.cache_key, legacy_key)
+        self.assertEqual(len(self.model.calls), 1)
+        self.assertEqual([m["chunk_id"] for m in rebuilt.search("feline")], ["A", "B"])
 
     def test_cache_from_the_old_loader_is_not_reused(self):
         first = self.build()
