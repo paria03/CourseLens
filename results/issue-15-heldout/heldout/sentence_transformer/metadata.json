@@ -1,0 +1,49 @@
+{
+  "run_id": "issue-15-heldout",
+  "split": "heldout",
+  "corpus": {
+    "path": "/Users/krishnapatel/Desktop/CourseLens-wt/issue-15/data/chunks.csv",
+    "sha256": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69",
+    "n_chunks": 91
+  },
+  "questions": {
+    "path": "/Users/krishnapatel/Desktop/CourseLens-wt/issue-15/data/questions_heldout.csv",
+    "sha256": "57b4338c311918823ea44927d6614a797de9d5b922b8ba266fa6048457838451",
+    "n_questions": 20
+  },
+  "git": {
+    "commit": "1de8c83f3f585af40ab1c81d5518568423356366",
+    "dirty": false
+  },
+  "python_version": "3.12.14",
+  "top_k": 3,
+  "method": "sentence_transformer",
+  "retrieval_parameters": {
+    "model_source": "absolute_huggingface_snapshot_v2",
+    "text_preprocessing": "pinned_model_tokenizer",
+    "max_seq_length": 256,
+    "batch_size": 32,
+    "vector_size": 384,
+    "device": "cpu",
+    "model_dtype": "float32",
+    "precision": "float32",
+    "prompt": "",
+    "normalize_embeddings": true,
+    "score": "cosine",
+    "score_min_exclusive": 0.0,
+    "tie_break": "chunk_id_ascending",
+    "zero_information_policy": "no_letters_or_numbers_or_zero_vector_returns_no_matches",
+    "passage_cache_key": "42d684ddd0de20ca0445dc7c1af30632a2fcd38f514db62d61541ab3545edc53"
+  },
+  "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+  "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "dependency_versions": {
+    "sentence-transformers": "6.3.0",
+    "torch": "2.15.0",
+    "transformers": "5.26.0",
+    "tokenizers": "0.23.3",
+    "huggingface-hub": "2.6.0",
+    "numpy": "2.5.5"
+  },
+  "retriever_configuration_status": "complete"
+}

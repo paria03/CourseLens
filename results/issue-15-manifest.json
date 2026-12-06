@@ -1,0 +1,255 @@
+{
+  "issue": "https://github.com/paria03/CourseLens/issues/15",
+  "comparison_report": "results/issue-15-comparison.md",
+  "dataset": {
+    "version": "issue-27-v1",
+    "manifest": "docs/data_manifest.json",
+    "manifest_sha256": "508c309a6f63b69cb0386246be965e13a52bb89192682e57d072cbd90f893c47",
+    "freeze_announcement": "https://github.com/paria03/CourseLens/issues/1#issuecomment-7447771843",
+    "files": {
+      "data/chunks.csv": {
+        "sha256": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69",
+        "rows": 91,
+        "role": "corpus"
+      },
+      "data/questions.csv": {
+        "sha256": "6e7c2d370c8bb88ca2008d869b453ea278ba855139814b2bf742cde0ac619a63",
+        "rows": 30,
+        "role": "development"
+      },
+      "data/questions_heldout.csv": {
+        "sha256": "57b4338c311918823ea44927d6614a797de9d5b922b8ba266fa6048457838451",
+        "rows": 20,
+        "role": "heldout"
+      },
+      "data/qa_cases.csv": {
+        "sha256": "baa8c866c78502c3be2705976acded31dfa781892315dec8d96b5b488536683d",
+        "rows": 11,
+        "role": "excluded QA"
+      }
+    }
+  },
+  "code": {
+    "repository": "https://github.com/paria03/CourseLens",
+    "branch": "issue-15",
+    "commit": "1de8c83f3f585af40ab1c81d5518568423356366",
+    "verified_github_main": "1de8c83f3f585af40ab1c81d5518568423356366",
+    "dirty_at_start_of_each_run": false
+  },
+  "environment": {
+    "python": "3.12.14",
+    "implementation": "CPython",
+    "os": "macOS 26.6.2 (25G83)",
+    "architecture": "arm64",
+    "hardware": {
+      "model": "MacBookPro17,1",
+      "cpu": "Apple M1",
+      "logical_cores": 8,
+      "memory_gib": 16
+    },
+    "variables": {
+      "HF_HUB_OFFLINE": "1",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    },
+    "requirements_sha256": {
+      "requirements.txt": "9f95468d5ffa6f592342a33c68cf71069fb3baaa31f69cc79d364d1efa7fb818",
+      "requirements-retrieval.txt": "cdccde3044a4337d2e520178ee41c1631932cd77949ac2c9522b5758555d926a"
+    },
+    "direct_retrieval_pins": {
+      "scikit-learn": "1.9.1",
+      "gensim": "4.4.0",
+      "sentence-transformers": "6.3.0"
+    },
+    "installed_retrieval_dependencies": {
+      "gensim": "4.4.0",
+      "huggingface-hub": "2.6.0",
+      "numpy": "2.5.5",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "sentence-transformers": "6.3.0",
+      "smart-open": "10.0.3",
+      "tokenizers": "0.23.3",
+      "torch": "2.15.0",
+      "transformers": "5.26.0"
+    },
+    "model_resources": {
+      "word_embeddings": {
+        "model_id": "glove-wiki-gigaword-50",
+        "model_revision": "md5:c289bc5d7f2f02c6dc9f2f9b67641813"
+      },
+      "sentence_transformer": {
+        "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+        "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      }
+    }
+  },
+  "evaluation": {
+    "top_k": 3,
+    "rule": "Exact gold chunk ID at rank 1 or within ranks 1 through 3",
+    "settings_fixed_before_both_runs": true,
+    "post_run_tuning": false,
+    "qa_cases_used": 0,
+    "development_publication_note": "Development output briefly moved into the ignored model_cache directory after completion, then restored byte for byte after the held-out command. Both evaluator invocations recorded a clean Git worktree."
+  },
+  "runs": [
+    {
+      "id": "issue-15-dev",
+      "split": "development",
+      "questions": "data/questions.csv",
+      "command": "python -m evaluation --methods keyword tfidf word_embeddings sentence_transformer --split development --run-id issue-15-dev",
+      "started_at": "2026-12-06T13:20:05-08:00",
+      "completed_by": "2026-12-06T13:20:32-08:00",
+      "artifacts": {
+        "results/issue-15-dev/development/keyword/predictions.csv": {
+          "sha256": "e18b7505943d0a15eaf22d187b16241afdb474d88c554a97364b5316740469b7"
+        },
+        "results/issue-15-dev/development/keyword/metrics.json": {
+          "sha256": "795746c20533698cde52d67f8be8245a4cf768ced69c521755c217fed7b99052"
+        },
+        "results/issue-15-dev/development/keyword/metadata.json": {
+          "sha256": "e027f6ff800f01ab124152019025c409fe756f05a4eaf61d77abd8b7ae79b822"
+        },
+        "results/issue-15-dev/development/tfidf/predictions.csv": {
+          "sha256": "6c0987a8d8b75e372bd2dcf7110bcb0889b42e568ad549deb8d2320a188b169e"
+        },
+        "results/issue-15-dev/development/tfidf/metrics.json": {
+          "sha256": "6b97051da42f2a04f1751d560e0a0738e0458004d771828f6b55461abdb542da"
+        },
+        "results/issue-15-dev/development/tfidf/metadata.json": {
+          "sha256": "57d0854ae63b0b90a45f5e6bd03be99c3c282173f12f2b4a79427ae9501b5e35"
+        },
+        "results/issue-15-dev/development/word_embeddings/predictions.csv": {
+          "sha256": "66f30daa496dc29bcb5e3521e4a6379ff9db6259e9a738941f15197776e1faf8"
+        },
+        "results/issue-15-dev/development/word_embeddings/metrics.json": {
+          "sha256": "1b7a864552f2a2bdf256c2639084835dc9e7a468a28f5fa0c977a32a3f80ba7e"
+        },
+        "results/issue-15-dev/development/word_embeddings/metadata.json": {
+          "sha256": "cca451123ea25e3fe3ba61304c6ce91c767b0a33a62edf808e0ad13694dd1da3"
+        },
+        "results/issue-15-dev/development/sentence_transformer/predictions.csv": {
+          "sha256": "d04c8dace312c6261adf55444c4a7494f9019eba771933c7d5fe3a5bf664d7b8"
+        },
+        "results/issue-15-dev/development/sentence_transformer/metrics.json": {
+          "sha256": "3619d6f8393cee616214bb7065f54f0eb547d6eac3045eb546d1e032084da568"
+        },
+        "results/issue-15-dev/development/sentence_transformer/metadata.json": {
+          "sha256": "09470e7caf3cf8ecd38159b1aba7f1e15fc704f17eccec63456b7d35bc2a8429"
+        }
+      }
+    },
+    {
+      "id": "issue-15-heldout",
+      "split": "heldout",
+      "questions": "data/questions_heldout.csv",
+      "command": "python -m evaluation --methods keyword tfidf word_embeddings sentence_transformer --split heldout --run-id issue-15-heldout",
+      "started_at": "2026-12-06T13:20:32-08:00",
+      "completed_by": "2026-12-06T13:21:00-08:00",
+      "artifacts": {
+        "results/issue-15-heldout/heldout/keyword/predictions.csv": {
+          "sha256": "c525ba42916278adf87ea0db87686ab0d8607b2cebfbaa1d5f1e0a42dc186e84"
+        },
+        "results/issue-15-heldout/heldout/keyword/metrics.json": {
+          "sha256": "268ae34e9a7e726e6a074ab955396baf5138dc7f1dc892d2dd3ac0aadc6b044d"
+        },
+        "results/issue-15-heldout/heldout/keyword/metadata.json": {
+          "sha256": "1ea4c90ac21d89589331903083b2a8d5c6cf04c50965c3377fe9e2c731f70af0"
+        },
+        "results/issue-15-heldout/heldout/tfidf/predictions.csv": {
+          "sha256": "1cfa95fed172267948b31c428f91aea4c4e137121fd43735f1e4c015f679a28a"
+        },
+        "results/issue-15-heldout/heldout/tfidf/metrics.json": {
+          "sha256": "382ab359b6dc4b5237de13ba99ecc734904fe1d62db95073d33079c5d675d272"
+        },
+        "results/issue-15-heldout/heldout/tfidf/metadata.json": {
+          "sha256": "0c7f6a5aeffcb02ccd6629340f19268487c08d3259ae7797ca2f76f30ab438b9"
+        },
+        "results/issue-15-heldout/heldout/word_embeddings/predictions.csv": {
+          "sha256": "608b7f055b3d082dbbdea00ff59d1f841a7ab3f1f6e3d20bea6f27d724d9c884"
+        },
+        "results/issue-15-heldout/heldout/word_embeddings/metrics.json": {
+          "sha256": "782f40ec46672a2e9380acde77394edf4b01793a566a3ecf81e5fa0a91c698e2"
+        },
+        "results/issue-15-heldout/heldout/word_embeddings/metadata.json": {
+          "sha256": "f574238b95443efed9bec2a29874954d96e95ab0f817be2124256ca710acf910"
+        },
+        "results/issue-15-heldout/heldout/sentence_transformer/predictions.csv": {
+          "sha256": "67570a1f401472438c75014d556a4603e4482604370191d7c1302d9341fbf261"
+        },
+        "results/issue-15-heldout/heldout/sentence_transformer/metrics.json": {
+          "sha256": "af3f4202171fafff1e9e3d7f40d57ad47ab227e83ceb9dfca9e0ccbaca2c48c3"
+        },
+        "results/issue-15-heldout/heldout/sentence_transformer/metadata.json": {
+          "sha256": "d6e63336b6638047693d23917e5aaf029b408644138098a34c9a073e1ff06800"
+        }
+      }
+    }
+  ],
+  "verification": {
+    "unittest": "python -B -m unittest discover -s tests -q",
+    "tests_passed": 101,
+    "dependency_check": "uv --no-cache pip check --python \"$(command -v python)\"",
+    "uv_version": "0.9.3",
+    "compatible_packages": 50,
+    "validated_artifact_files": 24,
+    "predictions_checked": 200,
+    "recomputed_metric_groups": 40,
+    "settings_match_preflight_and_both_runs": true,
+    "historical_tf_idf_byte_identical_to": "81a37d016730a0333076d6c4f6fb232de7d889e2",
+    "historical_sha256": {
+      "results/tfidf_metrics.json": "d8aa43e2dd134276ba6c9c8437d2f69c1f38dcbb0feb43de19fb312e93e367f9",
+      "results/tfidf_predictions.csv": "7b9a393de169d8cc1c4c24138538d095ec38575252d3101848a415dc3ecce7ec"
+    }
+  },
+  "timing": {
+    "source": "Public build_retriever and search calls in separate fresh Python processes before the official runs, with model weights already cached and network offline.",
+    "queries": [
+      "smoothing unseen words",
+      "term frequency",
+      "logistic regression",
+      "precision recall"
+    ],
+    "measurements": [
+      {
+        "method": "keyword",
+        "passage_cache": "none",
+        "build_seconds": 0.004289334174245596,
+        "first_query_ms": 0.028125010430812836,
+        "warm_query_median_ms": 0.014750286936759949,
+        "warm_samples": 32
+      },
+      {
+        "method": "tfidf",
+        "passage_cache": "none",
+        "build_seconds": 2.295086291152984,
+        "first_query_ms": 1.6891248524188995,
+        "warm_query_median_ms": 0.4767291247844696,
+        "warm_samples": 32
+      },
+      {
+        "method": "word_embeddings",
+        "passage_cache": "none",
+        "build_seconds": 15.554034000262618,
+        "first_query_ms": 0.22145826369524002,
+        "warm_query_median_ms": 0.07083360105752945,
+        "warm_samples": 32
+      },
+      {
+        "method": "sentence_transformer",
+        "passage_cache": "cold, encoded and saved",
+        "build_seconds": 11.717048500198871,
+        "first_query_ms": 7.089292164891958,
+        "warm_query_median_ms": 5.50802075304091,
+        "warm_samples": 32
+      },
+      {
+        "method": "sentence_transformer",
+        "passage_cache": "warm, loaded",
+        "build_seconds": 9.094261291902512,
+        "first_query_ms": 10.514499619603157,
+        "warm_query_median_ms": 5.2760206162929535,
+        "warm_samples": 32
+      }
+    ]
+  }
+}
