@@ -5,8 +5,8 @@ import hashlib
 import io
 import json
 from pathlib import Path
-import re
 from tempfile import NamedTemporaryFile
+from zipfile import BadZipFile
 
 import numpy as np
 
@@ -28,6 +28,11 @@ DEPENDENCIES = (
 
 def load_model():
     """Load the pinned model on CPU only when a retriever is built."""
+    if Path(MODEL_ID).exists():
+        raise ValueError(
+            f"Local model path {MODEL_ID!r} would override the pinned Hugging Face model. "
+            "Rename that local path before building the retriever."
+        )
     from sentence_transformers import SentenceTransformer
 
     return SentenceTransformer(
@@ -93,6 +98,7 @@ class SentenceTransformerRetriever:
         self.batch_size = BATCH_SIZE
         self.versions = dependency_versions(DEPENDENCIES)
         self.encoding_settings = {
+            "model_source": "pinned_huggingface_revision",
             "model_id": self.model_id,
             "model_revision": self.model_revision,
             "max_seq_length": self.model.max_seq_length,
@@ -112,10 +118,13 @@ class SentenceTransformerRetriever:
 
         if self.cache_path.exists():
             try:
-                vectors = np.load(self.cache_path, allow_pickle=False)
-                self.check_vectors(vectors, len(self.chunks))
-            except (ValueError, OSError, EOFError) as error:
-                raise ValueError("Invalid passage embedding cache. Delete it and build again.") from error
+                with self.cache_path.open("rb") as file:
+                    vectors = np.load(file, allow_pickle=False)
+                    self.check_vectors(vectors, len(self.chunks))
+            except (ValueError, OSError, EOFError, BadZipFile) as error:
+                raise ValueError(
+                    f"Invalid passage embedding cache at {self.cache_path}. Delete it and build again."
+                ) from error
         else:
             texts = []
             for chunk in self.chunks:
@@ -162,7 +171,7 @@ class SentenceTransformerRetriever:
             raise TypeError("question must be a string.")
         if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
             raise ValueError("top_k must be a positive integer.")
-        if not re.search(r"\w", question):
+        if not any(character.isalnum() for character in question):
             return []
         question_vector = self.encode_texts([question])[0]
         if not np.any(question_vector):
@@ -183,6 +192,7 @@ class SentenceTransformerRetriever:
         return {
             "method": "sentence_transformer",
             "retrieval_parameters": {
+                "model_source": "pinned_huggingface_revision",
                 "text_preprocessing": "pinned_model_tokenizer",
                 "max_seq_length": self.encoding_settings["max_seq_length"],
                 "batch_size": self.batch_size,
@@ -195,7 +205,7 @@ class SentenceTransformerRetriever:
                 "score": "cosine",
                 "score_min_exclusive": 0.0,
                 "tie_break": "chunk_id_ascending",
-                "zero_information_policy": "no_word_characters_or_zero_vector_returns_no_matches",
+                "zero_information_policy": "no_letters_or_numbers_or_zero_vector_returns_no_matches",
                 "passage_cache_key": self.cache_key,
             },
             "model_id": self.model_id,

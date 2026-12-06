@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,12 +10,14 @@ import subprocess
 import sys
 import tempfile
 from threading import Barrier
+from types import ModuleType
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 
 from retrieval import build_retriever
+from retrievers.sentence_transformer import MODEL_ID, load_model
 
 
 PROJECT_FOLDER = Path(__file__).resolve().parents[1]
@@ -103,7 +106,7 @@ class SentenceTransformerTests(unittest.TestCase):
 
     def test_blank_punctuation_zero_and_invalid_inputs(self):
         retriever = self.build()
-        for question in ["", "  ", "?!", "zero"]:
+        for question in ["", "  ", "?!", "___", "__ __", "_!_", "zero"]:
             with self.subTest(question=question):
                 self.assertEqual(retriever.search(question), [])
         for top_k in [0, -1, True, 1.5, "3"]:
@@ -120,6 +123,41 @@ class SentenceTransformerTests(unittest.TestCase):
         self.assertEqual(first.cache_key, second.cache_key)
         self.assertEqual(len(self.model.calls), 1)
         self.assertEqual(first.search("feline"), second.search("feline"))
+
+    def test_local_model_collision_is_rejected_before_cache_access(self):
+        self.build()  # An existing cache must not bypass the model-source check.
+        (self.root / MODEL_ID).mkdir(parents=True)
+        fake_module = ModuleType("sentence_transformers")
+        fake_module.SentenceTransformer = Mock(return_value=self.model)
+        previous = Path.cwd()
+        try:
+            os.chdir(self.root)
+            with patch.dict(sys.modules, {"sentence_transformers": fake_module}), patch(
+                "retrievers.sentence_transformer.load_model", side_effect=load_model
+            ), patch("retrievers.sentence_transformer.np.load") as cache:
+                with self.assertRaisesRegex(ValueError, "Local model path"):
+                    self.build()
+                cache.assert_not_called()
+            fake_module.SentenceTransformer.assert_not_called()
+        finally:
+            os.chdir(previous)
+
+    def test_cache_from_the_old_loader_is_not_reused(self):
+        first = self.build()
+        legacy_settings = first.encoding_settings.copy()
+        legacy_settings.pop("model_source", None)
+        legacy_key = hashlib.sha256(json.dumps(legacy_settings, sort_keys=True).encode()).hexdigest()
+        legacy_path = first.cache_path.parent / f"{legacy_key}.npy"
+        if first.cache_path != legacy_path:
+            first.cache_path.unlink()
+        wrong_vectors = np.tile(np.array([[0, 1]], dtype=np.float32), (len(self.rows), 1))
+        np.save(legacy_path, wrong_vectors, allow_pickle=False)
+        self.model.calls.clear()
+
+        rebuilt = self.build()
+        self.assertEqual(len(self.model.calls), 1)
+        self.assertNotEqual(rebuilt.cache_path, legacy_path)
+        self.assertEqual([m["chunk_id"] for m in rebuilt.search("feline")], ["A", "B"])
 
     def test_corpus_changes_and_row_order_invalidate_cache(self):
         first = self.build()
@@ -156,7 +194,7 @@ class SentenceTransformerTests(unittest.TestCase):
             np.save(retriever.cache_path, invalid, allow_pickle=False)
             with self.subTest(shape=invalid.shape), self.assertRaisesRegex(ValueError, "Invalid passage embedding cache"):
                 self.build()
-        for contents in [b"", b"broken cache"]:
+        for contents in [b"", b"broken cache", b"PK\x03\x04not-a-zip"]:
             retriever.cache_path.write_bytes(contents)
             with self.subTest(contents=contents), self.assertRaises(ValueError):
                 self.build()

@@ -155,6 +155,10 @@ python -c "from retrieval import build_retriever; build_retriever('sentence_tran
 The first explicit build downloads the pinned model into
 `model_cache/sentence_transformer/`. Imports do not load PyTorch, download weights
 or build an index. Reuse a constructed retriever for subsequent questions.
+If a local path named `sentence-transformers/all-MiniLM-L6-v2` exists relative
+to the working directory, construction raises `ValueError` before loading a
+model or reading passage caches. Rename that path to prevent the library from
+treating it as a local model instead of the pinned Hub resource.
 For a cached model on an offline machine, set `HF_HUB_OFFLINE=1` before launching
 Python. Missing models, permission/download failures and invalid caches surface
 as errors; there is no silent fallback to a different retrieval method.
@@ -173,7 +177,8 @@ the dot product of unit vectors. Return positive scores in decreasing order,
 using ascending chunk ID for exact ties. Scores are Python floats, pages are
 integers, and `top_k` follows the shared positive-integer contract.
 
-Empty, whitespace-only and punctuation-only questions return no matches.
+Questions without any letters or numbers (including whitespace, punctuation
+and underscore-only questions) return no matches.
 An encoded zero vector also returns no matches. Other questions reach the
 encoder even without shared keywords; there is no static-word OOV rejection.
 A zero-vector passage cannot receive a positive score. A high similarity is
@@ -186,6 +191,9 @@ Normalized passage vectors are saved as non-pickle NumPy files under ignored
 
 - The exact corpus bytes/checksum, including row order and metadata changes.
 - Model ID and full revision.
+- Pinned-Hub model-source policy. Caches created by the older loader without
+  this field are not reused; passage vectors are rebuilt once while the model
+  weight cache remains reusable.
 - Encoding settings, including input limit, normalization, precision and batch size.
 - Relevant installed library versions and loaded vector dimensions.
 
