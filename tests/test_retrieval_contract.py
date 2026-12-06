@@ -1,8 +1,9 @@
-"""Check the public configuration metadata without downloading models."""
+"""Check shared results, inputs and metadata without downloading models."""
 
 import csv
 from importlib.metadata import PackageNotFoundError, version
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -21,7 +22,7 @@ from retrieval import available_methods, build_retriever
 PROJECT_FOLDER = Path(__file__).resolve().parents[1]
 
 
-class MetadataTests(unittest.TestCase):
+class RetrievalContractTests(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
@@ -44,6 +45,7 @@ class MetadataTests(unittest.TestCase):
         self.addCleanup(loader.stop)
 
         sentence_model = Mock()
+        self.sentence_model = sentence_model
         sentence_model.get_embedding_dimension.return_value = 2
         sentence_model.encode.side_effect = lambda texts, **kwargs: np.tile(
             np.array([[1, 0]], dtype=np.float32), (len(texts), 1)
@@ -57,6 +59,85 @@ class MetadataTests(unittest.TestCase):
         )
         cache.start()
         self.addCleanup(cache.stop)
+
+    def test_all_methods_preserve_source_fields_and_optional_metadata(self):
+        rows = [
+            {"chunk_id": "A", "text": "smoothing probability", "document": "lecture.pdf",
+             "page": "1", "n_words": "2", "slide_title": "Smoothing",
+             "section": "Language models", "topic": "Unseen words"},
+            {"chunk_id": "B", "text": "classify spam", "document": "lecture.pdf",
+             "page": "2", "n_words": "2", "slide_title": "",
+             "section": "Classification", "topic": ""},
+        ]
+        with self.chunks_path.open("w", newline="") as file:
+            writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        sources = {row["chunk_id"]: row for row in rows}
+        for method in available_methods():
+            with self.subTest(method=method):
+                retriever = build_retriever(method, self.chunks_path)
+                matches = retriever.search("smoothing classify", top_k=10)
+                self.assertTrue(matches)
+                self.assertLessEqual(len(matches), len(rows))
+                order = [(-match["score"], match["chunk_id"]) for match in matches]
+                self.assertEqual(order, sorted(order))
+                for match in matches:
+                    source = sources[match["chunk_id"]]
+                    self.assertIsInstance(match["chunk_id"], str)
+                    self.assertIsInstance(match["score"], float)
+                    self.assertTrue(math.isfinite(match["score"]))
+                    self.assertGreater(match["score"], 0)
+                    self.assertIs(type(match["page"]), int)
+                    self.assertEqual(match["page"], int(source["page"]))
+                    for field in ["text", "document", "n_words", "slide_title", "section", "topic"]:
+                        self.assertEqual(match[field], source[field])
+
+    def test_all_methods_honor_top_k_ties_and_invalid_inputs(self):
+        with self.chunks_path.open("a", newline="") as file:
+            csv.writer(file).writerow(["AA", "smoothing probability", "lecture.pdf", 3, ""])
+        for method in available_methods():
+            with self.subTest(method=method):
+                retriever = build_retriever(method, self.chunks_path)
+                matches = retriever.search("smoothing", top_k=10)
+                self.assertEqual([m["chunk_id"] for m in matches[:2]], ["A", "AA"])
+                self.assertEqual(retriever.search("smoothing", top_k=1), matches[:1])
+                for question in ["", "  \n", "?!", "___"]:
+                    self.assertEqual(retriever.search(question), [])
+                for top_k in [0, -1, True, 1.5, "3"]:
+                    with self.subTest(top_k=top_k), self.assertRaises(ValueError):
+                        retriever.search("smoothing", top_k)
+                with self.assertRaises(TypeError):
+                    retriever.search(None)
+
+    def test_metadata_changes_do_not_enter_any_method_index(self):
+        original_bytes = self.chunks_path.read_bytes()
+        for method in available_methods():
+            with self.subTest(method=method):
+                self.chunks_path.write_bytes(original_bytes)
+                original = build_retriever(method, self.chunks_path)
+                with self.chunks_path.open(newline="") as file:
+                    rows = list(csv.DictReader(file))
+                rows[0]["topic"] = "classify spam metadata_marker"
+                rows[1]["topic"] = "smoothing probability metadata_marker"
+                for row in rows:
+                    row["slide_title"] = row["topic"]
+                    row["section"] = "metadata_marker"
+                with self.chunks_path.open("w", newline="") as file:
+                    writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+                    writer.writeheader()
+                    writer.writerows(rows)
+                updated = build_retriever(method, self.chunks_path)
+                before = [(m["chunk_id"], m["score"]) for m in original.search("smoothing")]
+                after = [(m["chunk_id"], m["score"]) for m in updated.search("smoothing")]
+                self.assertEqual(before, after)
+                if method in ["keyword", "tfidf"]:
+                    self.assertEqual(updated.search("metadata_marker"), [])
+                if method == "sentence_transformer":
+                    self.assertNotEqual(original.cache_key, updated.cache_key)
+                    encoded_batches = [call.args[0] for call in self.sentence_model.encode.call_args_list
+                                       if len(call.args[0]) == len(rows)]
+                    self.assertEqual(encoded_batches, [["smoothing probability", "classify spam"]] * 2)
 
     def test_every_available_method_has_json_metadata(self):
         fields = {
