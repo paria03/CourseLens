@@ -1,7 +1,9 @@
 """Smoke tests for app.py. Fixture corpora here are test-only, never shown in the UI."""
 
 import csv
+import os
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
@@ -72,6 +74,49 @@ class AppSmokeTests(unittest.TestCase):
         self.assertEqual(no_meta["metadata"], [])
 
 
+class ReviewRegressionTests(unittest.TestCase):
+    """Regression tests for the PR #37 review findings."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.path = Path(self.folder.name) / "fixture_chunks.csv"
+        app._RETRIEVER_CACHE.clear()
+
+    def test_cache_detects_same_size_same_mtime_change(self):
+        # Two corpora with identical byte length; only the content differs.
+        write_fixture(self.path, [["F1", "smoothing alpha", "fixture-a.pdf", "1"]])
+        stat = self.path.stat()
+        first = app.run_search("smoothing", "tfidf", 1, self.path)["results"][0]
+        write_fixture(self.path, [["F2", "smoothing betaa", "fixture-b.pdf", "2"]])
+        os.utime(self.path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        self.assertEqual(self.path.stat().st_size, stat.st_size)
+        self.assertEqual(self.path.stat().st_mtime_ns, stat.st_mtime_ns)
+        second = app.run_search("smoothing", "tfidf", 1, self.path)["results"][0]
+        self.assertEqual(first["chunk_id"], "F1")
+        self.assertEqual(second["chunk_id"], "F2")
+        self.assertEqual(second["document"], "fixture-b.pdf")
+
+    def test_latex_text_is_preserved_exactly(self):
+        latex = (r"P(w_i \mid w_{i-1}) = $\frac{c(w_{i-1} w_i)}{c(w_{i-1})}$ "
+                 r"and *k* in add-k; \sum_{i=1}^{N} # | ~ < >")
+        escaped = app.escape_markdown(latex)
+        # Every special character is escaped, and unescaping restores the original.
+        self.assertIsNone(re.search(r"(?<!\\)[$*_{}#|~<>]", escaped.replace("\\\\", "")))
+        self.assertEqual(re.sub(r"\\(.)", r"\1", escaped), latex)
+
+    def test_non_utf8_corpus_is_handled(self):
+        self.path.write_bytes("chunk_id,text,document,page\nX,caf\xe9 smoothing,d.pdf,1\n".encode("latin-1"))
+        with self.assertRaises(ValueError):  # UnicodeDecodeError, caught in main()
+            app.lecture_scope(self.path)
+        self.assertEqual(app.run_search("smoothing", "tfidf", 3, self.path)["status"], "error")
+
+    def test_app_requirements_do_not_include_root(self):
+        lines = (PROJECT_FOLDER / "requirements-app.txt").read_text().splitlines()
+        includes = [line for line in lines if line.strip().startswith(("-r", "--requirement"))]
+        self.assertEqual(includes, [])
+
+
 class StreamlitRenderTest(unittest.TestCase):
     def test_app_renders_and_searches(self):
         try:
@@ -86,6 +131,12 @@ class StreamlitRenderTest(unittest.TestCase):
         at.button[0].click().run()
         self.assertFalse(at.exception)
         self.assertGreaterEqual(len(at.subheader), 1)
+        # Passage bodies are rendered as escaped Markdown, so they show verbatim.
+        passages = [app.escape_markdown(r["text"]) for r in
+                    app.run_search("Why do we use smoothing?", app.available_methods()[0], 3)["results"]]
+        rendered = [element.value for element in at.markdown]
+        for passage in passages:
+            self.assertIn(passage, rendered)
 
 
 if __name__ == "__main__":

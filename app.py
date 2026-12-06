@@ -8,6 +8,8 @@ only offers methods that retrieval.available_methods() reports as implemented.
 """
 
 import csv
+import hashlib
+import re
 from pathlib import Path
 
 from retrieval import available_methods, build_retriever
@@ -34,15 +36,27 @@ METHOD_LABELS = {
     "sentence_transformer": "Sentence transformer",
 }
 
-# Cache of built retrievers, keyed by corpus + configuration. A changed corpus
-# file (different size or modification time) gets a new key and a fresh index.
+# Cache of built retrievers, keyed by method + corpus path + corpus content.
+# The SHA-256 of the file bytes changes whenever the content changes, even if
+# the size and modification time do not, so a stale index is never reused.
 _RETRIEVER_CACHE = {}
 
 
 def corpus_key(chunks_path=None):
     path = Path(chunks_path or DEFAULT_CHUNKS).resolve()
-    stat = path.stat()
-    return (str(path), stat.st_size, stat.st_mtime_ns)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    return (str(path), digest)
+
+
+# Every ASCII punctuation character may be backslash-escaped in Markdown, which
+# makes Streamlit show it literally: no math rendering for $...$, no emphasis
+# from * or _, and LaTeX backslashes kept as typed.
+_MARKDOWN_SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|$<>~&=:\"'^%@,;?/])")
+
+
+def escape_markdown(text):
+    """Return text that Streamlit Markdown displays exactly as the original."""
+    return _MARKDOWN_SPECIAL.sub(r"\\\1", text)
 
 
 def get_retriever(method, chunks_path=None):
@@ -118,7 +132,7 @@ def main():
     # Streamlit re-executes this script on every interaction, so the module-level
     # cache would be reset; st.cache_resource keeps one index per corpus/config.
     @st.cache_resource(show_spinner="Building the search index...")
-    def cached_retriever(method, path, size, mtime_ns):
+    def cached_retriever(method, path, content_sha256):
         return build_retriever(method=method, chunks_path=path)
 
     def ui_get_retriever(method, chunks_path=None):
@@ -127,8 +141,9 @@ def main():
     methods = available_methods()
     try:
         scope = lecture_scope()
-    except (OSError, KeyError) as error:
-        st.error(f"Could not read the lecture corpus: {error}")
+    except (OSError, KeyError, ValueError, csv.Error) as error:
+        # ValueError covers UnicodeDecodeError from a non-UTF-8 corpus file.
+        st.error(f"Could not read the lecture corpus: {type(error).__name__}: {error}")
         return
 
     st.markdown("**Scope:** searches cover only these lectures:")
@@ -164,9 +179,10 @@ def main():
     for result in response["results"]:
         st.subheader(f"{result['rank']}. {result['document']}, page {result['page']}")
         details = [f"Chunk `{result['chunk_id']}`", f"score {result['score']:.3f}"]
-        details += [f"{label}: {value}" for label, value in result["metadata"]]
+        details += [f"{label}: {escape_markdown(value)}" for label, value in result["metadata"]]
         st.caption(" · ".join(details))
-        st.write(result["text"])
+        # Escaped so LaTeX and other notation appear exactly as in the corpus.
+        st.markdown(escape_markdown(result["text"]))
 
 
 def _running_in_streamlit():

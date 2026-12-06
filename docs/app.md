@@ -1,8 +1,9 @@
 # CourseLens app
 
 A local Streamlit UI for searching the two lecture PDFs in `data/chunks.csv`.
-It currently uses TF-IDF; other methods appear automatically once
-`retrieval.available_methods()` lists them.
+It offers whichever methods `retrieval.available_methods()` reports as
+implemented (Keyword and TF-IDF on current main); new methods appear
+automatically when they are added there.
 
 ## Install and launch
 
@@ -11,7 +12,7 @@ From the repository folder:
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements-app.txt
+pip install -r requirements.txt -r requirements-app.txt
 streamlit run app.py
 ```
 
@@ -33,8 +34,14 @@ Streamlit prints a local URL (normally http://localhost:8501).
 - Empty questions, questions with no matches, unavailable methods and corpus
   loading errors produce a message instead of a crash. There is no fallback to
   another method and no mock ranking.
-- Retrievers are cached per method and corpus file version (path, size,
-  modification time), so the index is built once and rebuilt if the CSV changes.
+- Retrievers are cached per method and corpus content (path plus SHA-256 of the
+  file bytes), so the index is built once and rebuilt whenever the CSV content
+  changes, even if its size and timestamp do not.
+- Passage text is shown exactly as stored: Markdown and LaTeX characters are
+  escaped, so formulas such as `$P(w_i \mid w_{i-1})$` appear literally rather
+  than being reformatted.
+- A corpus that cannot be read (missing, not UTF-8, malformed) shows an error
+  message instead of crashing at startup.
 
 Not in scope here: grounded answers (`answer_question`), and clarification /
 follow-up controls, which are owned by issue #18.
