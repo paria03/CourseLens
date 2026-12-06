@@ -9,7 +9,7 @@ or fields. The initial implementation is tracked in issue #3.
 ```python
 from retrieval import available_methods, build_retriever
 
-print(available_methods())  # ["keyword", "tfidf"]
+print(available_methods())  # ["keyword", "tfidf", "word_embeddings"]
 retriever = build_retriever(method="tfidf")
 matches = retriever.search("Why do we use smoothing?", top_k=3)
 
@@ -28,7 +28,7 @@ used to fit the vocabulary or IDF.
 |---|---|
 | `keyword` | Implemented using distinct word overlap; see [retrieval settings](retrieval.md) |
 | `tfidf` | Implemented using the existing baseline |
-| `word_embeddings` | Reserved, not implemented |
+| `word_embeddings` | Implemented using mean GloVe vectors; see [retrieval settings](retrieval.md#static-word-embeddings) |
 | `sentence_transformer` | Reserved, not implemented |
 
 `available_methods()` returns a fresh list of implemented method IDs only.
