@@ -234,5 +234,110 @@ zero vectors, metadata and cache checks, and compare the TF-IDF adapter with
 the existing implementation on development questions. Routine tests do not
 download pretrained weights. Do not tune
 on the held-out questions or QA evaluation cases. Krishna owns official
-benchmark runs and committed result files; final comparisons wait for the
-completed corpus freeze in issue #27.
+benchmark runs and committed result files; final comparisons use the frozen
+corpus and approved evaluation splits from issue #27.
+
+
+## Issue #13 compatibility verification (December 6, 2026)
+
+### Environment and scope
+
+Verified on Python **3.12.14**, macOS 26.2, Apple Silicon, in a newly created
+virtual environment installed from `requirements.txt`. The root file includes
+`requirements-retrieval.txt`, which contains all three retrieval dependencies;
+no additional retrieval dependency was needed. Component owners must coordinate
+future app/evaluation requirements with Paria before aggregation for #19.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+python -B -m unittest discover -s tests -q
+```
+
+The verification environment was installed with `uv pip install` and checked with
+`uv pip check`: **50 packages compatible; 69 tests passed**. Installed versions
+were scikit-learn 1.9.1, gensim 4.4.0, sentence-transformers 6.3.0,
+NumPy 2.5.5, SciPy 1.18.1, smart-open 10.0.3, torch 2.15.0,
+transformers 5.26.0, tokenizers 0.23.3 and huggingface-hub 2.6.0.
+Direct retrieval dependencies are pinned; transitive dependencies may resolve
+differently on a later installation. Log actual versions using `get_metadata()`.
+
+The corpus used for final checks was `issue-27-v1`, **91 passages**, SHA-256
+`c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69`.
+This is the corpus announced in the
+[freeze handoff](https://github.com/paria03/CourseLens/issues/1#issuecomment-7447771843).
+PR #38 separately updates the manifest's freeze status. This verification does
+not change corpus files, question files or official result artifacts.
+
+### Shared contract and real-model checks
+
+`tests/test_retrieval_contract.py` checks all four methods together for result
+field types, source preservation, finite positive scores, ordering, exact ties,
+`top_k`, invalid arguments, blank/punctuation/underscore-only inputs, JSON
+configuration metadata and import side effects. Method-specific tests cover
+zero vectors, unknown words and cache failures. Routine tests use tiny offline
+fixtures and do not fetch pretrained weights.
+
+A separate manual smoke check used the actual pinned GloVe and MiniLM resources
+above, with `HF_HUB_OFFLINE=1` after downloading their weights. For each method,
+it built the full frozen corpus and searched `smoothing unseen words`,
+`term frequency`, `regularisation` and `precision recall`. Result types,
+positive finite scores, sorting, source identity and optional fields passed.
+A temporary required-columns-only copy of the same corpus produced the same
+rankings and scores (within floating-point tolerance). This also confirmed that
+`slide_title`, `section` and `topic` do not enter any method's index.
+
+Existing retrievers retained their original source snapshot after the temporary
+CSV changed. MiniLM's cache key changed when corpus bytes/metadata changed;
+restoring the original bytes reused the original passage cache with passage
+encoding disabled to verify the cache hit. The ordinary tests also verify
+encoding-setting invalidation, invalid-cache errors and the pinned-Hub loader
+policy. A temporary integration with evaluator PR #31 at commit
+`3d5f2311bd39a9d9ecce4f80d174210a4af812d9` passed **97 tests**; evaluator
+files were not changed or committed here. No held-out or QA evaluation was run,
+and no settings were selected from smoke-query scores.
+
+### Historical TF-IDF reproduction
+
+The original baseline was reproduced in a temporary checkout of commit
+`81a37d016730a0333076d6c4f6fb232de7d889e2`, using that commit's corpus and
+30 development questions. Running its `evaluate_tfidf.py` reproduced the saved
+metrics and every prediction row exactly: **Top-1 8/30 (26.7%), Top-3 16/30
+(53.3%), vocabulary 1,235**. The current TF-IDF adapter, given those original
+inputs, also reproduced these hit counts and vocabulary size.
+
+The historical configuration is lowercase unigram TF-IDF with token pattern
+`(?u)\b\w+\b`, no stopword list, smoothed IDF, L2 normalization and no
+sublinear term frequency. Only positive similarities are returned; exact ties
+use ascending chunk ID. These are historical results, not new frozen-corpus
+results: the audited corpus and three development-question wordings changed.
+Keep the original artifacts intact, and let the evaluation runner record new
+input hashes for the final comparison.
+
+### MiniLM input-window decision
+
+Retain the already declared **256-token** maximum for both questions and
+passages. Tokenizing all frozen passages without truncation found **9/91** over
+this limit (maximum 415 tokens, including special tokens):
+
+| Chunk | Tokens before truncation |
+| --- | ---: |
+| L03_p17 | 298 |
+| L03_p29 | 315 |
+| L03_p38 | 281 |
+| L03_p48 | 335 |
+| L03_p49 | 299 |
+| L03_p52 | 415 |
+| L04_p16 | 287 |
+| L04_p22 | 296 |
+| L04_p31 | 260 |
+
+These passage embeddings omit text beyond the input window. Returned matches
+still contain the **complete original passage** for display/QA. This is a
+recorded baseline limitation, not an accuracy conclusion. Any later decision
+to change the window must update the declared configuration, rebuild embeddings
+(the window is part of the cache key), and rerun that method's evaluation with
+its effective settings recorded. Do not silently change it after seeing
+held-out results.
