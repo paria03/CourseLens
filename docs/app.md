@@ -37,9 +37,10 @@ Streamlit prints a local URL (normally http://localhost:8501).
 - Retrievers are cached per method and corpus content (path plus SHA-256 of the
   file bytes), so the index is built once and rebuilt whenever the CSV content
   changes, even if its size and timestamp do not.
-- Passage text is shown exactly as stored: Markdown and LaTeX characters are
-  escaped, so formulas such as `$P(w_i \mid w_{i-1})$` appear literally rather
-  than being reformatted.
+- Passage text is shown exactly as stored, with `st.text` (no Markdown or HTML
+  parsing), so LaTeX such as `\(P(w)=\frac{\operatorname{count}(w)}{N}\)`,
+  indentation and line breaks are not reformatted or turned into code blocks.
+  Single-line metadata in the caption is Markdown-escaped.
 - A corpus that cannot be read (missing, not UTF-8, malformed) shows an error
   message instead of crashing at startup.
 

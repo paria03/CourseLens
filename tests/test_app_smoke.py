@@ -117,6 +117,39 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual(includes, [])
 
 
+class LiteralPassageRenderTest(unittest.TestCase):
+    """Regression for the #37 re-review: indented LaTeX must not become a code block."""
+
+    def test_indented_latex_passage_renders_verbatim(self):
+        try:
+            from streamlit.testing.v1 import AppTest
+        except ImportError:
+            self.skipTest("streamlit not installed")
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        # The script below points app at the fixture; restore the real corpus after.
+        self.addCleanup(setattr, app, "DEFAULT_CHUNKS", app.DEFAULT_CHUNKS)
+        path = Path(folder.name) / "fixture_chunks.csv"
+        passage = ("Add-one smoothing:\n"
+                   "    \\(P(w_i \\mid w_{i-1}) = \\frac{c(w_{i-1} w_i) + 1}{c(w_{i-1}) + V}\\)\n"
+                   "        *k* in add_k # not a heading")
+        write_fixture(path, [["F1", passage, "fixture.pdf", "1"]])
+
+        def script(chunks_path):
+            import app as module
+            module.DEFAULT_CHUNKS = __import__("pathlib").Path(chunks_path)
+            module.main()
+
+        at = AppTest.from_function(script, args=(str(path),), default_timeout=60)
+        at.run()
+        self.assertFalse(at.exception)
+        at.text_input[0].input("smoothing")
+        at.button[0].click().run()
+        self.assertFalse(at.exception)
+        self.assertEqual([element.value for element in at.text], [passage])
+        self.assertEqual(len(at.code), 0)  # nothing was turned into a code block
+
+
 class StreamlitRenderTest(unittest.TestCase):
     def test_app_renders_and_searches(self):
         try:
@@ -131,12 +164,10 @@ class StreamlitRenderTest(unittest.TestCase):
         at.button[0].click().run()
         self.assertFalse(at.exception)
         self.assertGreaterEqual(len(at.subheader), 1)
-        # Passage bodies are rendered as escaped Markdown, so they show verbatim.
-        passages = [app.escape_markdown(r["text"]) for r in
+        # Passage bodies are rendered as literal text, identical to the corpus.
+        passages = [r["text"] for r in
                     app.run_search("Why do we use smoothing?", app.available_methods()[0], 3)["results"]]
-        rendered = [element.value for element in at.markdown]
-        for passage in passages:
-            self.assertIn(passage, rendered)
+        self.assertEqual([element.value for element in at.text], passages)
 
 
 if __name__ == "__main__":

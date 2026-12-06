@@ -181,8 +181,9 @@ def main():
         details = [f"Chunk `{result['chunk_id']}`", f"score {result['score']:.3f}"]
         details += [f"{label}: {escape_markdown(value)}" for label, value in result["metadata"]]
         st.caption(" · ".join(details))
-        # Escaped so LaTeX and other notation appear exactly as in the corpus.
-        st.markdown(escape_markdown(result["text"]))
+        # st.text does no Markdown or HTML parsing, so passage text (LaTeX,
+        # indentation, line breaks) is shown exactly as stored in the corpus.
+        st.text(result["text"], width="stretch")
 
 
 def _running_in_streamlit():
