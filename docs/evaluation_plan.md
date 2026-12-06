@@ -11,23 +11,12 @@ The dataset covers two lectures from our NLP course:
 
 The dataset has one chunk per included slide and one primary gold chunk per
 retrieval question. The [corpus audit](data_review.md) explains the slide
-selection and transcription decisions. The [data manifest](data_manifest.json)
-records the Issue #4 counts and file checksums.
-
-On December 3, 2026, the team announced the `issue-4-v1` corpus freeze after
-Paria and Angelina approved PR #26 and it merged. The announcement covers
-91 chunks and 30 development questions with their existing IDs and gold
-labels. The manifest retains the audit's candidate status from before the
-announcement. [Issue #1 freeze announcement](https://github.com/paria03/CourseLens/issues/1#issuecomment-7395850404) · [PR #26](https://github.com/paria03/CourseLens/pull/26)
-
-`issue-4-v1` is the current reviewed corpus baseline for Issue #5. Issue #27
-is a separate follow-up that will produce the finalized corpus version. Final
-comparisons in Issue #15 must wait for Issue #27 to complete and for the team
-to announce that freeze in Issue #1. Before final testing, revalidate the
-held-out gold labels, alternative evidence, and QA evidence against the
-finalized version. Coordinate, review, and record any changes that affect
-approved evaluation data.
-[Issue #27 corpus follow-up](https://github.com/paria03/CourseLens/issues/27) · [Issue #15 final comparisons](https://github.com/paria03/CourseLens/issues/15)
+selection and transcription decisions. The team reviewed, merged and announced
+`issue-27-v1` as the frozen corpus for final comparisons. It contains 91
+chunks, with formula and visual descriptions and optional slide metadata.
+The update preserved chunk IDs, source references and gold labels. The
+[data manifest](data_manifest.json) records the version, counts and hashes.
+[Issue #27 corpus audit](https://github.com/paria03/CourseLens/pull/36) · [Freeze announcement](https://github.com/paria03/CourseLens/issues/1#issuecomment-7447771843) · [Manifest freeze update](https://github.com/paria03/CourseLens/pull/38)
 
 ## 2. Dataset Structure
 
@@ -40,13 +29,14 @@ approved evaluation data.
 | `document` | Source PDF file name |
 | `page` | Slide number in the PDF |
 | `n_words` | Whitespace-delimited count, computed with `len(text.split())` |
+| `slide_title`, `section`, `topic` | Optional source and topic metadata for display and clarification. Retrieval indexes `text`. |
 
 The two retrieval question files share a schema.
 
 - `data/questions.csv` holds the 30 development questions used for the
   historical baseline and ongoing development.
-- `data/questions_heldout.csv` holds 20 new answerable candidates for a
-  separate final retrieval evaluation after teammate approval.
+- `data/questions_heldout.csv` holds the 20 approved answerable questions for
+  the separate held-out retrieval evaluation.
 
 | Column | Contents |
 |---|---|
@@ -57,9 +47,10 @@ The two retrieval question files share a schema.
 | `page` | Slide that answers the question |
 | `correct_chunk_id` | The `chunk_id` from `chunks.csv` that answers the question |
 
-The [question review](question_review.md) records the evidence and relevant
-alternatives for both splits. `data/qa_cases.csv` is a fixed-passage QA dataset
-with its own schema and scoring in section 7.
+The [question review](question_review.md) records the original evidence and
+alternatives for both splits. The [Issue #27 evidence recheck](data_review.md#evaluation-evidence-and-freeze)
+records their status against the frozen corpus. `data/qa_cases.csv` is a
+fixed-passage QA dataset with its own schema and scoring in section 7.
 
 ## 3. Question Types
 
@@ -118,7 +109,7 @@ in a comparison and record the corpus and question hashes with the results.
 | Split | Overall denominator | Direct | Paraphrased | Lecture 3 | Lecture 4 |
 |---|---:|---:|---:|---:|---:|
 | Development | 30 | 15 | 15 | 15 | 15 |
-| Held-out candidate | 20 | 10 | 10 | 10 | 10 |
+| Held-out | 20 | 10 | 10 | 10 | 10 |
 
 Each held-out lecture has five questions of each wording type. Report each
 split's overall and subgroup results in its own table. Report any gaps by
@@ -129,6 +120,67 @@ passage at rank 1. For a Top-3 miss, inspect every returned passage in ranks
 ranking as `no results`. Both metrics still score the exact gold chunk ID.
 Keep the QA cases outside all Top-1 and Top-3 denominators, including cases
 with a corpus answer.
+
+### Running the shared evaluator
+
+Install the root requirements in a virtual environment. All four methods and
+their public metadata getters are available on `main`. The pretrained
+methods need the pinned GloVe and MiniLM resources described in the
+[retrieval setup](retrieval.md). From the repository root, run
+`python -m evaluation --help` for CLI usage. For isolated verification, call
+`evaluation.runner.run_evaluation(..., project_folder=...)` with a scratch
+project containing only synthetic CSVs. `--chunks-path` changes only the
+corpus, so it does not override the CLI's question split.
+
+Use the following commands for the official Issue #15 comparisons once the
+prerequisites below are met. Choose fresh run IDs for each execution.
+
+```bash
+python -m evaluation --methods keyword tfidf word_embeddings sentence_transformer --split development --run-id issue-15-dev
+python -m evaluation --methods keyword tfidf word_embeddings sentence_transformer --split heldout --run-id issue-15-heldout
+```
+
+| Argument | Behavior |
+|---|---|
+| `--methods` (alias `--method`) | One or more space-separated method IDs. The default is `tfidf`. The runner checks the installed retrievers through `available_methods()` and reports unavailable selections. |
+| `--split` | `development` reads `data/questions.csv` and is the default. `heldout` reads `data/questions_heldout.csv` and is reserved for the approved comparison. |
+| `--chunks-path` | Corpus CSV path. The default is `data/chunks.csv` in the repository. |
+| `--run-id` | A fresh ID for each invocation, including when switching splits. Start with an ASCII letter or digit and use only ASCII letters, digits, hyphens, and underscores. Omit it to use a UTC timestamp. |
+
+Each selected method reads the same private snapshot of the captured corpus
+bytes. The runner hashes those bytes and the question bytes it parses with
+SHA-256, and stores the source paths in metadata. The runner publishes the
+complete run under `results/<run_id>/<split>/<method>/` and rejects an existing
+run ID.
+
+- `predictions.csv` contains question and gold IDs, ranked chunk IDs and
+  scores as parallel JSON arrays, and Top-1 and Top-3 hit flags.
+- `metrics.json` contains counts and accuracy fractions overall, by wording
+  type, and by lecture document. The CLI displays accuracy as percentages.
+- `metadata.json` records the run ID, split, input paths, hashes and counts,
+  Git commit and dirty status, Python version, and evaluation `top_k`.
+
+After building each retriever, the runner reads its public `get_metadata()`
+method. It validates and saves the returned method ID, effective
+`retrieval_parameters`, `model_id`, `model_revision`, and installed
+`dependency_versions`. Keyword and TF-IDF use null model fields, and
+keyword may report an empty dependency dictionary. Pretrained methods must
+supply a model identifier and a revision or verified resource checksum.
+The runner requires nonempty retrieval parameters for every method. Methods
+with external dependencies must report installed library versions. Validation produces
+`retriever_configuration_status: complete`. A retriever without the getter
+produces `incomplete`, with any known installed dependency versions recorded.
+A failing getter or invalid metadata stops the run before publication.
+[Public metadata implementation](https://github.com/paria03/CourseLens/pull/34) · [Shared contract](interfaces.md#retriever-configuration-metadata)
+
+Issue #13 compatibility sign-off is complete through merged PR #39. Before the
+official Issue #15 runs, merge the reviewed Issue #12 evaluator, verify the
+frozen file hashes, and fix the method settings before viewing held-out scores.
+Use the same frozen corpus and four methods for both splits and require
+complete retriever configuration metadata. Report the two splits separately.
+Issue #16 handles QA after its QA and clarification dependencies are ready,
+using the fixed-passage workflow in section 7.
+[PR #39](https://github.com/paria03/CourseLens/pull/39) · [Issue #15](https://github.com/paria03/CourseLens/issues/15) · [Issue #16](https://github.com/paria03/CourseLens/issues/16)
 
 ## 6. Initial TF-IDF Results
 
@@ -144,7 +196,12 @@ Our first baseline represents each of the 91 chunks as a TF-IDF vector, ranks ch
 
 - **Direct questions did much better than paraphrased ones** (Top-3: 80.0% vs 26.7%). This fits what a keyword-weighting method would be expected to do: it finds the slide far more often when the question shares the slide's vocabulary.
 - **Lecture 4 questions did better than Lecture 3 questions** in this run. With 15 questions per group, these gaps rest on a handful of questions and should be read as initial observations.
-- **Next step:** the gap between direct and paraphrased questions motivates testing semantic retrieval, such as word embeddings, on the same 30 questions. These results do not show that such methods will perform better; that has to be measured.
+- The gap between direct and paraphrased questions motivated including
+  semantic retrieval in the Issue #15 comparison.
+
+The original command, `python evaluate_tfidf.py`, writes to the historical
+`results/tfidf_*` paths. Use the shared evaluator's run directories for new
+comparisons.
 
 ## 7. QA evaluation with fixed passages
 
@@ -200,22 +257,26 @@ Review each response against the case's supplied text and expected behavior.
   errors separately from evidence judgments and retain them in the relevant
   expected-outcome denominator.
 
-## 8. Candidate freeze and leakage prevention
+## 8. Approved evaluation datasets and leakage prevention
 
-| Candidate file | Data rows | SHA-256 of file bytes |
+| Frozen file | Data rows | SHA-256 of file bytes |
 |---|---:|---|
+| `data/chunks.csv` | 91 | `c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69` |
+| `data/questions.csv` | 30 | `6e7c2d370c8bb88ca2008d869b453ea278ba855139814b2bf742cde0ac619a63` |
 | `data/questions_heldout.csv` | 20 | `57b4338c311918823ea44927d6614a797de9d5b922b8ba266fa6048457838451` |
 | `data/qa_cases.csv` | 11 | `baa8c866c78502c3be2705976acded31dfa781892315dec8d96b5b488536683d` |
 
-Recompute the candidate hashes from the repository root with
-`shasum -a 256 data/questions_heldout.csv data/qa_cases.csv`. Row counts
-exclude the header. The [reproducibility notes](data_review.md#historical-baseline-and-audit-check)
+Recompute the dataset hashes from the repository root with
+`shasum -a 256 data/chunks.csv data/questions.csv data/questions_heldout.csv data/qa_cases.csv`.
+Row counts exclude the header. The [reproducibility notes](data_review.md#historical-baseline-and-audit-check)
 document the original TF-IDF run and the corpus audit's development checks.
 
-Teammate review and approval are pending. Review the question wording,
-primary labels, alternatives, and QA outcomes against the evidence. Record
-any reviewed corrections and recompute counts and hashes before publishing
-the final held-out freeze. Final testing uses the approved bytes.
+Paria approved the held-out and QA datasets in PR #28. Issue #27 rechecked the
+primary and alternative evidence for retrieval and the supplied and withheld
+evidence for QA. All three question and case CSVs kept their approved bytes.
+Coordinate any further corrections, update the dataset version and hashes, and
+rerun affected methods before publishing comparisons.
+[Dataset approval and merge](https://github.com/paria03/CourseLens/pull/28) · [Evidence recheck](data_review.md#evaluation-evidence-and-freeze)
 
 Use development questions or separate development fixtures for tuning retrieval
 parameters, model choices, prompts, or refusal behavior. Index only lecture
