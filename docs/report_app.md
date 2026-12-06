@@ -26,8 +26,10 @@ result = answer_question("Why do we use smoothing?", matches)
 
 One addition to the contract: `error_type` is `None` unless status is `error`,
 when it is one of `invalid_input`, `configuration`, `missing_credentials`,
-`authentication`, `timeout`, `rate_limit`, `provider_error` or
-`invalid_response`. The app can show the matching message and keep the search
+`authentication`, `timeout`, `rate_limit`, `provider_error`, `refused` or
+`invalid_response`. `refused` means the provider's safety system declined
+(Anthropic `stop_reason: "refusal"`, OpenAI `content_filter` or `refusal`). It is
+kept separate from `insufficient_evidence` because it says nothing about the passages. The app can show the matching message and keep the search
 results on screen. `answer_question` never raises for provider problems.
 
 - **Evidence only.** The request contains just the question and the supplied
@@ -75,8 +77,18 @@ response bodies aren't logged or shown.
 
 ## Model used for results
 
-To fill in after the limited real calls: provider, exact model ID, date and
-prompt version. Record the output of `describe_configuration()` with it.
+Chosen model: Anthropic **Claude Haiku 5.5** (`claude-haiku-5-5`), set with
+`COURSELENS_LLM_PROVIDER=anthropic` and `COURSELENS_LLM_MODEL=claude-haiku-5-5`.
+It was chosen because it is small, fast and low-cost, and each request is short
+(question plus top-k passages, about 1–2K tokens). Check current pricing on
+Anthropic's official pricing page before quoting it.
+
+Haiku 5.5 has no server-side fallback when its safety classifiers decline, so
+refusals come back as `stop_reason: "refusal"` and are reported as
+`error`/`refused`.
+
+To fill in after the limited real calls: date of the calls, prompt version and
+the output of `describe_configuration()`.
 
 ## Tests
 
@@ -90,7 +102,7 @@ The tests cover answered, deduplicated and fenced replies, unknown or missing
 citations, malformed replies, insufficient evidence, empty passages (no model
 call), invalid inputs and history. They also cover configuration and
 missing-key errors with no network call, HTTP 401/429/500/504, socket and URL
-timeouts and network failures, request shape for both providers (temperature 0,
+timeouts and network failures, refusals from both providers, request shape for both providers (temperature 0,
 no tools), prompt-injection passages, keys never appearing in results or logs,
 `validate_sources` mismatches, and an integration run of real-corpus keyword
 retrieval feeding QA.

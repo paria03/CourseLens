@@ -35,6 +35,7 @@ ERROR_TYPES = (
     "rate_limit",           # provider returned 429
     "provider_error",       # other HTTP or network failure
     "invalid_response",     # reply was not valid JSON or cited unknown passages
+    "refused",              # provider safety system declined (stop_reason "refusal")
 )
 
 PROVIDERS = {
@@ -66,6 +67,9 @@ ERROR_MESSAGES = {
                   "again; search results are still available.",
     "provider_error": "The answer provider returned an error. Search results are still "
                       "available.",
+    "refused": "The answer provider declined to answer this question. This is a "
+               "provider refusal, not a judgement on the lecture evidence. Search "
+               "results are still available.",
     "invalid_response": "The model's reply could not be verified against the supplied "
                         "passages, so no answer is shown.",
 }
@@ -200,10 +204,15 @@ def _extract_text(provider, body):
     try:
         data = json.loads(body)
         if provider == "anthropic":
+            if data.get("stop_reason") == "refusal":
+                raise ProviderError("refused", "stop_reason refusal")
             return "".join(
                 block["text"] for block in data["content"] if block.get("type") == "text"
             )
-        return data["choices"][0]["message"]["content"]
+        choice = data["choices"][0]
+        if choice.get("finish_reason") == "content_filter" or choice["message"].get("refusal"):
+            raise ProviderError("refused", "content filter or refusal")
+        return choice["message"]["content"]
     except (ValueError, KeyError, IndexError, TypeError):
         raise ProviderError("invalid_response", "unexpected provider response shape") from None
 

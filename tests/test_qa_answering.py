@@ -150,7 +150,7 @@ class AnswerTests(unittest.TestCase):
 
     def test_provider_errors_map_to_distinct_types(self):
         for kind in ("missing_credentials", "authentication", "timeout", "rate_limit",
-                     "provider_error"):
+                     "provider_error", "refused"):
             with self.subTest(kind=kind):
                 result = self.ask(FakeProvider(error=answering.ProviderError(kind)))
                 self.assertEqual((result["status"], result["error_type"]), ("error", kind))
@@ -251,6 +251,19 @@ class HttpProviderTests(unittest.TestCase):
                     raise exc
                 result = self.call(ENV, opener)
                 self.assertEqual((result["status"], result["error_type"]), ("error", kind))
+
+    def test_refusals_are_errors_not_insufficient_evidence(self):
+        anthropic = FakeResponse(json.dumps({"stop_reason": "refusal", "content": []}).encode())
+        result = self.call(ENV, lambda request, timeout: anthropic)
+        self.assertEqual((result["status"], result["error_type"]), ("error", "refused"))
+        self.assertEqual(result["sources"], [])
+        env = {"COURSELENS_LLM_PROVIDER": "openai", "COURSELENS_LLM_MODEL": "m",
+               "OPENAI_API_KEY": FAKE_KEY}
+        for choice in ({"finish_reason": "content_filter", "message": {"content": None}},
+                       {"finish_reason": "stop", "message": {"content": None, "refusal": "no"}}):
+            with self.subTest(choice=choice):
+                body = FakeResponse(json.dumps({"choices": [choice]}).encode())
+                self.assertEqual(self.call(env, lambda request, timeout: body)["error_type"], "refused")
 
     def test_unexpected_provider_body(self):
         result = self.call(ENV, lambda request, timeout: FakeResponse(b'{"oops": 1}'))
