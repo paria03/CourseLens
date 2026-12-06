@@ -1,0 +1,56 @@
+{
+  "run_id": "issue-15-dev",
+  "split": "development",
+  "corpus": {
+    "path": "/Users/krishnapatel/Desktop/CourseLens-wt/issue-15/data/chunks.csv",
+    "sha256": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69",
+    "n_chunks": 91
+  },
+  "questions": {
+    "path": "/Users/krishnapatel/Desktop/CourseLens-wt/issue-15/data/questions.csv",
+    "sha256": "6e7c2d370c8bb88ca2008d869b453ea278ba855139814b2bf742cde0ac619a63",
+    "n_questions": 30
+  },
+  "git": {
+    "commit": "1de8c83f3f585af40ab1c81d5518568423356366",
+    "dirty": false
+  },
+  "python_version": "3.12.14",
+  "top_k": 3,
+  "method": "tfidf",
+  "retrieval_parameters": {
+    "analyzer": "word",
+    "encoding": "utf-8",
+    "decode_error": "strict",
+    "strip_accents": null,
+    "lowercase": true,
+    "stop_words": null,
+    "token_pattern": "(?u)\\b\\w+\\b",
+    "max_df": 1.0,
+    "min_df": 1,
+    "max_features": null,
+    "binary": false,
+    "norm": "l2",
+    "use_idf": true,
+    "smooth_idf": true,
+    "sublinear_tf": false,
+    "ngram_range": [
+      1,
+      1
+    ],
+    "dtype": "float64",
+    "vocabulary_size": 1374,
+    "score": "cosine",
+    "score_min_exclusive": 0.0,
+    "tie_break": "chunk_id_ascending",
+    "zero_information_policy": "no_matches"
+  },
+  "model_id": null,
+  "model_revision": null,
+  "dependency_versions": {
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
+  },
+  "retriever_configuration_status": "complete"
+}

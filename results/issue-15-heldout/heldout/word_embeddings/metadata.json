@@ -1,0 +1,46 @@
+{
+  "run_id": "issue-15-heldout",
+  "split": "heldout",
+  "corpus": {
+    "path": "/Users/krishnapatel/Desktop/CourseLens-wt/issue-15/data/chunks.csv",
+    "sha256": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69",
+    "n_chunks": 91
+  },
+  "questions": {
+    "path": "/Users/krishnapatel/Desktop/CourseLens-wt/issue-15/data/questions_heldout.csv",
+    "sha256": "57b4338c311918823ea44927d6614a797de9d5b922b8ba266fa6048457838451",
+    "n_questions": 20
+  },
+  "git": {
+    "commit": "1de8c83f3f585af40ab1c81d5518568423356366",
+    "dirty": false
+  },
+  "python_version": "3.12.14",
+  "top_k": 3,
+  "method": "word_embeddings",
+  "retrieval_parameters": {
+    "token_pattern": "\\b\\w+\\b",
+    "lowercase": true,
+    "stop_words": null,
+    "stemming": false,
+    "word_counts": "token_occurrences",
+    "pooling": "mean_in_vocabulary",
+    "normalization": "l2_after_mean",
+    "word_vector_normalization": null,
+    "oov_policy": "skip_unknown_words",
+    "zero_information_policy": "no_matches",
+    "vector_size": 50,
+    "score": "cosine",
+    "score_min_exclusive": 0.0,
+    "tie_break": "chunk_id_ascending"
+  },
+  "model_id": "glove-wiki-gigaword-50",
+  "model_revision": "md5:c289bc5d7f2f02c6dc9f2f9b67641813",
+  "dependency_versions": {
+    "gensim": "4.4.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "smart-open": "10.0.3"
+  },
+  "retriever_configuration_status": "complete"
+}
