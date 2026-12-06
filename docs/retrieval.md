@@ -263,7 +263,7 @@ python -B -m unittest discover -s tests -q
 ```
 
 The verification environment was installed with `uv pip install` and checked with
-`uv pip check`: **50 packages compatible; 69 tests passed**. Installed versions
+`uv pip check`: **50 packages compatible; 71 tests passed**. Installed versions
 were scikit-learn 1.9.1, gensim 4.4.0, sentence-transformers 6.3.0,
 NumPy 2.5.5, SciPy 1.18.1, smart-open 10.0.3, torch 2.15.0,
 transformers 5.26.0, tokenizers 0.23.3 and huggingface-hub 2.6.0.
@@ -301,7 +301,7 @@ restoring the original bytes reused the original passage cache with passage
 encoding disabled to verify the cache hit. The ordinary tests also verify
 encoding-setting invalidation, invalid-cache errors and the pinned-Hub loader
 policy. A temporary integration with evaluator PR #31 at commit
-`3d5f2311bd39a9d9ecce4f80d174210a4af812d9` passed **97 tests**; evaluator
+`3d5f2311bd39a9d9ecce4f80d174210a4af812d9` passed **99 tests**; evaluator
 files were not changed or committed here. No held-out or QA evaluation was run,
 and no settings were selected from smoke-query scores.
 
@@ -347,3 +347,8 @@ to change the window must update the declared configuration, rebuild embeddings
 (the window is part of the cache key), and rerun that method's evaluation with
 its effective settings recorded. Do not silently change it after seeing
 held-out results.
+
+The #35 re-review fix was checked with the real pinned model offline: a local
+model directory created during import did not override the absolute snapshot,
+and a second build reused its passage cache. Both previous loader cache
+fingerprints are invalidated; the shared suite now includes these regressions.
