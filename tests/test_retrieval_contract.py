@@ -101,7 +101,7 @@ class RetrievalContractTests(unittest.TestCase):
                 retriever = build_retriever(method, self.chunks_path)
                 matches = retriever.search("smoothing", top_k=10)
                 self.assertEqual([m["chunk_id"] for m in matches[:2]], ["A", "AA"])
-                self.assertEqual(len(retriever.search("smoothing", top_k=1)), 1)
+                self.assertEqual(retriever.search("smoothing", top_k=1), matches[:1])
                 for question in ["", "  \n", "?!", "___"]:
                     self.assertEqual(retriever.search(question), [])
                 for top_k in [0, -1, True, 1.5, "3"]:
