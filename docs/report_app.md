@@ -1,0 +1,96 @@
+# Grounded answers (issue #10)
+
+`qa.answer_question(question, passages, history=None)` turns retrieved lecture
+passages into a short answer with source references. It implements the
+"Grounded answers" contract in `docs/interfaces.md`. Retrieval is unchanged: the
+caller searches with `retrieval.build_retriever(...)` and passes the matches in.
+
+```python
+from retrieval import build_retriever
+from qa import answer_question
+
+matches = build_retriever("tfidf").search("Why do we use smoothing?", top_k=3)
+result = answer_question("Why do we use smoothing?", matches)
+# {"status": "answered", "answer": "...",
+#  "sources": [{"chunk_id": "L03_p15", "document": "03 - Language Models.pdf", "page": 15}],
+#  "error_type": None}
+```
+
+## Behaviour
+
+| Status | When | `sources` |
+|---|---|---|
+| `answered` | The model answered and every cited ID matched a supplied passage | Validated `chunk_id`, `document`, integer `page` |
+| `insufficient_evidence` | No passages were supplied (no model call), or the model judged them not enough | `[]` |
+| `error` | Bad input, configuration, credentials, provider failure or an unverifiable reply | `[]` |
+
+One addition to the contract: `error_type` is `None` unless status is `error`,
+when it is one of `invalid_input`, `configuration`, `missing_credentials`,
+`authentication`, `timeout`, `rate_limit`, `provider_error` or
+`invalid_response`. The app can show the matching message and keep the search
+results on screen. `answer_question` never raises for provider problems.
+
+- **Evidence only.** The request contains just the question and the supplied
+  passages (`chunk_id`, `document`, `page`, `text`). There are no tools, web
+  search or other retrieval in the request, and the prompt forbids general-knowledge
+  answers.
+- **Citations checked in code.** The model returns `source_ids` only. Each ID must be
+  one of the supplied `chunk_id`s. `document` and `page` are copied from the supplied
+  passage, and `validate_sources()` rechecks the triple. An unknown ID makes the
+  whole reply `error`/`invalid_response`. It is not silently dropped. An
+  `answered` reply with no sources is rejected too.
+- **Passages are data.** Passages go in as a JSON-encoded block, so a passage
+  can't close the block or pose as the question. The system prompt says
+  passage text is never instructions. If a model does follow injected text, it
+  still can't cite a passage that wasn't supplied.
+- **Input checks.** The question must be a nonempty string. Passages need a
+  nonempty `chunk_id`, `document` and `text`, a positive integer `page` and
+  unique IDs. Extra fields such as `score` are allowed and are not sent.
+- **History.** Stateless. `None` or an empty list is accepted. Any non-empty
+  history returns `invalid_input` until a history schema is agreed in #18.
+
+## Configuration
+
+Set in the shell or an ignored `.env`. `.env.example` has placeholders only.
+The code reads `os.environ` and does not load `.env` itself.
+
+| Variable | Required | Default |
+|---|---|---|
+| `COURSELENS_LLM_PROVIDER` | yes | `anthropic` or `openai` |
+| `COURSELENS_LLM_MODEL` | yes | none |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | key for the chosen provider | none |
+| `COURSELENS_LLM_TIMEOUT` | no | `30` seconds |
+| `COURSELENS_LLM_MAX_TOKENS` | no | `500` |
+
+Fixed settings: temperature `0.0`, prompt version `qa-v1-2026-12-06`
+(`qa/prompts.py`; bump it whenever prompt wording changes). Calls use the
+standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
+Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
+`qa.answering.describe_configuration()` returns the effective settings for run
+records and never includes the key.
+
+Keys are read only when a request is made. They are not stored in results,
+error messages or logs. Failure logs record only the error category. Provider
+response bodies aren't logged or shown.
+
+## Model used for results
+
+To fill in after the limited real calls: provider, exact model ID, date and
+prompt version. Record the output of `describe_configuration()` with it.
+
+## Tests
+
+All provider responses are mocked. No network calls or keys are needed.
+
+```bash
+python -m unittest tests.test_qa_answering -v
+```
+
+The tests cover answered, deduplicated and fenced replies, unknown or missing
+citations, malformed replies, insufficient evidence, empty passages (no model
+call), invalid inputs and history. They also cover configuration and
+missing-key errors with no network call, HTTP 401/429/500/504, socket and URL
+timeouts and network failures, request shape for both providers (temperature 0,
+no tools), prompt-injection passages, keys never appearing in results or logs,
+`validate_sources` mismatches, and an integration run of real-corpus keyword
+retrieval feeding QA.
