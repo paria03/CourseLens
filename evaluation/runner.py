@@ -14,10 +14,9 @@ passes validation. Older retrievers without the getter record incomplete
 configuration and any known installed dependency versions. An invalid
 result or a failing getter prevents publication.
 
-Use a development verification run on the current corpus to check the runner.
-The official comparison in Issue #15 requires approved held-out data, the
-completed and announced Issue #27 corpus freeze, revalidated evaluation
-evidence and Issue #13 compatibility checks. QA has its own evaluation.
+Use synthetic inputs for isolated runner checks. Issue #15 owns the
+official comparison on the announced issue-27-v1 corpus and approved
+question splits. Issue #16 owns QA evaluation.
 """
 
 import csv
@@ -48,7 +47,17 @@ PREDICTION_FIELDS = (*QUESTION_FIELDS, *RANKING_FIELDS, "top1_hit", "top3_hit")
 RETRIEVER_METADATA_FIELDS = {
     "method", "retrieval_parameters", "model_id", "model_revision", "dependency_versions",
 }
-TFIDF_DEPENDENCIES = ("scikit-learn", "numpy", "scipy", "joblib", "narwhals", "threadpoolctl")
+# Required by the public retriever metadata contract in docs/interfaces.md.
+REQUIRED_DEPENDENCIES = {
+    "keyword": (),
+    "tfidf": ("scikit-learn", "numpy", "scipy"),
+    "word_embeddings": ("gensim", "numpy", "scipy", "smart-open"),
+    "sentence_transformer": (
+        "sentence-transformers", "torch", "transformers", "tokenizers", "huggingface-hub", "numpy",
+    ),
+}
+GLOVE_RESOURCE_CHECKSUM = "md5:c289bc5d7f2f02c6dc9f2f9b67641813"
+TFIDF_DEPENDENCIES = (*REQUIRED_DEPENDENCIES["tfidf"], "joblib", "narwhals", "threadpoolctl")
 
 
 def check_methods(methods):
@@ -119,8 +128,9 @@ def validate_retriever_metadata(info, method):
         raise ValueError(f"{context} must return only the five agreed fields.")
     if info["method"] != method:
         raise ValueError(f"{context} reported method {info['method']!r}, expected {method!r}.")
-    if type(info["retrieval_parameters"]) is not dict:
-        raise ValueError(f"{context} retrieval_parameters must be a dictionary.")
+    parameters = info["retrieval_parameters"]
+    if type(parameters) is not dict or not parameters:
+        raise ValueError(f"{context} retrieval_parameters must be a nonempty dictionary.")
 
     lexical = method in ("keyword", "tfidf")
     for field in ("model_id", "model_revision"):
@@ -130,9 +140,18 @@ def validate_retriever_metadata(info, method):
         if not lexical and (type(value) is not str or not value.strip()):
             raise ValueError(f"{context} {field} must be a nonempty string for pretrained retrieval.")
 
+    revision = info["model_revision"]
+    if method == "word_embeddings" and revision != GLOVE_RESOURCE_CHECKSUM:
+        raise ValueError(f"{context} model_revision must be the verified GloVe resource checksum.")
+    if method == "sentence_transformer" and not re.fullmatch(r"[0-9a-fA-F]{40}", revision):
+        raise ValueError(f"{context} model_revision must be a full 40-character hexadecimal commit.")
+
     versions = info["dependency_versions"]
     if type(versions) is not dict:
         raise ValueError(f"{context} dependency_versions must be a dictionary.")
+    missing_dependencies = sorted(set(REQUIRED_DEPENDENCIES[method]) - versions.keys())
+    if missing_dependencies:
+        raise ValueError(f"{context} is missing required dependencies: {', '.join(missing_dependencies)}.")
     for package, reported in versions.items():
         if (type(package) is not str or not package.strip()
                 or type(reported) is not str or not reported.strip()):

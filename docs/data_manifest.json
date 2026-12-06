@@ -1,14 +1,22 @@
 {
-  "version": "issue-4-v1",
-  "base_commit": "81a37d016730a0333076d6c4f6fb232de7d889e2",
+  "version": "issue-27-v1",
+  "base_commit": "b206bcfcfd21ba35e2e95434cfb867da0f4f302f",
   "freeze": {
-    "status": "candidate",
-    "audit_date": "2026-12-03",
+    "status": "frozen",
+    "audit_date": "2026-12-04",
     "timezone": "America/Los_Angeles",
-    "tracking_issue": "https://github.com/paria03/CourseLens/issues/4",
+    "tracking_issue": "https://github.com/paria03/CourseLens/issues/27",
+    "review_status": "approved",
+    "reviewer": "paria03",
+    "review": "https://github.com/paria03/CourseLens/pull/36#pullrequestreview-6202247437",
+    "source_verification": "Paria checked the changed formulas and metadata for consistency with the prior audit. Paria did not repeat the full 97-page visual audit. The local PDFs differed in SHA-256 from the exact copies listed below, which were unavailable to Paria. Page-for-page source provenance relies on the documented author audit.",
+    "merge_commit": "55287b587e9cf3f2318e5c6a45bfec5b5eab7637",
     "announcement_issue": "https://github.com/paria03/CourseLens/issues/1",
-    "announcement_status": "pending owner review and authorization",
-    "change_policy": "After the freeze, coordinate any data or label correction, update the version and hashes, and rerun every affected method."
+    "announcement_status": "announced",
+    "announcement": "https://github.com/paria03/CourseLens/issues/1#issuecomment-7447771843",
+    "retrieval_compatibility_issue": "https://github.com/paria03/CourseLens/issues/13",
+    "retrieval_compatibility_status": "pending final sign-off",
+    "change_policy": "Coordinate any further data or label correction, update version and hashes, rebuild affected indexes, and rerun every affected method. Official comparisons require the reviewed and announced version and final retrieval compatibility sign-off under #13."
   },
   "source_pdfs": [
     {
@@ -17,7 +25,11 @@
       "reviewed_filename": "03 - Language Models (1).pdf",
       "sha256": "b0724ca94553262238401038c2778660cc0d49da71919d8a33928fa02074e80d",
       "pages": 55,
-      "excluded_pages": [1, 2, 26],
+      "excluded_pages": [
+        1,
+        2,
+        26
+      ],
       "chunks": 52
     },
     {
@@ -26,16 +38,32 @@
       "reviewed_filename": "04 - Statistical Task Classification.pdf",
       "sha256": "1e4b87ae4559cf275e30abe6dc37c25fd456c97bd85bd390d37a5a7c6685fea6",
       "pages": 42,
-      "excluded_pages": [1, 2, 24],
+      "excluded_pages": [
+        1,
+        2,
+        24
+      ],
       "chunks": 39
     }
   ],
   "files": {
     "data/chunks.csv": {
       "rows": 91,
-      "sha256": "b49976243a3625c5de5cbce2abe0e17d468c3d97a4fea0e1a61dea967306c9af",
+      "sha256": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69",
       "historical_sha256": "b9b0c24404c4dbb0331fd71f8841a877c517dd7aefa531feb286b929de5b8b98",
-      "changed_text_rows": 62
+      "changed_text_rows": 36,
+      "previous_sha256": "b49976243a3625c5de5cbce2abe0e17d468c3d97a4fea0e1a61dea967306c9af",
+      "columns": [
+        "chunk_id",
+        "text",
+        "document",
+        "page",
+        "n_words",
+        "slide_title",
+        "section",
+        "topic"
+      ],
+      "changed_metadata_rows": 91
     },
     "data/questions.csv": {
       "split": "development",
@@ -52,6 +80,108 @@
       },
       "changed_wording_rows": 3,
       "changed_gold_ids": 0
+    },
+    "data/questions_heldout.csv": {
+      "rows": 20,
+      "sha256": "57b4338c311918823ea44927d6614a797de9d5b922b8ba266fa6048457838451",
+      "split": "heldout",
+      "by_question_type": {
+        "direct": 10,
+        "paraphrased": 10
+      },
+      "by_lecture": {
+        "03": 10,
+        "04": 10
+      }
+    },
+    "data/qa_cases.csv": {
+      "rows": 11,
+      "sha256": "baa8c866c78502c3be2705976acded31dfa781892315dec8d96b5b488536683d",
+      "split": "qa",
+      "by_expected_status": {
+        "answered": 4,
+        "insufficient_evidence": 7
+      },
+      "by_category": {
+        "supported": 3,
+        "corpus_unsupported": 3,
+        "insufficient_context": 3,
+        "ambiguous": 2
+      }
     }
-  }
+  },
+  "previous_version": {
+    "version": "issue-4-v1",
+    "base_commit": "81a37d016730a0333076d6c4f6fb232de7d889e2",
+    "chunks_sha256": "b49976243a3625c5de5cbce2abe0e17d468c3d97a4fea0e1a61dea967306c9af",
+    "questions_sha256": "6e7c2d370c8bb88ca2008d869b453ea278ba855139814b2bf742cde0ac619a63",
+    "changed_text_rows": 62,
+    "announcement": "https://github.com/paria03/CourseLens/issues/1#issuecomment-7395850404"
+  },
+  "metadata": {
+    "optional_columns": {
+      "slide_title": "Source slide title; blank if no clear title. Typography normalized; not an editorial label.",
+      "section": "Broader lecture section based on the orientation and slide sequence.",
+      "topic": "Reviewed editorial topic label for clarification; not necessarily verbatim."
+    },
+    "indexed_field": "text",
+    "filled_counts": {
+      "slide_title": 91,
+      "section": 91,
+      "topic": 91
+    },
+    "agreement": [
+      "https://github.com/paria03/CourseLens/issues/27#issuecomment-7405995530",
+      "https://github.com/paria03/CourseLens/issues/27#issuecomment-7428091336"
+    ]
+  },
+  "change_log": [
+    {
+      "version": "issue-4-v1",
+      "description": "Approved and announced Issue #4 audit; 62 corrected passages and three development wording clarifications; original IDs preserved."
+    },
+    {
+      "version": "issue-27-v1",
+      "description": "Source-audited math and visual detail, source titles and editorial metadata. All question and QA files unchanged. Reviewed, merged, frozen and announced.",
+      "text_chunk_ids": [
+        "L03_p09",
+        "L03_p12",
+        "L03_p13",
+        "L03_p14",
+        "L03_p17",
+        "L03_p20",
+        "L03_p25",
+        "L03_p29",
+        "L03_p32",
+        "L03_p34",
+        "L03_p37",
+        "L03_p38",
+        "L03_p42",
+        "L03_p43",
+        "L03_p44",
+        "L03_p46",
+        "L03_p48",
+        "L03_p49",
+        "L03_p51",
+        "L03_p52",
+        "L04_p09",
+        "L04_p10",
+        "L04_p11",
+        "L04_p13",
+        "L04_p16",
+        "L04_p19",
+        "L04_p20",
+        "L04_p22",
+        "L04_p28",
+        "L04_p29",
+        "L04_p30",
+        "L04_p31",
+        "L04_p33",
+        "L04_p35",
+        "L04_p40",
+        "L04_p41"
+      ],
+      "metadata_rows": 91
+    }
+  ]
 }

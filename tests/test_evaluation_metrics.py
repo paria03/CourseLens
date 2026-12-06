@@ -35,6 +35,28 @@ DEV = [
 HELDOUT = [("H1", "classify spam", "paraphrased", "lecture-b.pdf", 2, "B")]
 
 
+def metadata_fixture(method, **parameters):
+    packages = {
+        "keyword": (),
+        "tfidf": ("scikit-learn", "numpy", "scipy"),
+        "word_embeddings": ("gensim", "numpy", "scipy", "smart-open"),
+        "sentence_transformer": (
+            "sentence-transformers", "torch", "transformers", "tokenizers", "huggingface-hub", "numpy",
+        ),
+    }
+    model_id, revision = {
+        "word_embeddings": ("glove-wiki-gigaword-50", "md5:c289bc5d7f2f02c6dc9f2f9b67641813"),
+        "sentence_transformer": (
+            "sentence-transformers/all-MiniLM-L6-v2", "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        ),
+    }.get(method, (None, None))
+    return {
+        "method": method, "retrieval_parameters": parameters,
+        "model_id": model_id, "model_revision": revision,
+        "dependency_versions": {package: version(package) for package in packages[method]},
+    }
+
+
 class FakeRetriever:
     def __init__(self, rankings):
         self.rankings = rankings
@@ -213,27 +235,10 @@ class RunnerTests(unittest.TestCase):
 
     def test_complete_metadata_keeps_each_methods_reported_settings(self):
         configurations = {
-            "keyword": {
-                "method": "keyword",
-                "retrieval_parameters": {"score": "overlap", "lowercase": True},
-                "model_id": None,
-                "model_revision": None,
-                "dependency_versions": {},
-            },
-            "tfidf": {
-                "method": "tfidf",
-                "retrieval_parameters": {"ngram_range": [1, 2], "vocabulary_size": 7},
-                "model_id": None,
-                "model_revision": None,
-                "dependency_versions": {"scikit-learn": version("scikit-learn")},
-            },
-            "word_embeddings": {
-                "method": "word_embeddings",
-                "retrieval_parameters": {"pooling": "mean", "vector_size": 2},
-                "model_id": "fixture-vectors",
-                "model_revision": "fixture-revision",
-                "dependency_versions": {"numpy": version("numpy")},
-            },
+            "keyword": metadata_fixture("keyword", score="overlap", lowercase=True),
+            "tfidf": metadata_fixture("tfidf", ngram_range=[1, 2], vocabulary_size=7),
+            "word_embeddings": metadata_fixture("word_embeddings", pooling="mean", vector_size=50),
+            "sentence_transformer": metadata_fixture("sentence_transformer", vector_size=384),
         }
         methods = list(configurations)
         original = json.loads(json.dumps(configurations))
@@ -265,36 +270,61 @@ class RunnerTests(unittest.TestCase):
                                  hashlib.sha256(self.dev_path.read_bytes()).hexdigest())
 
     def test_metadata_requires_exact_fields_and_valid_values(self):
-        valid = {
-            "method": "tfidf", "retrieval_parameters": {},
-            "model_id": None, "model_revision": None, "dependency_versions": {},
-        }
+        valid = metadata_fixture("tfidf", norm="l2")
         cases = [
             (None, "return a dictionary"),
             ({**valid, "extra": True}, "only the five agreed fields"),
             ({**valid, "method": "keyword"}, "reported method"),
-            ({**valid, "retrieval_parameters": []}, "retrieval_parameters must be a dictionary"),
+            ({**valid, "retrieval_parameters": []}, "retrieval_parameters must be a nonempty dictionary"),
+            ({**valid, "retrieval_parameters": {}}, "retrieval_parameters must be a nonempty dictionary"),
             ({**valid, "model_id": "unexpected"}, "model_id must be null"),
             ({**valid, "dependency_versions": []}, "dependency_versions must be a dictionary"),
-            ({**valid, "dependency_versions": {"numpy": 10}}, "map package names to version strings"),
-            ({**valid, "dependency_versions": {"": "1.0"}}, "map package names to version strings"),
-            ({**valid, "dependency_versions": {"numpy": ""}}, "map package names to version strings"),
-            ({**valid, "dependency_versions": {"numpy": "wrong-version"}}, "is installed"),
-            ({**valid, "dependency_versions": {"courselens-uninstalled-fixture": "1.0"}},
-             "no installed package metadata"),
+            ({**valid, "dependency_versions": {}}, "missing required dependencies"),
         ]
+        for package, value, message in [
+            ("numpy", 10, "map package names to version strings"),
+            ("", "1.0", "map package names to version strings"),
+            ("numpy", "", "map package names to version strings"),
+            ("numpy", "wrong-version", "is installed"),
+            ("courselens-uninstalled-fixture", "1.0", "no installed package metadata"),
+        ]:
+            versions = {**valid["dependency_versions"], package: value}
+            cases.append(({**valid, "dependency_versions": versions}, message))
         for field in valid:
             missing = {key: value for key, value in valid.items() if key != field}
             cases.append((missing, f"missing fields: {field}"))
 
         self.assert_invalid_metadata("tfidf", cases)
 
+    def test_metadata_rejects_missing_required_dependencies(self):
+        for method in ("tfidf", "word_embeddings", "sentence_transformer"):
+            valid = metadata_fixture(method, score="cosine")
+            cases = []
+            for package in valid["dependency_versions"]:
+                versions = valid["dependency_versions"].copy()
+                del versions[package]
+                cases.append((
+                    {**valid, "dependency_versions": versions},
+                    f"missing required dependencies: {package}",
+                ))
+            self.assert_invalid_metadata(method, cases)
+
+    def test_metadata_rejects_mutable_or_unverified_model_revisions(self):
+        glove = metadata_fixture("word_embeddings", vector_size=50)
+        self.assert_invalid_metadata("word_embeddings", [
+            ({**glove, "model_revision": revision}, "verified GloVe resource checksum")
+            for revision in ("main", "md5:" + "0" * 32, "md5:1234")
+        ])
+
+        minilm = metadata_fixture("sentence_transformer", vector_size=384)
+        self.assert_invalid_metadata("sentence_transformer", [
+            ({**minilm, "model_revision": revision}, "full 40-character hexadecimal commit")
+            for revision in ("main", "refs/tags/v1.0", minilm["model_revision"][:7], "z" * 40)
+        ])
+
     def test_pretrained_methods_require_model_identity_and_revision(self):
         for method in ("word_embeddings", "sentence_transformer"):
-            valid = {
-                "method": method, "retrieval_parameters": {"vector_size": 2},
-                "model_id": "vectors", "model_revision": "revision", "dependency_versions": {},
-            }
+            valid = metadata_fixture(method, score="cosine")
             cases = [
                 ({**valid, field: value}, f"{field} must be a nonempty string")
                 for field in ("model_id", "model_revision")
@@ -304,10 +334,7 @@ class RunnerTests(unittest.TestCase):
                 self.assert_invalid_metadata(method, cases)
 
     def test_metadata_rejects_non_finite_and_non_json_values(self):
-        valid = {
-            "method": "tfidf", "model_id": None, "model_revision": None,
-            "dependency_versions": {},
-        }
+        valid = metadata_fixture("tfidf", norm="l2")
         cases = [
             ({**valid, "retrieval_parameters": {"nested": [value]}}, "finite JSON data")
             for value in (float("nan"), float("inf"), float("-inf"), Path("settings"))
@@ -320,7 +347,7 @@ class RunnerTests(unittest.TestCase):
 
     def assert_invalid_metadata(self, method, cases):
         for info, message in cases:
-            retriever = FakeRetriever({})
+            retriever = FakeRetriever({"smoothing": [], "metadatatoken": []})
             retriever.get_metadata = Mock(return_value=info)
             with self.subTest(info=info), patch(
                 "evaluation.runner.available_methods", return_value=[method],
