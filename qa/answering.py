@@ -245,18 +245,28 @@ def _validate_passages(passages):
 
 
 def _parse_model_json(text):
-    """Return the JSON object in the model reply, allowing a ```json fence."""
+    """Return the JSON object in the model reply.
+
+    Accepts a bare object, a ```json fence, or an object with extra prose
+    before/after it (the first decodable top-level object is used). Content
+    checks happen afterwards in _interpret_reply.
+    """
     cleaned = text.strip()
     fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", cleaned, flags=re.DOTALL)
     if fence:
         cleaned = fence.group(1)
-    try:
-        data = json.loads(cleaned)
-    except ValueError:
-        raise ProviderError("invalid_response", "reply is not JSON") from None
-    if not isinstance(data, dict):
-        raise ProviderError("invalid_response", "reply is not a JSON object")
-    return data
+    decoder = json.JSONDecoder()
+    start = cleaned.find("{")
+    while start != -1:
+        try:
+            data, _ = decoder.raw_decode(cleaned, start)
+        except ValueError:
+            start = cleaned.find("{", start + 1)
+            continue
+        if isinstance(data, dict):
+            return data
+        start = cleaned.find("{", start + 1)
+    raise ProviderError("invalid_response", "reply contains no JSON object")
 
 
 def validate_sources(sources, passages):
@@ -345,5 +355,7 @@ def answer_question(question, passages, history=None, *, provider=None, env=None
         return _interpret_reply(_parse_model_json(reply), passages)
     except ProviderError as error:
         # Log the category only: never the key, prompt, passages or provider body.
-        logger.warning("answer_question failed: %s", error.kind)
+        # detail is fixed text written in this module (e.g. "HTTP 400", "empty
+        # answer"), never provider bodies, model output or keys.
+        logger.warning("answer_question failed: %s (%s)", error.kind, error.detail)
         return _error(error.kind)

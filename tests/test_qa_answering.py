@@ -80,6 +80,18 @@ class AnswerTests(unittest.TestCase):
         result = self.ask(FakeProvider("```json\n" + reply() + "\n```"))
         self.assertEqual(result["status"], "answered")
 
+    def test_json_with_surrounding_prose_is_accepted(self):
+        for wrapped in ("Here is the answer:\n" + reply(),
+                        reply() + "\nLet me know if you need more.",
+                        "Note {not json} then " + reply()):
+            with self.subTest(wrapped=wrapped):
+                self.assertEqual(self.ask(FakeProvider(wrapped))["status"], "answered")
+
+    def test_failure_log_names_the_check(self):
+        with self.assertLogs("qa.answering", level="WARNING") as logs:
+            self.ask(FakeProvider(reply(ids=["L99_p01"])))
+        self.assertIn("invalid_response (cited chunk_id not in supplied passages)", logs.output[0])
+
     def test_unknown_citation_is_rejected_not_dropped(self):
         result = self.ask(FakeProvider(reply(ids=["L03_p15", "L99_p01"])))
         self.assertEqual((result["status"], result["error_type"]), ("error", "invalid_response"))
@@ -90,7 +102,7 @@ class AnswerTests(unittest.TestCase):
         self.assertEqual(result["error_type"], "invalid_response")
 
     def test_malformed_replies(self):
-        for bad in ("not json", "[]", json.dumps({"status": "maybe", "answer": "x"}),
+        for bad in ("not json", "[]", "{truncated", '{"status": "answered", "answer": "cut of', json.dumps({"status": "maybe", "answer": "x"}),
                     json.dumps({"status": "answered", "answer": "", "source_ids": ["L03_p15"]}),
                     json.dumps({"status": "answered", "answer": "x", "source_ids": "L03_p15"}),
                     None):
