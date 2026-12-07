@@ -1,9 +1,9 @@
 # CourseLens app
 
 A local Streamlit UI for searching the two lecture PDFs in `data/chunks.csv`.
-It offers whichever methods `retrieval.available_methods()` reports as
-implemented (Keyword and TF-IDF on current main); new methods appear
-automatically when they are added there.
+It offers exactly the methods `retrieval.available_methods()` reports as
+implemented (currently Keyword, TF-IDF, word embeddings and sentence
+transformer); the selector reads that list, so it never needs a hard-coded update.
 
 ## Install and launch
 
@@ -41,8 +41,11 @@ Streamlit prints a local URL (normally http://localhost:8501).
   parsing), so LaTeX such as `\(P(w)=\frac{\operatorname{count}(w)}{N}\)`,
   indentation and line breaks are not reformatted or turned into code blocks.
   Single-line metadata in the caption is Markdown-escaped.
-- A corpus that cannot be read (missing, not UTF-8, malformed) shows an error
-  message instead of crashing at startup.
+- Corpus problems show an error message instead of crashing. At startup the app
+  only reads the `document` column to list the lecture scope, so a missing or
+  non-UTF-8 file is reported then. Missing required columns (`chunk_id`, `text`,
+  `document`, `page`) and other invalid data are detected by the retriever when
+  it builds the index, on the first search, and shown as a search error.
 
 Not in scope here: grounded answers (`answer_question`), and clarification /
 follow-up controls, which are owned by issue #18.

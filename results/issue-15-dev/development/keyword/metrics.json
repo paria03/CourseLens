@@ -1,0 +1,37 @@
+{
+  "all": {
+    "n_questions": 30,
+    "top1_hits": 10,
+    "top3_hits": 16,
+    "top1_accuracy": 0.3333333333333333,
+    "top3_accuracy": 0.5333333333333333
+  },
+  "type:direct": {
+    "n_questions": 15,
+    "top1_hits": 7,
+    "top3_hits": 12,
+    "top1_accuracy": 0.4666666666666667,
+    "top3_accuracy": 0.8
+  },
+  "document:03 - Language Models.pdf": {
+    "n_questions": 15,
+    "top1_hits": 5,
+    "top3_hits": 7,
+    "top1_accuracy": 0.3333333333333333,
+    "top3_accuracy": 0.4666666666666667
+  },
+  "type:paraphrased": {
+    "n_questions": 15,
+    "top1_hits": 3,
+    "top3_hits": 4,
+    "top1_accuracy": 0.2,
+    "top3_accuracy": 0.26666666666666666
+  },
+  "document:04 - Statistical Task Classification.pdf": {
+    "n_questions": 15,
+    "top1_hits": 5,
+    "top3_hits": 9,
+    "top1_accuracy": 0.3333333333333333,
+    "top3_accuracy": 0.6
+  }
+}
