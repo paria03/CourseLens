@@ -201,7 +201,7 @@ class HttpProviderTests(unittest.TestCase):
         self.assertEqual(seen["url"], "https://api.anthropic.com/v1/messages")
         self.assertEqual(seen["headers"]["x-api-key"], FAKE_KEY)
         self.assertEqual(seen["body"]["model"], "test-model")
-        self.assertEqual(seen["body"]["temperature"], 0.0)
+        self.assertNotIn("temperature", seen["body"])  # rejected by claude-haiku-5-5
         self.assertEqual(seen["body"]["system"], SYSTEM_PROMPT)
         self.assertNotIn("tools", seen["body"])  # no hidden web/tool retrieval
         self.assertEqual(seen["timeout"], 30.0)
@@ -221,6 +221,7 @@ class HttpProviderTests(unittest.TestCase):
         self.assertEqual(seen["url"], "https://api.openai.com/v1/chat/completions")
         self.assertEqual(seen["auth"], f"Bearer {FAKE_KEY}")
         self.assertEqual(seen["body"]["messages"][0]["role"], "system")
+        self.assertEqual(seen["body"]["temperature"], 0.0)
         self.assertEqual(seen["timeout"], 5.0)
 
     def test_missing_key_never_calls_network(self):

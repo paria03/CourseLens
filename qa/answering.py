@@ -110,7 +110,9 @@ def load_settings(env=None):
         "model": model,
         "timeout": timeout,
         "max_tokens": max_tokens,
-        "temperature": TEMPERATURE,
+        # Claude Haiku 5.5 rejects the temperature parameter (HTTP 400), so it
+        # is only sent to OpenAI; Anthropic uses the model's default sampling.
+        "temperature": None if provider == "anthropic" else TEMPERATURE,
         "prompt_version": PROMPT_VERSION,
         "key_env": PROVIDERS[provider]["key_env"],
     }
@@ -163,7 +165,6 @@ class HttpProvider:
             payload = {
                 "model": settings["model"],
                 "max_tokens": settings["max_tokens"],
-                "temperature": settings["temperature"],
                 "system": system,
                 "messages": [{"role": "user", "content": user}],
             }

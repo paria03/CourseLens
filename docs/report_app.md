@@ -64,7 +64,9 @@ The code reads `os.environ` and does not load `.env` itself.
 | `COURSELENS_LLM_TIMEOUT` | no | `30` seconds |
 | `COURSELENS_LLM_MAX_TOKENS` | no | `500` |
 
-Fixed settings: temperature `0.0`, prompt version `qa-v1-2026-12-06`
+Fixed settings: no `temperature` is sent to Anthropic, because
+`claude-haiku-5-5` rejects that parameter with HTTP 400, so it uses the model's
+default sampling. OpenAI requests use temperature `0.0`. Prompt version `qa-v1-2026-12-06`
 (`qa/prompts.py`; bump it whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -102,7 +104,7 @@ The tests cover answered, deduplicated and fenced replies, unknown or missing
 citations, malformed replies, insufficient evidence, empty passages (no model
 call), invalid inputs and history. They also cover configuration and
 missing-key errors with no network call, HTTP 401/429/500/504, socket and URL
-timeouts and network failures, refusals from both providers, request shape for both providers (temperature 0,
-no tools), prompt-injection passages, keys never appearing in results or logs,
+timeouts and network failures, refusals from both providers, request shape for both providers (no temperature for
+Anthropic, 0 for OpenAI; no tools), prompt-injection passages, keys never appearing in results or logs,
 `validate_sources` mismatches, and an integration run of real-corpus keyword
 retrieval feeding QA.
