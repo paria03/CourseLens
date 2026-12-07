@@ -19,6 +19,7 @@ import socket
 import urllib.error
 import urllib.request
 
+from qa.evidence import apply_floor, load_floors
 from qa.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_user_message
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,8 @@ ERROR_TYPES = (
     "timeout",              # no response within COURSELENS_LLM_TIMEOUT
     "rate_limit",           # provider returned 429
     "provider_error",       # other HTTP or network failure
-    "invalid_response",     # reply was not valid JSON or cited unknown passages
+    "invalid_response",     # reply was not valid JSON or had the wrong shape
+    "ungrounded_citation",  # reply cited a chunk_id that was not supplied (#11)
     "refused",              # provider safety system declined (stop_reason "refusal")
 )
 
@@ -72,10 +74,23 @@ ERROR_MESSAGES = {
                "results are still available.",
     "invalid_response": "The model's reply could not be verified against the supplied "
                         "passages, so no answer is shown.",
+    "ungrounded_citation": "The model cited a source that was not among the retrieved "
+                           "lecture passages, so its answer was rejected. Search results "
+                           "are still available.",
 }
 
 NO_PASSAGES_MESSAGE = ("No lecture passages were retrieved for this question, so there "
                        "is no evidence to answer it from.")
+
+BELOW_FLOOR_MESSAGE = ("The retrieved passages scored below this retrieval method's "
+                       "calibrated evidence floor, so they are too weakly related to answer "
+                       "from. Try rephrasing or another method.")
+
+NO_SOURCES_MESSAGE = ("The model gave an answer without citing any lecture passage, so it "
+                      "is not shown. The retrieved passages may not cover this question.")
+
+# Chunk-id-shaped tokens (e.g. L03_p15) written inside the answer text.
+_INLINE_CHUNK_ID = re.compile(r"\bL\d{2}_p\d{2,3}\b")
 
 
 class ProviderError(Exception):
@@ -302,10 +317,17 @@ def _interpret_reply(data, passages):
     by_id = {p["chunk_id"]: p for p in passages}
     unknown = [i for i in source_ids if i not in by_id]
     if unknown:
-        raise ProviderError("invalid_response", "cited chunk_id not in supplied passages")
+        # Reject the whole answer: dropping the bad id would keep text that may
+        # rest on the invented source.
+        raise ProviderError("ungrounded_citation", "cited chunk_id not in supplied passages")
     ordered_ids = list(dict.fromkeys(source_ids))
     if not ordered_ids:
-        raise ProviderError("invalid_response", "answer has no sources")
+        # Downgrade: an uncited answer is unsupported, not a provider failure.
+        logger.info("answer_question downgraded: answered reply had no sources")
+        return _result("insufficient_evidence", NO_SOURCES_MESSAGE, [])
+    inline_unknown = set(_INLINE_CHUNK_ID.findall(answer)) - set(ordered_ids)
+    if inline_unknown:
+        raise ProviderError("ungrounded_citation", "answer text names an uncited chunk_id")
     sources = [
         {"chunk_id": i, "document": by_id[i]["document"], "page": by_id[i]["page"]}
         for i in ordered_ids
@@ -325,7 +347,8 @@ def _error(kind):
     return _result("error", ERROR_MESSAGES[kind], [], kind)
 
 
-def answer_question(question, passages, history=None, *, provider=None, env=None):
+def answer_question(question, passages, history=None, *, method=None, floors=None,
+                    provider=None, env=None):
     """Answer question from the supplied retrieved passages only.
 
     Returns a dict with:
@@ -336,7 +359,13 @@ def answer_question(question, passages, history=None, *, provider=None, env=None
       error_type  one of ERROR_TYPES when status is "error", else None
 
     history must be None or empty: follow-up history (#18) needs an agreed
-    schema first. provider and env exist for tests (mock provider / settings).
+    schema first.
+
+    method (optional, #11) names the retrieval method that produced passages.
+    When given, passages scoring below that method's calibrated evidence floor
+    (qa/evidence_floors.json, or floors={method: floor}) are dropped first; if
+    none remain the result is insufficient_evidence and no provider is called.
+    No global threshold is ever applied. provider and env exist for tests.
     Never raises for provider problems; retrieval results stay usable.
     """
     try:
@@ -346,6 +375,11 @@ def answer_question(question, passages, history=None, *, provider=None, env=None
             raise ProviderError("invalid_input", "history is not supported yet (#18)")
         if not passages:
             return _result("insufficient_evidence", NO_PASSAGES_MESSAGE, [])
+        passages, dropped = apply_floor(passages, method,
+                                        load_floors() if floors is None else floors)
+        if not passages:
+            logger.info("answer_question: %d passage(s) below %s floor", len(dropped), method)
+            return _result("insufficient_evidence", BELOW_FLOOR_MESSAGE, [])
 
         settings = load_settings(env)
         client = provider or HttpProvider(env=env)

@@ -90,16 +90,16 @@ class AnswerTests(unittest.TestCase):
     def test_failure_log_names_the_check(self):
         with self.assertLogs("qa.answering", level="WARNING") as logs:
             self.ask(FakeProvider(reply(ids=["L99_p01"])))
-        self.assertIn("invalid_response (cited chunk_id not in supplied passages)", logs.output[0])
+        self.assertIn("ungrounded_citation (cited chunk_id not in supplied passages)", logs.output[0])
 
     def test_unknown_citation_is_rejected_not_dropped(self):
         result = self.ask(FakeProvider(reply(ids=["L03_p15", "L99_p01"])))
-        self.assertEqual((result["status"], result["error_type"]), ("error", "invalid_response"))
+        self.assertEqual((result["status"], result["error_type"]), ("error", "ungrounded_citation"))
         self.assertEqual(result["sources"], [])
 
-    def test_answer_without_sources_is_rejected(self):
+    def test_answer_without_sources_is_downgraded(self):
         result = self.ask(FakeProvider(reply(ids=[])))
-        self.assertEqual(result["error_type"], "invalid_response")
+        self.assertEqual((result["status"], result["sources"]), ("insufficient_evidence", []))
 
     def test_malformed_replies(self):
         for bad in ("not json", "[]", "{truncated", '{"status": "answered", "answer": "cut of', json.dumps({"status": "maybe", "answer": "x"}),
@@ -189,7 +189,7 @@ class PromptInjectionTests(unittest.TestCase):
         result = answer_question("Why smoothing?", [PASSAGES[0], self.INJECTED],
                                  provider=FakeProvider(reply(answer="PWNED", ids=["L00_evil"])),
                                  env=ENV)
-        self.assertEqual(result["error_type"], "invalid_response")
+        self.assertEqual(result["error_type"], "ungrounded_citation")
         self.assertNotIn("PWNED", result["answer"])
 
 
