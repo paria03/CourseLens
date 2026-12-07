@@ -201,21 +201,48 @@ def _http_error(code):
     return ProviderError("provider_error", f"HTTP {code}")
 
 
+def _shape_error():
+    return ProviderError("invalid_response", "unexpected provider response shape")
+
+
 def _extract_text(provider, body):
+    """Return the reply text, checking every level of the provider envelope.
+
+    Any well-formed JSON in an unexpected shape (e.g. [], null, a null content
+    block or a non-string text field) becomes invalid_response instead of
+    escaping as an exception.
+    """
     try:
         data = json.loads(body)
-        if provider == "anthropic":
-            if data.get("stop_reason") == "refusal":
-                raise ProviderError("refused", "stop_reason refusal")
-            return "".join(
-                block["text"] for block in data["content"] if block.get("type") == "text"
-            )
-        choice = data["choices"][0]
-        if choice.get("finish_reason") == "content_filter" or choice["message"].get("refusal"):
-            raise ProviderError("refused", "content filter or refusal")
-        return choice["message"]["content"]
-    except (ValueError, KeyError, IndexError, TypeError):
-        raise ProviderError("invalid_response", "unexpected provider response shape") from None
+    except ValueError:
+        raise _shape_error() from None
+    if not isinstance(data, dict):
+        raise _shape_error()
+
+    if provider == "anthropic":
+        if data.get("stop_reason") == "refusal":
+            raise ProviderError("refused", "stop_reason refusal")
+        blocks = data.get("content")
+        if not isinstance(blocks, list) or not all(isinstance(b, dict) for b in blocks):
+            raise _shape_error()
+        texts = [b.get("text") for b in blocks if b.get("type") == "text"]
+        if not all(isinstance(t, str) for t in texts):
+            raise _shape_error()
+        return "".join(texts)
+
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        raise _shape_error()
+    choice = choices[0]
+    message = choice.get("message")
+    if not isinstance(message, dict):
+        raise _shape_error()
+    if choice.get("finish_reason") == "content_filter" or message.get("refusal"):
+        raise ProviderError("refused", "content filter or refusal")
+    content = message.get("content")
+    if not isinstance(content, str):
+        raise _shape_error()
+    return content
 
 
 # ---------------------------------------------------------------- validation

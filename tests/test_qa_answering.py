@@ -278,6 +278,42 @@ class HttpProviderTests(unittest.TestCase):
                 body = FakeResponse(json.dumps({"choices": [choice]}).encode())
                 self.assertEqual(self.call(env, lambda request, timeout: body)["error_type"], "refused")
 
+    def test_malformed_envelopes_become_invalid_response(self):
+        # Review of PR #41: well-formed JSON in the wrong shape must not escape
+        # answer_question as AttributeError/TypeError.
+        openai_env = {"COURSELENS_LLM_PROVIDER": "openai", "COURSELENS_LLM_MODEL": "m",
+                      "OPENAI_API_KEY": FAKE_KEY}
+        common = ["[]", "null", "1", '"text"', "{}", "not json"]
+        cases = {
+            "anthropic": (ENV, common + [
+                '{"content": [null], "stop_reason": "end_turn"}',
+                '{"content": null}',
+                '{"content": {"type": "text", "text": "x"}}',
+                '{"content": ["x"]}',
+                '{"content": [{"type": "text", "text": null}]}',
+                '{"content": [{"type": "text", "text": 5}]}',
+                '{"content": [{"type": "text"}]}',
+            ]),
+            "openai": (openai_env, common + [
+                '{"choices": null}',
+                '{"choices": []}',
+                '{"choices": [null]}',
+                '{"choices": ["x"]}',
+                '{"choices": [{}]}',
+                '{"choices": [{"message": null}]}',
+                '{"choices": [{"message": "x"}]}',
+                '{"choices": [{"message": {"content": null}}]}',
+                '{"choices": [{"message": {"content": ["x"]}}]}',
+            ]),
+        }
+        for provider, (env, bodies) in cases.items():
+            for body in bodies:
+                with self.subTest(provider=provider, body=body):
+                    response = FakeResponse(body.encode())
+                    result = self.call(env, lambda request, timeout, r=response: r)
+                    self.assertEqual((result["status"], result["error_type"], result["sources"]),
+                                     ("error", "invalid_response", []))
+
     def test_unexpected_provider_body(self):
         result = self.call(ENV, lambda request, timeout: FakeResponse(b'{"oops": 1}'))
         self.assertEqual(result["error_type"], "invalid_response")
