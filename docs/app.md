@@ -47,7 +47,7 @@ Streamlit prints a local URL (normally http://localhost:8501).
   `document`, `page`) and other invalid data are detected by the retriever when
   it builds the index, on the first search, and shown as a search error.
 
-Not in scope here: grounded answers (`answer_question`), and clarification /
+Not in scope here: clarification /
 follow-up controls, which are owned by issue #18.
 
 ## Tests
@@ -60,3 +60,67 @@ The smoke tests use the search functions directly with small temporary
 fixture corpora (clearly separate from the real data) plus one check against the
 real corpus; they do not need Streamlit installed except for the optional
 headless render test, which is skipped when Streamlit is missing.
+
+## Grounded answers: evidence, citations and errors (#11)
+
+`qa.answering.answer_question(question, passages, history=None, *, method=None)`
+returns one of three statuses. The rules below decide which.
+
+**`insufficient_evidence`** (empty `sources`, `error_type` is `None`):
+
+- No passages were supplied. The provider is not called.
+- `method` was given and every passage scored below that method's calibrated
+  evidence floor. The provider is not called.
+- The model said the passages do not answer the question.
+- The model answered but cited no passage. Such answers are downgraded and the
+  uncited answer text is not shown.
+
+**`error` with `error_type: "ungrounded_citation"`**: the model cited a
+`chunk_id` that was not supplied, or wrote one in the answer text without
+citing it. The whole answer is rejected rather than having the bad source
+removed, because the text may depend on that source.
+
+**`error` for provider problems**: `timeout`, `rate_limit`, `authentication`,
+`missing_credentials`, `configuration`, `provider_error`, `refused` and
+`invalid_response` (a reply that is not valid JSON). These are never reported as
+insufficient evidence, and insufficient evidence never sets `error_type`.
+
+### Per-method evidence floors
+
+Retrieval scores use different scales for each method, so no global threshold is
+applied. `qa/evidence_floors.json` holds one floor per method. Each floor is
+the lowest score at which that method still retrieved the correct chunk in the
+official **development** run (`results/issue-15-dev`). The held-out split is
+never used, and calibrating on it raises an error. The current floors are
+keyword 3.0 shared words, TF-IDF 0.163, mean GloVe 0.776 and MiniLM 0.412.
+Passages below a floor are dropped before the prompt is built. Passages without
+a numeric score, or from a method without a floor, are kept. Gating happens only
+when the caller passes `method=`. The floor filters out clearly unrelated
+retrievals, but a passage above it is not thereby shown to support an answer.
+
+Regenerate after a new official dev run:
+
+```bash
+python -m qa.calibrate
+```
+
+### Recording real outputs for review
+
+Mocked tests show how the code handles a reply, not what a model does. To
+record real outputs on `data/qa_cases.csv` plus two prompt-injection cases:
+
+```bash
+python -m qa.record_grounding   # needs a working key in .env
+```
+
+The recorder writes `qa/runs/grounding_<UTC timestamp>.jsonl`, with one record
+per case containing the expected status, the full result and an empty `review`
+field for Krishna, followed by a summary line with the configuration (never the
+key) and the git revision. A matching status is not proof of grounding: check
+that each answer is supported by the cited passages.
+
+### Tests
+
+```bash
+python -m unittest tests.test_qa_grounding tests.test_qa_answering -v
+```
