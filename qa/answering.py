@@ -11,8 +11,10 @@ Only the standard library is used, so importing this module does not need any
 provider SDK and does not make network calls.
 """
 
+import http.client
 import json
 import logging
+import math
 import os
 import re
 import socket
@@ -51,6 +53,7 @@ PROVIDERS = {
 
 DEFAULT_TIMEOUT_SECONDS = 30.0
 DEFAULT_MAX_TOKENS = 500
+MAX_TIMEOUT_SECONDS = 600.0
 TEMPERATURE = 0.0
 
 ERROR_MESSAGES = {
@@ -95,7 +98,9 @@ def load_settings(env=None):
     provider = env.get("COURSELENS_LLM_PROVIDER", "").strip().lower()
     model = env.get("COURSELENS_LLM_MODEL", "").strip()
     if provider not in PROVIDERS:
-        raise ProviderError("configuration", f"unknown provider {provider!r}")
+        # The supplied value is not echoed: diagnostics stay free of env content.
+        raise ProviderError("configuration",
+                            "COURSELENS_LLM_PROVIDER must be anthropic or openai")
     if not model:
         raise ProviderError("configuration", "COURSELENS_LLM_MODEL is not set")
     try:
@@ -103,8 +108,11 @@ def load_settings(env=None):
         max_tokens = int(env.get("COURSELENS_LLM_MAX_TOKENS", DEFAULT_MAX_TOKENS))
     except ValueError:
         raise ProviderError("configuration", "timeout/max tokens must be numbers") from None
-    if not (timeout > 0) or max_tokens <= 0:
-        raise ProviderError("configuration", "timeout and max tokens must be positive")
+    if not math.isfinite(timeout) or not 0 < timeout <= MAX_TIMEOUT_SECONDS:
+        raise ProviderError("configuration",
+                            f"timeout must be a finite number of seconds in (0, {MAX_TIMEOUT_SECONDS:g}]")
+    if max_tokens <= 0:
+        raise ProviderError("configuration", "max tokens must be positive")
     return {
         "provider": provider,
         "model": model,
@@ -156,6 +164,10 @@ class HttpProvider:
             raise ProviderError("provider_error", "network error") from None
         except OSError:
             raise ProviderError("provider_error", "network error") from None
+        except http.client.HTTPException:
+            # e.g. IncompleteRead when the connection drops mid-body; the
+            # partial body is discarded, never logged or returned.
+            raise ProviderError("provider_error", "incomplete or malformed HTTP response") from None
         return _extract_text(settings["provider"], body)
 
     @staticmethod
@@ -272,28 +284,39 @@ def _validate_passages(passages):
 
 
 def _parse_model_json(text):
-    """Return the JSON object in the model reply.
+    """Return the single JSON object in the model reply.
 
-    Accepts a bare object, a ```json fence, or an object with extra prose
-    before/after it (the first decodable top-level object is used). Content
-    checks happen afterwards in _interpret_reply.
+    Accepts a bare object, a ```json fence, or one object with prose before
+    or after it. Rejects replies that are ambiguous: more than one top-level
+    JSON object (e.g. two conflicting answers) or any top-level JSON array
+    (e.g. an array-wrapped answer). Text that is not valid JSON is ignored.
     """
     cleaned = text.strip()
     fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", cleaned, flags=re.DOTALL)
     if fence:
         cleaned = fence.group(1)
     decoder = json.JSONDecoder()
-    start = cleaned.find("{")
-    while start != -1:
+    objects = []
+    position = 0
+    while True:
+        starts = [i for i in (cleaned.find("{", position), cleaned.find("[", position)) if i != -1]
+        if not starts:
+            break
+        start = min(starts)
         try:
-            data, _ = decoder.raw_decode(cleaned, start)
+            value, end = decoder.raw_decode(cleaned, start)
         except ValueError:
-            start = cleaned.find("{", start + 1)
+            position = start + 1
             continue
-        if isinstance(data, dict):
-            return data
-        start = cleaned.find("{", start + 1)
-    raise ProviderError("invalid_response", "reply contains no JSON object")
+        if isinstance(value, list):
+            raise ProviderError("invalid_response", "reply contains a JSON array")
+        objects.append(value)
+        position = end  # skip nested braces inside a decoded value
+    if not objects:
+        raise ProviderError("invalid_response", "reply contains no JSON object")
+    if len(objects) > 1:
+        raise ProviderError("invalid_response", "reply contains more than one JSON object")
+    return objects[0]
 
 
 def validate_sources(sources, passages):
@@ -315,7 +338,9 @@ def validate_sources(sources, passages):
 def _interpret_reply(data, passages):
     status = data.get("status")
     answer = data.get("answer")
-    source_ids = data.get("source_ids", [])
+    if "source_ids" not in data:
+        raise ProviderError("invalid_response", "source_ids missing")
+    source_ids = data["source_ids"]
     if status not in ("answered", "insufficient_evidence"):
         raise ProviderError("invalid_response", "unknown status")
     if not isinstance(answer, str) or not answer.strip():
@@ -324,6 +349,9 @@ def _interpret_reply(data, passages):
         raise ProviderError("invalid_response", "source_ids must be a list of strings")
 
     if status == "insufficient_evidence":
+        # Citations on a refusal are contradictory; reject rather than discard.
+        if source_ids:
+            raise ProviderError("invalid_response", "insufficient_evidence with source_ids")
         return _result("insufficient_evidence", answer.strip(), [])
 
     by_id = {p["chunk_id"]: p for p in passages}

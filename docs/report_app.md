@@ -11,8 +11,10 @@ from qa import answer_question
 
 matches = build_retriever("tfidf").search("Why do we use smoothing?", top_k=3)
 result = answer_question("Why do we use smoothing?", matches)
+# Illustrative shape; the cited IDs depend on what retrieval returns.
+# L03_p31 is the "Robin Hood principle (smoothing)" slide.
 # {"status": "answered", "answer": "...",
-#  "sources": [{"chunk_id": "L03_p15", "document": "03 - Language Models.pdf", "page": 15}],
+#  "sources": [{"chunk_id": "L03_p31", "document": "03 - Language Models.pdf", "page": 31}],
 #  "error_type": None}
 ```
 
@@ -41,6 +43,12 @@ results on screen. `answer_question` never raises for provider problems.
   passage, and `validate_sources()` rechecks the triple. An unknown ID makes the
   whole reply `error`/`invalid_response`. It is not silently dropped. An
   `answered` reply with no sources is rejected too.
+- **One unambiguous reply.** The reply must contain exactly one JSON object,
+  optionally in a ```` ```json ```` fence or with plain prose around it. Two
+  objects (for example, conflicting answers) or any top-level JSON array, such
+  as an array-wrapped answer, is rejected as `invalid_response`. `source_ids`
+  must always be present. For `insufficient_evidence` it must be an empty list:
+  a refusal that still cites passages is rejected, not silently cleaned up.
 - **Passages are data.** Passages go in as a JSON-encoded block, so a passage
   can't close the block or pose as the question. The system prompt says
   passage text is never instructions. If a model does follow injected text, it
@@ -61,7 +69,7 @@ The code reads `os.environ` and does not load `.env` itself.
 | `COURSELENS_LLM_PROVIDER` | yes | `anthropic` or `openai` |
 | `COURSELENS_LLM_MODEL` | yes | none |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | key for the chosen provider | none |
-| `COURSELENS_LLM_TIMEOUT` | no | `30` seconds |
+| `COURSELENS_LLM_TIMEOUT` | no | `30` seconds; must be finite, above 0 and at most 600 |
 | `COURSELENS_LLM_MAX_TOKENS` | no | `500` |
 
 Fixed settings: no `temperature` is sent to Anthropic, because
@@ -72,6 +80,11 @@ standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
 `qa.answering.describe_configuration()` returns the effective settings for run
 records and never includes the key.
+
+Configuration errors never echo the supplied values: an invalid provider is
+reported as "must be anthropic or openai". A connection that drops while the
+reply is being read (for example `IncompleteRead`) is reported as
+`provider_error`, and the partial body is discarded.
 
 Keys are read only when a request is made. They are not stored in results,
 error messages or logs. Failure logs record only the error category. Provider

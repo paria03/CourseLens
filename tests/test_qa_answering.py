@@ -1,5 +1,6 @@
 """Tests for qa.answering with mocked providers. No network calls are made."""
 
+import http.client
 import io
 import json
 import logging
@@ -113,10 +114,35 @@ class AnswerTests(unittest.TestCase):
 
     def test_insufficient_evidence_has_no_sources(self):
         result = self.ask(FakeProvider(reply("insufficient_evidence",
-                                             "The passages do not cover this.", ["L03_p15"])))
+                                             "The passages do not cover this.", [])))
         self.assertEqual(result["status"], "insufficient_evidence")
         self.assertEqual(result["sources"], [])
         self.assertIn("do not cover", result["answer"])
+
+    def test_insufficient_evidence_must_have_explicitly_empty_sources(self):
+        cited = reply("insufficient_evidence", "Not covered.", ["L03_p15"])
+        missing = json.dumps({"status": "insufficient_evidence", "answer": "Not covered."})
+        for bad in (cited, missing):
+            with self.subTest(bad=bad):
+                result = self.ask(FakeProvider(bad))
+                self.assertEqual((result["status"], result["error_type"], result["sources"]),
+                                 ("error", "invalid_response", []))
+        answered_missing = json.dumps({"status": "answered", "answer": "x"})
+        self.assertEqual(self.ask(FakeProvider(answered_missing))["error_type"], "invalid_response")
+
+    def test_ambiguous_replies_are_rejected(self):
+        other = reply("insufficient_evidence", "Not covered.", [])
+        for bad in (reply() + "\n" + other,                       # conflicting objects
+                    reply() + reply(ids=["L04_p02"]),               # two answers
+                    "[" + reply() + "]",                           # array-wrapped
+                    "```json\n[" + reply() + "]\n```",
+                    "Answer: [" + reply() + "]",
+                    reply() + ' and also ["L04_p02"]'):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.ask(FakeProvider(bad))["error_type"], "invalid_response")
+        nested = json.dumps({"status": "answered", "answer": "Uses {braces} and [1]",
+                             "source_ids": ["L03_p15"]})
+        self.assertEqual(self.ask(FakeProvider("Result:\n" + nested))["status"], "answered")
 
     def test_no_passages_skips_provider_and_credentials(self):
         provider = FakeProvider(reply())
@@ -153,7 +179,12 @@ class AnswerTests(unittest.TestCase):
         for env in ({}, {"COURSELENS_LLM_PROVIDER": "anthropic"},
                     {"COURSELENS_LLM_PROVIDER": "web", "COURSELENS_LLM_MODEL": "m"},
                     dict(ENV, COURSELENS_LLM_TIMEOUT="soon"),
-                    dict(ENV, COURSELENS_LLM_MAX_TOKENS="0")):
+                    dict(ENV, COURSELENS_LLM_MAX_TOKENS="0"),
+                    dict(ENV, COURSELENS_LLM_TIMEOUT="inf"),
+                    dict(ENV, COURSELENS_LLM_TIMEOUT="-inf"),
+                    dict(ENV, COURSELENS_LLM_TIMEOUT="nan"),
+                    dict(ENV, COURSELENS_LLM_TIMEOUT="1e308"),
+                    dict(ENV, COURSELENS_LLM_TIMEOUT="0")):
             with self.subTest(env=env):
                 provider = FakeProvider(reply())
                 result = self.ask(provider, env=env)
@@ -314,6 +345,25 @@ class HttpProviderTests(unittest.TestCase):
                     self.assertEqual((result["status"], result["error_type"], result["sources"]),
                                      ("error", "invalid_response", []))
 
+    def test_interrupted_body_read_is_sanitized_provider_error(self):
+        secret_partial = f'{{"content": [{{"type": "text", "text": "{FAKE_KEY}'.encode()
+
+        class Interrupted(FakeResponse):
+            def read(self, *args):
+                raise http.client.IncompleteRead(secret_partial, 500)
+
+        for exc_response in (Interrupted(b""),):
+            with self.assertLogs("qa.answering", level="WARNING") as logs:
+                result = self.call(ENV, lambda request, timeout, r=exc_response: r)
+            self.assertEqual((result["status"], result["error_type"], result["sources"]),
+                             ("error", "provider_error", []))
+            self.assertNotIn(FAKE_KEY, json.dumps(result) + "\n".join(logs.output))
+
+        def opener(request, timeout):
+            raise http.client.RemoteDisconnected("closed")
+
+        self.assertEqual(self.call(ENV, opener)["error_type"], "provider_error")
+
     def test_unexpected_provider_body(self):
         result = self.call(ENV, lambda request, timeout: FakeResponse(b'{"oops": 1}'))
         self.assertEqual(result["error_type"], "invalid_response")
@@ -326,6 +376,12 @@ class HttpProviderTests(unittest.TestCase):
             result = self.call(ENV, opener)
         self.assertNotIn(FAKE_KEY, json.dumps(result))
         self.assertNotIn(FAKE_KEY, "\n".join(logs.output))
+        leaky = {"COURSELENS_LLM_PROVIDER": FAKE_KEY, "COURSELENS_LLM_MODEL": "m"}
+        with self.assertLogs("qa.answering", level="WARNING") as logs:
+            result = answer_question("q", PASSAGES, provider=FakeProvider(reply()), env=leaky)
+        self.assertEqual(result["error_type"], "configuration")
+        self.assertNotIn(FAKE_KEY.lower(), json.dumps(answering.describe_configuration(leaky)).lower())
+        self.assertNotIn(FAKE_KEY.lower(), "\n".join(logs.output).lower())
         summary = answering.describe_configuration(ENV)
         self.assertNotIn(FAKE_KEY, json.dumps(summary))
         self.assertEqual(summary["prompt_version"], PROMPT_VERSION)
