@@ -1,0 +1,4 @@
+# App and QA packages only. Install together with the shared entry point:
+#   pip install -r requirements.txt -r requirements-app.txt
+# Per CONTRIBUTING.md, requirements.txt includes this file (not the reverse).
+streamlit==1.65.0
