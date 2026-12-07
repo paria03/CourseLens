@@ -119,6 +119,14 @@ field for Krishna, followed by a summary line with the configuration (never the
 key) and the git revision. A matching status is not proof of grounding: check
 that each answer is supported by the cited passages.
 
+### Model thinking
+
+Claude Haiku 5.5 thinks before answering by default, and those tokens count
+toward `COURSELENS_LLM_MAX_TOKENS`. In the first recorded runs this cut off
+short answers (QA07, QA11). `COURSELENS_LLM_THINKING=disabled`, the default,
+sends `thinking: {"type": "disabled"}`; `default` omits the field. It is
+Anthropic-only and recorded in each run's configuration.
+
 ### Tests
 
 ```bash

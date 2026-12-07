@@ -235,6 +235,57 @@ class ProviderErrorSeparationTests(unittest.TestCase):
         self.assertEqual(result["status"], "insufficient_evidence")
 
 
+class TruncationTests(unittest.TestCase):
+    def test_truncated_reply_is_reported_as_such(self):
+        import io
+        from qa.answering import HttpProvider
+
+        class Body(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        bodies = {
+            "anthropic": {"stop_reason": "max_tokens",
+                          "content": [{"type": "text", "text": '{"status": "answ'}]},
+            "openai": {"choices": [{"finish_reason": "length",
+                                    "message": {"content": '{"status": "answ'}}]},
+        }
+        for provider_name, body in bodies.items():
+            env = dict(ENV, COURSELENS_LLM_PROVIDER=provider_name, OPENAI_API_KEY="sk-test")
+            opener = lambda request, timeout, b=body: Body(json.dumps(b).encode())
+            with self.subTest(provider=provider_name), \
+                    self.assertLogs("qa.answering", level="WARNING") as logs:
+                result = answer_question("Q?", case_passages("QA01"), env=env, floors={},
+                                         provider=HttpProvider(env=env, opener=opener))
+                self.assertEqual(result["error_type"], "invalid_response")
+                self.assertIn("truncated at max_tokens", logs.output[0])
+
+
+class ThinkingSettingTests(unittest.TestCase):
+    def payload(self, env):
+        from qa.answering import HttpProvider, load_settings
+        request = HttpProvider._build_request("sys", "user", load_settings(env), "k")
+        return json.loads(request.data)
+
+    def test_thinking_disabled_by_default_for_anthropic(self):
+        self.assertEqual(self.payload(ENV)["thinking"], {"type": "disabled"})
+
+    def test_default_omits_thinking_field(self):
+        self.assertNotIn("thinking", self.payload(dict(ENV, COURSELENS_LLM_THINKING="default")))
+
+    def test_openai_never_gets_thinking(self):
+        env = dict(ENV, COURSELENS_LLM_PROVIDER="openai")
+        self.assertNotIn("thinking", self.payload(env))
+
+    def test_invalid_value_is_configuration_error(self):
+        result = answer_question("Q?", case_passages("QA01"), floors={},
+                                 env=dict(ENV, COURSELENS_LLM_THINKING="lots"))
+        self.assertEqual(result["error_type"], "configuration")
+
+
 class EvidenceFloorTests(unittest.TestCase):
     FLOORS = {"keyword": 3.0, "tfidf": 0.16}
 

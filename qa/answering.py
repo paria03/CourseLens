@@ -120,6 +120,9 @@ def load_settings(env=None):
         raise ProviderError("configuration", "timeout/max tokens must be numbers") from None
     if not (timeout > 0) or max_tokens <= 0:
         raise ProviderError("configuration", "timeout and max tokens must be positive")
+    thinking = env.get("COURSELENS_LLM_THINKING", "disabled").strip().lower()
+    if thinking not in ("disabled", "default"):
+        raise ProviderError("configuration", "COURSELENS_LLM_THINKING must be disabled or default")
     return {
         "provider": provider,
         "model": model,
@@ -128,6 +131,10 @@ def load_settings(env=None):
         # Claude Haiku 5.5 rejects the temperature parameter (HTTP 400), so it
         # is only sent to OpenAI; Anthropic uses the model's default sampling.
         "temperature": None if provider == "anthropic" else TEMPERATURE,
+        # Claude Haiku 5.5 thinks by default and thinking tokens count toward
+        # max_tokens, which cut off short answers (#11). "disabled" sends
+        # thinking: {"type": "disabled"}; "default" omits the field. Anthropic only.
+        "thinking": thinking if provider == "anthropic" else None,
         "prompt_version": PROMPT_VERSION,
         "key_env": PROVIDERS[provider]["key_env"],
     }
@@ -183,6 +190,8 @@ class HttpProvider:
                 "system": system,
                 "messages": [{"role": "user", "content": user}],
             }
+            if settings.get("thinking") == "disabled":
+                payload["thinking"] = {"type": "disabled"}
             headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
         else:
             payload = {
@@ -222,12 +231,25 @@ def _extract_text(provider, body):
         if provider == "anthropic":
             if data.get("stop_reason") == "refusal":
                 raise ProviderError("refused", "stop_reason refusal")
+            if data.get("stop_reason") == "max_tokens":
+                # Only block types and sizes are reported, never model text.
+                blocks = data.get("content") or []
+                kinds = ",".join(str(block.get("type")) for block in blocks) or "none"
+                text_chars = sum(len(block.get("text", "")) for block in blocks
+                                 if block.get("type") == "text")
+                usage = data.get("usage") or {}
+                raise ProviderError(
+                    "invalid_response",
+                    f"reply truncated at max_tokens (blocks={kinds}; text_chars={text_chars}; "
+                    f"output_tokens={usage.get('output_tokens')})")
             return "".join(
                 block["text"] for block in data["content"] if block.get("type") == "text"
             )
         choice = data["choices"][0]
         if choice.get("finish_reason") == "content_filter" or choice["message"].get("refusal"):
             raise ProviderError("refused", "content filter or refusal")
+        if choice.get("finish_reason") == "length":
+            raise ProviderError("invalid_response", "reply truncated at max_tokens")
         return choice["message"]["content"]
     except (ValueError, KeyError, IndexError, TypeError):
         raise ProviderError("invalid_response", "unexpected provider response shape") from None
