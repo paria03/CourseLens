@@ -264,6 +264,31 @@ class TruncationTests(unittest.TestCase):
                 self.assertIn("truncated at max_tokens", logs.output[0])
 
 
+class TruncatedMalformedEnvelopeTests(unittest.TestCase):
+    def test_truncation_with_odd_metadata_is_still_invalid_response(self):
+        import io
+        from qa.answering import HttpProvider
+
+        class Body(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        for body in ({"stop_reason": "max_tokens", "content": [], "usage": None},
+                     {"stop_reason": "max_tokens", "content": [{"type": "thinking"}],
+                      "usage": {"output_tokens": "lots"}},
+                     {"stop_reason": "max_tokens", "content": [None]},
+                     {"stop_reason": "max_tokens", "content": [{"type": "text", "text": None}]}):
+            opener = lambda request, timeout, b=body: Body(json.dumps(b).encode())
+            with self.subTest(body=body):
+                result = answer_question("Q?", case_passages("QA01"), env=ENV, floors={},
+                                         provider=HttpProvider(env=ENV, opener=opener))
+                self.assertEqual((result["status"], result["error_type"]),
+                                 ("error", "invalid_response"))
+
+
 class ThinkingSettingTests(unittest.TestCase):
     def payload(self, env):
         from qa.answering import HttpProvider, load_settings

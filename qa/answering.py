@@ -11,8 +11,10 @@ Only the standard library is used, so importing this module does not need any
 provider SDK and does not make network calls.
 """
 
+import http.client
 import json
 import logging
+import math
 import os
 import re
 import socket
@@ -53,6 +55,7 @@ PROVIDERS = {
 
 DEFAULT_TIMEOUT_SECONDS = 30.0
 DEFAULT_MAX_TOKENS = 500
+MAX_TIMEOUT_SECONDS = 600.0
 TEMPERATURE = 0.0
 
 ERROR_MESSAGES = {
@@ -110,7 +113,9 @@ def load_settings(env=None):
     provider = env.get("COURSELENS_LLM_PROVIDER", "").strip().lower()
     model = env.get("COURSELENS_LLM_MODEL", "").strip()
     if provider not in PROVIDERS:
-        raise ProviderError("configuration", f"unknown provider {provider!r}")
+        # The supplied value is not echoed: diagnostics stay free of env content.
+        raise ProviderError("configuration",
+                            "COURSELENS_LLM_PROVIDER must be anthropic or openai")
     if not model:
         raise ProviderError("configuration", "COURSELENS_LLM_MODEL is not set")
     try:
@@ -118,8 +123,11 @@ def load_settings(env=None):
         max_tokens = int(env.get("COURSELENS_LLM_MAX_TOKENS", DEFAULT_MAX_TOKENS))
     except ValueError:
         raise ProviderError("configuration", "timeout/max tokens must be numbers") from None
-    if not (timeout > 0) or max_tokens <= 0:
-        raise ProviderError("configuration", "timeout and max tokens must be positive")
+    if not math.isfinite(timeout) or not 0 < timeout <= MAX_TIMEOUT_SECONDS:
+        raise ProviderError("configuration",
+                            f"timeout must be a finite number of seconds in (0, {MAX_TIMEOUT_SECONDS:g}]")
+    if max_tokens <= 0:
+        raise ProviderError("configuration", "max tokens must be positive")
     thinking = env.get("COURSELENS_LLM_THINKING", "disabled").strip().lower()
     if thinking not in ("disabled", "default"):
         raise ProviderError("configuration", "COURSELENS_LLM_THINKING must be disabled or default")
@@ -178,6 +186,10 @@ class HttpProvider:
             raise ProviderError("provider_error", "network error") from None
         except OSError:
             raise ProviderError("provider_error", "network error") from None
+        except http.client.HTTPException:
+            # e.g. IncompleteRead when the connection drops mid-body; the
+            # partial body is discarded, never logged or returned.
+            raise ProviderError("provider_error", "incomplete or malformed HTTP response") from None
         return _extract_text(settings["provider"], body)
 
     @staticmethod
@@ -225,34 +237,61 @@ def _http_error(code):
     return ProviderError("provider_error", f"HTTP {code}")
 
 
+def _shape_error():
+    return ProviderError("invalid_response", "unexpected provider response shape")
+
+
 def _extract_text(provider, body):
+    """Return the reply text, checking every level of the provider envelope.
+
+    Any well-formed JSON in an unexpected shape (e.g. [], null, a null content
+    block or a non-string text field) becomes invalid_response instead of
+    escaping as an exception.
+    """
     try:
         data = json.loads(body)
-        if provider == "anthropic":
-            if data.get("stop_reason") == "refusal":
-                raise ProviderError("refused", "stop_reason refusal")
-            if data.get("stop_reason") == "max_tokens":
-                # Only block types and sizes are reported, never model text.
-                blocks = data.get("content") or []
-                kinds = ",".join(str(block.get("type")) for block in blocks) or "none"
-                text_chars = sum(len(block.get("text", "")) for block in blocks
-                                 if block.get("type") == "text")
-                usage = data.get("usage") or {}
-                raise ProviderError(
-                    "invalid_response",
-                    f"reply truncated at max_tokens (blocks={kinds}; text_chars={text_chars}; "
-                    f"output_tokens={usage.get('output_tokens')})")
-            return "".join(
-                block["text"] for block in data["content"] if block.get("type") == "text"
-            )
-        choice = data["choices"][0]
-        if choice.get("finish_reason") == "content_filter" or choice["message"].get("refusal"):
-            raise ProviderError("refused", "content filter or refusal")
-        if choice.get("finish_reason") == "length":
-            raise ProviderError("invalid_response", "reply truncated at max_tokens")
-        return choice["message"]["content"]
-    except (ValueError, KeyError, IndexError, TypeError):
-        raise ProviderError("invalid_response", "unexpected provider response shape") from None
+    except ValueError:
+        raise _shape_error() from None
+    if not isinstance(data, dict):
+        raise _shape_error()
+
+    if provider == "anthropic":
+        if data.get("stop_reason") == "refusal":
+            raise ProviderError("refused", "stop_reason refusal")
+        blocks = data.get("content")
+        if not isinstance(blocks, list) or not all(isinstance(b, dict) for b in blocks):
+            raise _shape_error()
+        texts = [b.get("text") for b in blocks if b.get("type") == "text"]
+        if not all(isinstance(t, str) for t in texts):
+            raise _shape_error()
+        if data.get("stop_reason") == "max_tokens":
+            # Only block types and sizes are reported, never model text (#11).
+            kinds = ",".join(str(b.get("type")) for b in blocks) or "none"
+            usage = data.get("usage")
+            tokens = usage.get("output_tokens") if isinstance(usage, dict) else None
+            if isinstance(tokens, bool) or not isinstance(tokens, int):
+                tokens = None
+            raise ProviderError(
+                "invalid_response",
+                f"reply truncated at max_tokens (blocks={kinds}; "
+                f"text_chars={sum(map(len, texts))}; output_tokens={tokens})")
+        return "".join(texts)
+
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        raise _shape_error()
+    choice = choices[0]
+    message = choice.get("message")
+    if not isinstance(message, dict):
+        raise _shape_error()
+    if choice.get("finish_reason") == "content_filter" or message.get("refusal"):
+        raise ProviderError("refused", "content filter or refusal")
+    if choice.get("finish_reason") == "length":
+        raise ProviderError("invalid_response", "reply truncated at max_tokens")
+    content = message.get("content")
+    if not isinstance(content, str):
+        raise _shape_error()
+    return content
 
 
 # ---------------------------------------------------------------- validation
@@ -282,28 +321,39 @@ def _validate_passages(passages):
 
 
 def _parse_model_json(text):
-    """Return the JSON object in the model reply.
+    """Return the single JSON object in the model reply.
 
-    Accepts a bare object, a ```json fence, or an object with extra prose
-    before/after it (the first decodable top-level object is used). Content
-    checks happen afterwards in _interpret_reply.
+    Accepts a bare object, a ```json fence, or one object with prose before
+    or after it. Rejects replies that are ambiguous: more than one top-level
+    JSON object (e.g. two conflicting answers) or any top-level JSON array
+    (e.g. an array-wrapped answer). Text that is not valid JSON is ignored.
     """
     cleaned = text.strip()
     fence = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", cleaned, flags=re.DOTALL)
     if fence:
         cleaned = fence.group(1)
     decoder = json.JSONDecoder()
-    start = cleaned.find("{")
-    while start != -1:
+    objects = []
+    position = 0
+    while True:
+        starts = [i for i in (cleaned.find("{", position), cleaned.find("[", position)) if i != -1]
+        if not starts:
+            break
+        start = min(starts)
         try:
-            data, _ = decoder.raw_decode(cleaned, start)
+            value, end = decoder.raw_decode(cleaned, start)
         except ValueError:
-            start = cleaned.find("{", start + 1)
+            position = start + 1
             continue
-        if isinstance(data, dict):
-            return data
-        start = cleaned.find("{", start + 1)
-    raise ProviderError("invalid_response", "reply contains no JSON object")
+        if isinstance(value, list):
+            raise ProviderError("invalid_response", "reply contains a JSON array")
+        objects.append(value)
+        position = end  # skip nested braces inside a decoded value
+    if not objects:
+        raise ProviderError("invalid_response", "reply contains no JSON object")
+    if len(objects) > 1:
+        raise ProviderError("invalid_response", "reply contains more than one JSON object")
+    return objects[0]
 
 
 def validate_sources(sources, passages):
@@ -325,7 +375,9 @@ def validate_sources(sources, passages):
 def _interpret_reply(data, passages):
     status = data.get("status")
     answer = data.get("answer")
-    source_ids = data.get("source_ids", [])
+    if "source_ids" not in data:
+        raise ProviderError("invalid_response", "source_ids missing")
+    source_ids = data["source_ids"]
     if status not in ("answered", "insufficient_evidence"):
         raise ProviderError("invalid_response", "unknown status")
     if not isinstance(answer, str) or not answer.strip():
@@ -334,6 +386,9 @@ def _interpret_reply(data, passages):
         raise ProviderError("invalid_response", "source_ids must be a list of strings")
 
     if status == "insufficient_evidence":
+        # Citations on a refusal are contradictory; reject rather than discard.
+        if source_ids:
+            raise ProviderError("invalid_response", "insufficient_evidence with source_ids")
         return _result("insufficient_evidence", answer.strip(), [])
 
     by_id = {p["chunk_id"]: p for p in passages}
