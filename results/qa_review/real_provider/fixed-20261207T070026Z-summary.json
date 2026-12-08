@@ -56,7 +56,7 @@
   "answers_with_unsupported_claims": {
     "count": 1,
     "denominator": 5,
-    "pending": 1
+    "pending": 0
   },
   "refusals_by_category": {
     "ambiguous": {
@@ -210,7 +210,7 @@
       "duplicate_sources": [],
       "response_errors": [],
       "appropriate_refusal": false,
-      "has_unsupported_claims": null
+      "has_unsupported_claims": false
     }
   ]
 }

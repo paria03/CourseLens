@@ -324,9 +324,11 @@
       },
       "review": {
         "routing": "pass",
-        "factual_support": "pending",
-        "citation_support": "pending",
-        "unsupported_claims": null,
+        "factual_support": "fail",
+        "citation_support": "fail",
+        "unsupported_claims": [
+          "can break the classifier"
+        ],
         "claim_evidence": [
           {
             "claim": "The example's zero-count problem and Laplace fix; add 1 to the numerator and V to the denominator.",
@@ -347,10 +349,10 @@
               "L04_p12",
               "L04_p13"
             ],
-            "judgment": "pending"
+            "judgment": "unsupported by cited evidence"
           }
         ],
-        "notes": "The follow-up resolves to Naive Bayes, reretrieves current passages and cites the smoothing slide. The phrase 'can break the classifier' may overstate the cited zero-probability problem. Check whether the claim reads as a zero-likelihood consequence or a broader failure assertion."
+        "notes": "Teammate adjudication accepted. L04_p12 and L04_p13 establish the zero-probability problem and the add-one adjustment. 'Can break the classifier' adds an unspecified consequence. L04_p08 provides context for a narrower zero-class-likelihood claim, which the reply neither states nor cites. Routing still passes. Review: https://github.com/paria03/CourseLens/pull/46#pullrequestreview-6237409416"
       },
       "qa_question": "How is it smoothed? (Follow-up to: \"Can you explain naive Bayes?\"; topic: Naive Bayes classification)",
       "history": null,
@@ -529,21 +531,21 @@
     "supported_answers": {
       "count": 1,
       "denominator": 3,
-      "pending": 1
+      "pending": 0
     },
     "citation_passes": {
       "count": 1,
       "denominator": 3,
-      "pending": 1
+      "pending": 0
     },
     "exact_answer_source_matches": {
       "count": 6,
       "denominator": 6
     },
     "answers_with_unsupported_claims": {
-      "count": 1,
+      "count": 2,
       "denominator": 3,
-      "pending": 1
+      "pending": 0
     }
   }
 }

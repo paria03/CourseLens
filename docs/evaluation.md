@@ -4,7 +4,7 @@ The final recorded fixed-passage configuration produced 4/4 supported answers,
 7/7 appropriate refusals, 4/4 citation passes and 0/4 answered responses with
 unsupported claims on the 11 **prompt-tuning-exposed** QA cases. One separate
 TF-IDF conversation routed 4/4 turns correctly. Of its three answers, one
-passed the evidence review, one failed and one needs a teammate judgment.
+passed the evidence review and two failed. Teammate adjudication is complete.
 All results are retrospective reviews of existing evidence.
 
 ## Exposure and scope
@@ -19,8 +19,8 @@ reviewing exclusion or replacement before claiming a clean held-out result.
 
 The [Issue #11 provider report](report_app.md#model-used-for-results) documents
 the prompt change. This review applies the independent human assessment
-rubric to already-produced answers, with an initial reviewer judgment and
-teammate adjudication still pending. Independent held-out model evaluation
+rubric to already-produced answers, with both disputed judgments resolved in
+[the PR #46 teammate review](https://github.com/paria03/CourseLens/pull/46#pullrequestreview-6237409416). Independent held-out model evaluation
 would require fresh unexposed cases with frozen settings before any model
 output is seen. Held-out QA cases scored here **0**. The original 11 IDs,
 approved definitions, frozen corpus, evidence floors and official Issue #15
@@ -67,7 +67,7 @@ isolate the effect of the prompt revision.
 | Ambiguous refusals | 1/1 | 0/1 | 1/1 |
 | Exact source entries | 8/8 | 8/8 | 5/5 |
 | Citation passes | 4/4 | 3/4 | 4/4 |
-| Answered responses with unsupported claims | 1/5 | 1/5, 1 pending | 0/4 |
+| Answered responses with unsupported claims | 1/5 | 1/5 | 0/4 |
 | Unexpected answers | 1/7 | 2/7 | 0/7 |
 | Refusals on expected answers | 0/4 | 0/4 | 0/4 |
 | Provider/runtime errors | 0/11 | 1/11 | 0/11 |
@@ -84,8 +84,9 @@ literal transmitted payloads. See the [recorder provenance notes](report_app.md#
   cannot establish that exercise's k. The withheld `L03_p37` gives 0.1. The
   v2 reply describes the +1 separately and declines to infer the add-k value.
 - **QA11.** The v1 default-thinking answer fails the refusal criterion because
-  the prompt leaves the task unresolved. Its spam-flag wording also needs a
-  separate claim judgment. The v2 refusal names both plausible senses and
+  the prompt leaves the task unresolved. The teammate review accepted the
+  spam-flag sentence as a supported predicted-positive interpretation of
+  `L04_p40`. The v2 refusal names both plausible senses and
   supplies no sources. In QA10 the labeled movie-review examples resolve the
   meaning. The favorable example is class 1.
 - **Restored formula, QA02.** I visually checked pages 39–40 of
@@ -116,13 +117,13 @@ browser screenshot or raw provider payload.
 |---|---|---|
 | “Can you explain naive Bayes?” | Pass. Clarifies before QA. The four choices have 9/9 exact source entries. | No answer attempted. |
 | Select “Naive Bayes classification” | Pass. The choice is included in the QA question and the three eligible passages match the chosen topic. | Pass. `L04_p08`, `L04_p12` and `L04_p13` support the classifier explanation, limitations and slide-specific add-one adjustment. |
-| “How is it smoothed?” | Pass. A bounded follow-up with fresh retrieval and the Naive Bayes anchor. | Pending. `L04_p12` and `L04_p13` support the zero-count problem and add-one adjustment. The wording “can break the classifier” needs review. |
+| “How is it smoothed?” | Pass. A bounded follow-up with fresh retrieval and the Naive Bayes anchor. | Fail. `L04_p12` and `L04_p13` support the zero-count problem and add-one adjustment. “Can break the classifier” adds an unsupported consequence and fails claim-level citation support. |
 | “Why do we use smoothing?” | Pass. Earlier context is cleared. The QA question and eligible passages are for the new topic in Lecture 3. | Fail. `L03_p55` supports smoothing to account for unseen events and lists the approaches. Neither it nor eligible `L03_p44` establishes the unqualified zero-probability claim. The illustrative chart in `L03_p31` scored 0.11069, below the 0.1631193 floor. |
 
 Routing passed **4/4**. QA returned answers on **3/3** attempted answer turns.
-**1/3** was fully supported, **1/3** passed claim-level citation review and
-**1/3** had a confirmed unsupported claim. One answer is pending in each of
-those three tallies. Exact source metadata matched on **6/6** answer citations.
+**1/3** passed factual support, **1/3** passed claim-level citation review
+and **2/3** contained unsupported claims. All three tallies are final.
+Exact source metadata matched on **6/6** answer citations.
 The topic-switch grounding failure occurred after a successful context reset.
 
 ### Synthetic turn log example
@@ -160,21 +161,18 @@ This verifies the reset and session isolation at the app-to-QA boundary.
 
 ## Teammate review and release decisions
 
-Either teammate can use the [teammate review document](qa_teammate_review.md)
-to apply the rubric independently to the same responses and eligible passages.
-State agreement or disagreement with each proposed judgment directly in the
-GitHub PR review. The disputed judgments stay pending until any differences
-are resolved.
+The [PR #46 teammate review](https://github.com/paria03/CourseLens/pull/46#pullrequestreview-6237409416)
+resolved both disputed judgments. The [teammate review document](qa_teammate_review.md)
+records the evidence and accepted decisions. The review also confirmed the
+topic-switch grounding failure. The below-floor passage `L03_p31` was
+unavailable to QA on that turn.
 
-| Case | Review decision |
-|---|---|
-| QA11, v1 default thinking | Does “a message flagged as spam” describe the predicted-positive label or conflate it with actual spam? Check `L04_p39` and `L04_p40`. The refusal failure is already established by the answered status. |
-| Guidance follow-up | Does “can break the classifier” reasonably convey a zero class-likelihood consequence, or add a broader claim absent from `L04_p12` and `L04_p13`? Review both factual and citation support. |
-| Guidance topic switch | Confirm the evidence failure against `L03_p44` and `L03_p55` and decide release disposition. The retrieval log includes `L03_p31`, whose below-floor score excludes it from QA evidence. |
-
-Minimal reproduction for triage with [grounding #11](https://github.com/paria03/CourseLens/issues/11)
-and [conversation #18](https://github.com/paria03/CourseLens/issues/18):
-in TF-IDF top-3, ask “Can you explain naive Bayes?”, select “Naive Bayes
+The topic-switch finding remains open for release disposition under
+[release checks #23](https://github.com/paria03/CourseLens/issues/23), with
+[grounding #11](https://github.com/paria03/CourseLens/issues/11) and
+[conversation #18](https://github.com/paria03/CourseLens/issues/18) as the
+related QA issues. Use this minimal reproduction for triage.
+In TF-IDF top-3, ask “Can you explain naive Bayes?”, select “Naive Bayes
 classification”, ask “How is it smoothed?”, then ask “Why do we use
 smoothing?” and request a grounded answer. Use the frozen corpus and recorded
 v2 Haiku configuration. Expected after the switch: current-topic evidence
