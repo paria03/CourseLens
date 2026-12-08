@@ -52,7 +52,8 @@ integration and evaluation before assembling final materials.
 ## Dependencies and local files
 
 `requirements.txt` is the shared entry point and includes
-`requirements-retrieval.txt` and `requirements-app.txt`. Component owners keep
+`requirements-retrieval.txt`, `requirements-app.txt` and
+`requirements-evaluation.txt`. Component owners keep
 their package lists separate; the root file aggregates them.
 
 - Paria adds retrieval dependencies to `requirements-retrieval.txt`.

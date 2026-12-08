@@ -21,11 +21,12 @@ On Windows, activate with `.venv\Scripts\activate`. If an existing environment
 uses another Python version, create a separate environment rather than
 replacing it. Do not commit virtual environments.
 
-`requirements.txt` includes both component files:
+`requirements.txt` includes all three component files:
 
 - `requirements-retrieval.txt`: scikit-learn, Gensim and Sentence Transformers.
-- `requirements-app.txt`: Streamlit. QA and the evaluator also use the standard
-  library; no separate evaluation dependency file is currently needed.
+- `requirements-app.txt`: Streamlit. QA uses the standard library HTTP client.
+- `requirements-evaluation.txt`: Matplotlib for figures; the metric runner and
+  answer-review tool otherwise use the standard library.
 
 Install from the root file. Component owners maintain their own files, and
 Paria aggregates them into the root requirements.
@@ -47,12 +48,19 @@ All four retrievers are implemented: `keyword`, `tfidf`, `word_embeddings` and
 `sentence_transformer`. The app reads its method list from the shared API.
 This is a local prototype; it is not a deployed service.
 
-The main-branch UI currently searches passages. The **Get grounded answer**
-control is implemented in [PR #43](https://github.com/paria03/CourseLens/pull/43)
-and awaits merge under #14. Clarification and limited follow-ups remain #18.
-The final integrated setup check for #19 waits for #43; do not describe these
-pending UI features as available in a main-branch checkout yet.
-See [app behavior and demo notes](docs/app.md).
+After searching, **Get grounded answer** uses the displayed evidence and its
+original retrieval method. Configure a provider below to generate an answer.
+Missing credentials or provider errors leave the retrieved passages visible.
+
+Broad questions can offer corpus-backed topic choices before answering.
+Limited follow-ups use a bounded session-local anchor and fresh retrieval;
+new topics, method/corpus changes and **Start over** clear stale context.
+For a recorded example, use TF-IDF, ask `Can you explain naive Bayes?`, select
+`Naive Bayes classification`, then ask `How is it smoothed?`.
+The routing works, but the recorded follow-up and topic-switch answers contain
+unsupported claims; see the limitations below. This is a functional example,
+not a guarantee of answer support. See [app behavior](docs/app.md),
+[demo cases](docs/demo_cases.md) and [independent QA review](docs/evaluation.md).
 
 ## Pretrained models and caches
 
@@ -79,9 +87,8 @@ See [exact settings, licenses and cache behavior](docs/retrieval.md).
 
 ## Grounded-answer configuration
 
-The QA API is implemented on main and requires a provider account, credentials
-and available API credit. Search needs none of these. The integrated answer
-button still depends on #43 as noted above.
+Generating answers requires a provider account, credentials and available API
+credit. Search and clarification need none of these.
 
 `.env.example` documents the variables. Create a local `.env` only if one does
 not already exist, replace the placeholder for the chosen provider, and keep it
@@ -147,6 +154,29 @@ python -m evaluation --methods keyword tfidf --split development --run-id local-
 ```
 
 Add `word_embeddings sentence_transformer` after downloading their weights.
+For a search-only integration smoke (all four models must be cached):
+
+```bash
+HF_HUB_OFFLINE=1 python -m qa.smoke_app --no-answers --out /tmp/courselens-search-smoke.json
+```
+
+This checks the app's retrieval path and makes no provider calls. Running
+`python -m qa.smoke_app` without `--no-answers` performs real provider calls;
+see [the app demo instructions](docs/app.md#demo) and record its effective
+configuration. QA03 is the supported integrated demo; QA04 is unsupported.
+Keep mocked software checks separate from real-provider answer assessments.
+
+To regenerate presentation figures without changing the saved official files:
+
+```bash
+python evaluation/plot_results.py \
+  --development-run results/issue-15-dev \
+  --held-out-run results/issue-15-heldout \
+  --output-dir /tmp/courselens-figures
+```
+
+See [the evaluation report](docs/report_evaluation.md) for the final figures,
+error analysis, and exact method/split denominators.
 Coordinate held-out runs with Krishna and do not tune on held-out results.
 Do not run `python evaluate_tfidf.py` for a new comparison: that historical
 command overwrites `results/tfidf_*`. Its original outputs are preserved.
@@ -173,8 +203,15 @@ do not win every metric. Nine passages exceed MiniLM's 256-token window; full
 original text remains in returned matches. Formula/table transcription can
 still make an answer hard to support; QA01 is an intermittent demo case in #43.
 
-Final QA support review, clarification/follow-ups, final materials, rehearsal
-and submission have their own issues. The setup work in #19 is not the final
-release freeze (#23). See [the release checklist](docs/release_checklist.md),
+The implemented clarification/follow-up routing and independent QA assessment
+are documented separately. In the recorded TF-IDF conversation, routing passed
+4/4 turns but only 1/3 answers passed factual and claim-level citation review;
+2/3 contained unsupported claims. The 11 fixed-passage QA cases were exposed
+during prompt tuning; their results are development evidence, not held-out QA
+accuracy. The grounding failures still need a release decision under #23.
+
+Setup verification under #19 does not approve final release (#23). Final
+materials, rehearsal, provider access on the demo machine and submission
+remain separate team work. See [the release checklist](docs/release_checklist.md),
 [verified final requirements](docs/final_requirements.md) and
 [collaboration/file ownership](CONTRIBUTING.md).
