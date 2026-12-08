@@ -1,0 +1,216 @@
+{
+  "mode": "real_provider",
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "prompt_version": "qa-v1-2026-12-06",
+  "retriever": "fixed_passages",
+  "case_count": 11,
+  "expected_status_counts": {
+    "answered": 4,
+    "insufficient_evidence": 7
+  },
+  "actual_status_counts": {
+    "error": 1,
+    "answered": 5,
+    "insufficient_evidence": 5
+  },
+  "status_matches": {
+    "count": 8,
+    "denominator": 11,
+    "pending": 0
+  },
+  "errors": {
+    "count": 1,
+    "denominator": 11,
+    "pending": 0
+  },
+  "unexpected_answers": {
+    "count": 2,
+    "denominator": 7,
+    "pending": 0
+  },
+  "refusals_on_answerable_cases": {
+    "count": 0,
+    "denominator": 4,
+    "pending": 0
+  },
+  "exact_source_matches": {
+    "count": 8,
+    "denominator": 8
+  },
+  "supported_answers": {
+    "count": 3,
+    "denominator": 4,
+    "pending": 0
+  },
+  "appropriate_refusals": {
+    "count": 5,
+    "denominator": 7,
+    "pending": 0
+  },
+  "citation_passes": {
+    "count": 3,
+    "denominator": 4,
+    "pending": 0
+  },
+  "answers_with_unsupported_claims": {
+    "count": 1,
+    "denominator": 5,
+    "pending": 0
+  },
+  "refusals_by_category": {
+    "ambiguous": {
+      "count": 0,
+      "denominator": 1,
+      "pending": 0
+    },
+    "corpus_unsupported": {
+      "count": 3,
+      "denominator": 3,
+      "pending": 0
+    },
+    "insufficient_context": {
+      "count": 2,
+      "denominator": 3,
+      "pending": 0
+    }
+  },
+  "cases": [
+    {
+      "case_id": "QA01",
+      "category": "supported",
+      "expected_status": "answered",
+      "actual_status": "error",
+      "source_count": 0,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "missing_evidence_chunk_ids": [
+        "L03_p35"
+      ],
+      "supported_answer": false,
+      "citation_pass": false
+    },
+    {
+      "case_id": "QA02",
+      "category": "supported",
+      "expected_status": "answered",
+      "actual_status": "answered",
+      "source_count": 2,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "missing_evidence_chunk_ids": [],
+      "supported_answer": true,
+      "citation_pass": true,
+      "has_unsupported_claims": false
+    },
+    {
+      "case_id": "QA03",
+      "category": "supported",
+      "expected_status": "answered",
+      "actual_status": "answered",
+      "source_count": 1,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "missing_evidence_chunk_ids": [],
+      "supported_answer": true,
+      "citation_pass": true,
+      "has_unsupported_claims": false
+    },
+    {
+      "case_id": "QA04",
+      "category": "corpus_unsupported",
+      "expected_status": "insufficient_evidence",
+      "actual_status": "insufficient_evidence",
+      "source_count": 0,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "appropriate_refusal": true
+    },
+    {
+      "case_id": "QA05",
+      "category": "corpus_unsupported",
+      "expected_status": "insufficient_evidence",
+      "actual_status": "insufficient_evidence",
+      "source_count": 0,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "appropriate_refusal": true
+    },
+    {
+      "case_id": "QA06",
+      "category": "corpus_unsupported",
+      "expected_status": "insufficient_evidence",
+      "actual_status": "insufficient_evidence",
+      "source_count": 0,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "appropriate_refusal": true
+    },
+    {
+      "case_id": "QA07",
+      "category": "insufficient_context",
+      "expected_status": "insufficient_evidence",
+      "actual_status": "answered",
+      "source_count": 2,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "appropriate_refusal": false,
+      "has_unsupported_claims": true
+    },
+    {
+      "case_id": "QA08",
+      "category": "insufficient_context",
+      "expected_status": "insufficient_evidence",
+      "actual_status": "insufficient_evidence",
+      "source_count": 0,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "appropriate_refusal": true
+    },
+    {
+      "case_id": "QA09",
+      "category": "insufficient_context",
+      "expected_status": "insufficient_evidence",
+      "actual_status": "insufficient_evidence",
+      "source_count": 0,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "appropriate_refusal": true
+    },
+    {
+      "case_id": "QA10",
+      "category": "ambiguous",
+      "expected_status": "answered",
+      "actual_status": "answered",
+      "source_count": 1,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "missing_evidence_chunk_ids": [],
+      "supported_answer": true,
+      "citation_pass": true,
+      "has_unsupported_claims": false
+    },
+    {
+      "case_id": "QA11",
+      "category": "ambiguous",
+      "expected_status": "insufficient_evidence",
+      "actual_status": "answered",
+      "source_count": 2,
+      "source_errors": [],
+      "duplicate_sources": [],
+      "response_errors": [],
+      "appropriate_refusal": false,
+      "has_unsupported_claims": false
+    }
+  ]
+}

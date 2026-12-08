@@ -1,0 +1,35 @@
+{
+  "rule": "floor = minimum score of the correct chunk among development questions where it was retrieved in top-k; per method, never global",
+  "split": "development",
+  "min_hits": 5,
+  "methods": {
+    "keyword": {
+      "dev_correct_hits": 16,
+      "source": "results/issue-15-dev/development/keyword/predictions.csv",
+      "source_sha256": "e18b7505943d0a15eaf22d187b16241afdb474d88c554a97364b5316740469b7",
+      "floor": 3.0,
+      "max_correct_hit_score": 13.0
+    },
+    "sentence_transformer": {
+      "dev_correct_hits": 20,
+      "source": "results/issue-15-dev/development/sentence_transformer/predictions.csv",
+      "source_sha256": "d04c8dace312c6261adf55444c4a7494f9019eba771933c7d5fe3a5bf664d7b8",
+      "floor": 0.4116707742214203,
+      "max_correct_hit_score": 0.8436321020126343
+    },
+    "tfidf": {
+      "dev_correct_hits": 17,
+      "source": "results/issue-15-dev/development/tfidf/predictions.csv",
+      "source_sha256": "6c0987a8d8b75e372bd2dcf7110bcb0889b42e568ad549deb8d2320a188b169e",
+      "floor": 0.16311928655371333,
+      "max_correct_hit_score": 0.5462399545782213
+    },
+    "word_embeddings": {
+      "dev_correct_hits": 11,
+      "source": "results/issue-15-dev/development/word_embeddings/predictions.csv",
+      "source_sha256": "66f30daa496dc29bcb5e3521e4a6379ff9db6259e9a738941f15197776e1faf8",
+      "floor": 0.7758930237253219,
+      "max_correct_hit_score": 0.9853916332686752
+    }
+  }
+}

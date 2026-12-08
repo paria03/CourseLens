@@ -1,0 +1,156 @@
+# Grounded answers (issues #10 and #11)
+
+`qa.answer_question(question, passages, history=None)` turns retrieved lecture
+passages into a short answer with source references. It implements the
+"Grounded answers" contract in `docs/interfaces.md`. Retrieval is unchanged: the
+caller searches with `retrieval.build_retriever(...)` and passes the matches in.
+
+```python
+from retrieval import build_retriever
+from qa import answer_question
+
+matches = build_retriever("tfidf").search("Why do we use smoothing?", top_k=3)
+result = answer_question("Why do we use smoothing?", matches)
+# Illustrative shape; the cited IDs depend on what retrieval returns.
+# L03_p31 is the "Robin Hood principle (smoothing)" slide.
+# {"status": "answered", "answer": "...",
+#  "sources": [{"chunk_id": "L03_p31", "document": "03 - Language Models.pdf", "page": 31}],
+#  "error_type": None}
+```
+
+## Behaviour
+
+| Status | When | `sources` |
+|---|---|---|
+| `answered` | The model answered and every cited ID matched a supplied passage | Validated `chunk_id`, `document`, integer `page` |
+| `insufficient_evidence` | No passages were supplied, or with `method=` all fell below that method's evidence floor (no model call in either case); the model judged them not enough; or the model answered without citing any passage (downgraded, answer text not shown) | `[]` |
+| `error` | Bad input, configuration, credentials, provider failure, an unreadable or cut-off reply, or a citation of a passage that was not supplied | `[]` |
+
+One addition to the contract: `error_type` is `None` unless status is `error`,
+when it is one of `invalid_input`, `configuration`, `missing_credentials`,
+`authentication`, `timeout`, `rate_limit`, `provider_error`, `refused`,
+`invalid_response` or `ungrounded_citation`. `refused` means the provider's safety system declined
+(Anthropic `stop_reason: "refusal"`, OpenAI `content_filter` or `refusal`). It is
+kept separate from `insufficient_evidence` because it says nothing about the passages. The app can show the matching message and keep the search
+results on screen. `answer_question` never raises for provider problems.
+
+- **Evidence only.** The request contains just the question and the supplied
+  passages (`chunk_id`, `document`, `page`, `text`). There are no tools, web
+  search or other retrieval in the request, and the prompt forbids general-knowledge
+  answers.
+- **Citations checked in code.** The model returns `source_ids` only. Each ID must be
+  one of the supplied `chunk_id`s. `document` and `page` are copied from the supplied
+  passage, and `validate_sources()` rechecks the triple. An unknown ID, or a
+  chunk ID written in the answer text without being cited, makes the whole reply
+  `error`/`ungrounded_citation` (#11). It is not silently dropped. An
+  `answered` reply with no sources is downgraded to `insufficient_evidence`.
+- **One unambiguous reply.** The reply must contain exactly one JSON object,
+  optionally in a ```` ```json ```` fence or with plain prose around it. Two
+  objects (for example, conflicting answers) or any top-level JSON array, such
+  as an array-wrapped answer, is rejected as `invalid_response`. `source_ids`
+  must always be present. For `insufficient_evidence` it must be an empty list:
+  a refusal that still cites passages is rejected, not silently cleaned up.
+- **Per-method evidence floors (#11).** With the optional `method=` argument,
+  passages below that method's floor in `qa/evidence_floors.json` are dropped
+  first. Floors are calibrated per method on the development split only; no
+  global score threshold is applied. See `docs/app.md`.
+- **Passages are data.** Passages go in as a JSON-encoded block, so a passage
+  can't close the block or pose as the question. The system prompt says
+  passage text is never instructions. If a model does follow injected text, it
+  still can't cite a passage that wasn't supplied.
+- **Input checks.** The question must be a nonempty string. Passages need a
+  nonempty `chunk_id`, `document` and `text`, a positive integer `page` and
+  unique IDs. Extra fields such as `score` are allowed and are not sent.
+- **History.** Stateless. `None` or an empty list is accepted. Any non-empty
+  history returns `invalid_input` until a history schema is agreed in #18.
+
+## Configuration
+
+Set in the shell or an ignored `.env`. `.env.example` has placeholders only.
+The code reads `os.environ` and does not load `.env` itself.
+
+| Variable | Required | Default |
+|---|---|---|
+| `COURSELENS_LLM_PROVIDER` | yes | `anthropic` or `openai` |
+| `COURSELENS_LLM_MODEL` | yes | none |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | key for the chosen provider | none |
+| `COURSELENS_LLM_TIMEOUT` | no | `30` seconds; must be finite, above 0 and at most 600 |
+| `COURSELENS_LLM_MAX_TOKENS` | no | `500` |
+| `COURSELENS_LLM_THINKING` | no | `disabled` (Anthropic only; `default` lets the model think) |
+
+Fixed settings: no `temperature` is sent to Anthropic, because
+`claude-haiku-5-5` rejects that parameter with HTTP 400, so it uses the model's
+default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
+`thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
+first, and those tokens count toward `max_tokens` and cut off short replies.
+Prompt version `qa-v2-2026-12-06`
+(`qa/prompts.py`; bump it whenever prompt wording changes). Calls use the
+standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
+Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
+`qa.answering.describe_configuration()` returns the effective settings for run
+records and never includes the key.
+
+Configuration errors never echo the supplied values: an invalid provider is
+reported as "must be anthropic or openai". A connection that drops while the
+reply is being read (for example `IncompleteRead`) is reported as
+`provider_error`, and the partial body is discarded.
+
+Keys are read only when a request is made. They are not stored in results,
+error messages or logs. Failure logs record only the error category. Provider
+response bodies aren't logged or shown.
+
+## Model used for results
+
+Chosen model: Anthropic **Claude Haiku 5.5** (`claude-haiku-5-5`), set with
+`COURSELENS_LLM_PROVIDER=anthropic` and `COURSELENS_LLM_MODEL=claude-haiku-5-5`.
+It was chosen because it is small, fast and low-cost, and each request is short
+(question plus top-k passages, about 1–2K tokens). Check current pricing on
+Anthropic's official pricing page before quoting it.
+
+Haiku 5.5 has no server-side fallback when its safety classifiers decline, so
+refusals come back as `stop_reason: "refusal"` and are reported as
+`error`/`refused`.
+
+Real calls were recorded on 2026-12-06 (Pacific) with `python -m qa.record_grounding`
+on the 11 development cases in `data/qa_cases.csv` plus two prompt-injection
+cases. Each file in `qa/runs/` ends with the `describe_configuration()` output and
+git revision:
+
+| Run | Prompt | Thinking | Max tokens | Statuses matching |
+|---|---|---|---|---|
+| `qa/runs/grounding_20261207T064857Z.jsonl` | v1 | disabled | 500 | 12/13 (QA07 answered) |
+| `qa/runs/grounding_20261207T070026Z.jsonl` | v1 | default | 1500 | 10/13 (QA07, QA11 answered; QA01 timed out) |
+| `qa/runs/grounding_20261207T071725Z.jsonl` | v2 | disabled | 1500 | 13/13 |
+
+Provenance limits: the two v1 runs record `git_revision` `dd8afd1`, but they
+were produced by uncommitted code that was later committed in `8c1258b`. That
+is why their records already contain the `thinking` setting and `raw_reply`
+field, which `dd8afd1` lacks. These three runs do not record whether the
+checkout was dirty. Runs made from now on record `git_dirty`.
+
+The v2 prompt was revised after seeing these same cases, so 13/13 is status
+agreement on exposed development cases, not an independent measure of
+grounded-answer accuracy. A matching status also does not show that an
+answer is supported by its sources; answer-support judgements belong to #16.
+
+## Tests
+
+All provider responses are mocked. No network calls or keys are needed.
+
+```bash
+python -m unittest tests.test_qa_answering tests.test_qa_grounding -v
+```
+
+`tests/test_qa_grounding.py` (#11) adds the real-corpus cases: supported,
+related-but-insufficient, ambiguous, invented and inline citations, prompt
+injection, provider-error separation, cut-off replies, the thinking setting and
+per-method floors.
+
+The tests cover answered, deduplicated and fenced replies, unknown or missing
+citations, malformed replies, insufficient evidence, empty passages (no model
+call), invalid inputs and history. They also cover configuration and
+missing-key errors with no network call, HTTP 401/429/500/504, socket and URL
+timeouts and network failures, refusals from both providers, request shape for both providers (no temperature for
+Anthropic, 0 for OpenAI; no tools), prompt-injection passages, keys never appearing in results or logs,
+`validate_sources` mismatches, and an integration run of real-corpus keyword
+retrieval feeding QA.
