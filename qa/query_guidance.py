@@ -387,7 +387,9 @@ DEMO_SCRIPT = (
     # clear the calibrated evidence floors (checked in the record and tests).
     ("broad", "Can you explain naive Bayes?", "new"),
     ("selection", "Can you explain naive Bayes?", "select_first"),
-    ("followup", "Can you give an example?", "context"),
+    # The Naive Bayes slides explain smoothing (L04_p13) but give no worked
+    # example, so "Can you give an example?" is correctly refused here.
+    ("followup", "How is it smoothed?", "context"),
     ("topic_switch", "Why do we use smoothing?", "context"),
 )
 

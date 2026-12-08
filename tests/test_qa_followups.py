@@ -250,8 +250,9 @@ class RealCorpusExampleTests(unittest.TestCase):
                 self.assertGreaterEqual(len(kept), 2)
                 self.assertIn("Topic chosen by the student: Naive Bayes classification",
                               app.answer_text(question, chosen))
-                follow = app.guided_turn("Can you give an example?", method, 3, context=chosen["context"])
+                follow = app.guided_turn("How is it smoothed?", method, 3, context=chosen["context"])
                 self.assertEqual(follow["mode"], "followup")
+                self.assertIn("L04_p13", [r["chunk_id"] for r in follow["results"]])  # Laplace slide
                 kept, _ = apply_floor(app.passages_for_answer(follow["results"]), method, floors)
                 self.assertGreaterEqual(len(kept), 2)
                 switch = app.guided_turn("Why do we use smoothing?", method, 3, context=follow["context"])

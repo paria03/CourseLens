@@ -285,9 +285,10 @@ TF-IDF's floor is 0.163.
    `Can you explain naive Bayes? Naive Bayes classification` →
    L04_p08 (04 - Statistical Task Classification.pdf p.8, 0.276),
    L04_p12 (p.12, 0.267), L04_p13 (p.13, 0.196). All three clear the floor.
-3. Follow-up "Can you give an example?" → query
-   `Can you give an example? naive bayes Naive Bayes classification` →
-   L04_p08 (0.284), L04_p12 (0.274), L04_p13 (0.219).
+3. Follow-up "How is it smoothed?" → query
+   `How is it smoothed? naive bayes Naive Bayes classification` →
+   L04_p08 (0.303), L04_p13 (0.260), L04_p12 (0.258). L04_p13 is the
+   Laplace-smoothing slide that answers it.
 4. "Why do we use smoothing?" → topic switch, context cleared →
    L03_p44 (0.170), L03_p55 (0.165), L03_p31 (0.111).
 
@@ -301,6 +302,12 @@ Not every broad subject clears the floors after narrowing. For example,
 TF-IDF, so the answer step correctly reports insufficient evidence. The topic
 choice and sources still work, but don't use it as a demo answer.
 
+Passing the floor doesn't guarantee an answer: the model must also find the
+answer in the passages. In a real-provider run, "Can you give an example?"
+after the naive Bayes topic was correctly refused, because the retrieved slides
+explain the method but contain no worked example. The demo therefore uses
+"How is it smoothed?", which L04_p13 answers directly.
+
 ### Recording the example for evaluation and the demo (#16, #21, #22)
 
 ```bash
@@ -310,7 +317,7 @@ python -m qa.query_guidance --answers           # also grounded answers (needs .
 ```
 
 This runs the four turns above (broad "Can you explain naive Bayes?" →
-selection of the first offered topic → "Can you give an example?" →
+selection of the first offered topic → "How is it smoothed?" →
 "Why do we use smoothing?") and writes
 `qa/runs/guidance_<method>_<UTC timestamp>.json`. Each turn records the
 question, status, mode, the exact retrieval query, the offered topics with their
