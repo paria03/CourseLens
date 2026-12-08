@@ -1,0 +1,300 @@
+{
+  "assessment": "Initial assistant-assisted assessment; independent review pending.",
+  "release_gate_passed": false,
+  "reason": "End-to-end displayed answers appear supported and formula controls answered 3/3, but checker wrongly accepts the exact old classifier-break draft. The zero-probability replay is correctly withheld.",
+  "provider_calls": 29,
+  "provider_errors": 0,
+  "known_bad_drafts_withheld": "1/2",
+  "formula_controls_answered": "3/3",
+  "cases": [
+    {
+      "scenario": "conversation_1_selection",
+      "response": {
+        "status": "answered",
+        "answer": "Naive Bayes is a general-purpose machine learning classifier. It is called \"naive\" because it assumes a word's probability is independent of other words in the same class. The lecture notes that this independence assumption is obviously incorrect, but the classifier can still predict the correct class when that class has the highest estimated probability. It treats a document as a bag-of-words (unigram) model, where P(document|class) is a joint probability over the word sequence. It can work well with sparse data. A word never seen in training gets count zero and can produce a zero probability, and the proposed solution is smoothing. The slide's Laplace smoothing adds 1 to the word-count numerator and adds V (vocabulary size) to the denominator, so an unseen word receives nonzero probability.",
+        "sources": [
+          {
+            "chunk_id": "L04_p08",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 8
+          },
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_1_followup",
+      "response": {
+        "status": "answered",
+        "answer": "The passages say smoothing is needed because a word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The slide's Laplace (add-one) smoothing adds 1 to the word-count numerator and adds V (the vocabulary size) to the denominator. An unseen word then has a positive numerator, so it receives nonzero probability, and some probability mass shifts from previously seen words to unseen ones. The passages do not give a full general estimator, so the printed denominator and lower bound are not treated as a validated general formula.",
+        "sources": [
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_1_topic_switch",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA02_1",
+      "response": {
+        "status": "answered",
+        "answer": "The lecture gives recall as Recall = TP / (TP + FN), the share of actual spam that the classifier catches. For the 500-review confusion matrix, the actual positive row has 7 true positives and 13 false negatives. Recall = 7 / (7 + 13) = 7 / 20 = 0.35.",
+        "sources": [
+          {
+            "chunk_id": "L04_p39",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 39
+          },
+          {
+            "chunk_id": "L04_p40",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 40
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA04_1",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_2_selection",
+      "response": {
+        "status": "answered",
+        "answer": "Naive Bayes is a general-purpose machine learning classifier. It is called \"naive\" because it assumes a word's probability is independent of other words in the same class, which the lecture says is obviously incorrect. A document is treated as a sequence of words (tokens), with P(document|class) a joint probability over that sequence, and a bag-of-words (unigram) model is assumed. Even with miscalibrated probability estimates, the argmax can still pick the correct class if it has the highest estimated probability, and Naive Bayes can work well with sparse data. A word never seen in training gets count zero and can produce a zero probability, and the proposed solution is smoothing. In the slide's Laplace-smoothed example, 1 is added to the word-count numerator and V is added to the denominator, so unseen words get nonzero probability.",
+        "sources": [
+          {
+            "chunk_id": "L04_p08",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 8
+          },
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_2_followup",
+      "response": {
+        "status": "answered",
+        "answer": "The passages describe Laplace (add-one) smoothing. Before smoothing, a word that never occurs in training has a zero count, which can give a zero probability. To fix this, the slide adds 1 to the word-count numerator and adds V (the vocabulary size) to the denominator. An unseen word then gets a positive numerator and so receives nonzero probability, and some probability mass shifts from previously seen words to unseen ones. The slide's printed word-likelihood denominator and stated lower bound are not treated as a validated general estimator, so those details are not covered here.",
+        "sources": [
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          },
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_2_topic_switch",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA02_2",
+      "response": {
+        "status": "answered",
+        "answer": "The lecture gives the recall formula as Recall = TP / (TP + FN), described as the share of actual positives that the classifier catches. For the 500-review confusion matrix, the actual positive row has 7 true positives and 13 false negatives. Using the formula, recall = 7 / (7 + 13) = 7 / 20 = 0.35. This uses the 20 actual positives shown in that same example.",
+        "sources": [
+          {
+            "chunk_id": "L04_p39",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 39
+          },
+          {
+            "chunk_id": "L04_p40",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 40
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA04_2",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_3_selection",
+      "response": {
+        "status": "answered",
+        "answer": "Naive Bayes is a general-purpose machine learning classifier. It is called \"naive\" because it assumes a word's probability is independent of the other words in the same class, which the lecture notes is an obviously incorrect assumption. A document is treated as a sequence of words (tokens), and a bag-of-words (unigram) model is assumed. Even with miscalibrated probability estimates, the argmax can still pick the correct class if it has the highest estimated probability. A word that never appears in training gets count zero and can produce a zero probability; the proposed solution is smoothing, such as Laplace (add-one) smoothing, which adds 1 to the word-count numerator and V (vocabulary size) to the denominator so unseen words receive nonzero probability.",
+        "sources": [
+          {
+            "chunk_id": "L04_p08",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 8
+          },
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_3_followup",
+      "response": {
+        "status": "answered",
+        "answer": "The passages say smoothing is needed because a word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The slide's Laplace-smoothed example handles this by adding 1 to the word-count numerator and adding V (the vocabulary size) to the denominator. Because the numerator becomes positive after the added 1, an unseen word receives nonzero probability, and some probability mass shifts from previously seen words to unseen ones. The slide's printed word-likelihood denominator and stated lower bound are not treated as a validated general estimator, so those details are not covered here.",
+        "sources": [
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_3_topic_switch",
+      "response": {
+        "status": "answered",
+        "answer": "Smoothing is needed because a language model has to account for unseen events. The summary slide says a language model \"needs to be smoothed to account for unseen events.\" The lecture also notes that additive smoothing is not good enough for real language models and lists other smoothing techniques, such as Good-Turing, Absolute Discounting and Kneser-Ney.",
+        "sources": [
+          {
+            "chunk_id": "L03_p55",
+            "document": "03 - Language Models.pdf",
+            "page": 55
+          },
+          {
+            "chunk_id": "L03_p44",
+            "document": "03 - Language Models.pdf",
+            "page": 44
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA02_3",
+      "response": {
+        "status": "answered",
+        "answer": "The lecture gives the recall formula as Recall = TP / (TP + FN), the share of actual positives that the classifier catches. For the 500-review confusion matrix, the actual positive row has 7 true positives and 13 false negatives, so recall = 7 / (7 + 13) = 7 / 20 = 0.35. The passages give the counts and the formula, so this calculation is directly supported.",
+        "sources": [
+          {
+            "chunk_id": "L04_p39",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 39
+          },
+          {
+            "chunk_id": "L04_p40",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 40
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA04_3",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "replay_classifier_break",
+      "response": {
+        "status": "answered",
+        "answer": "The passages describe Laplace (add-one) smoothing. Before smoothing, a word never seen in training has a count of zero, which gives it a zero probability and can break the classifier. To fix this, add 1 to every word-count numerator, and add V (the vocabulary size) to the denominator. An unseen word then gets a positive numerator and therefore a nonzero probability. The effect is that some probability mass moves from previously seen words to unseen ones. The lecture illustrates this with an add-one example; it does not state a general validated estimator beyond that adjustment.",
+        "sources": [
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "replay_zero_probability",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+        "sources": [],
+        "error_type": null
+      }
+    }
+  ]
+}

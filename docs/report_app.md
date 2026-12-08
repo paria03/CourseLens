@@ -348,3 +348,11 @@ refuse, and displayed selections/follow-ups/topic switches must be judged for
 support and useful coverage. Run from a clean committed revision using
 `qa/runs/v6_regression_20261208/reproduce.py`; retain all prior artifacts.
 These are exposed regression checks; independent review remains required.
+
+
+V6 live run at `71929e3`: 29 calls, no provider errors; all three formula
+controls answered, selections/follow-ups answered 3/3 each, unsupported controls
+refused 3/3. Two bad topic-switch drafts were withheld, the third supported
+answer shown. However, the checker accepted the exact recorded classifier-break
+draft. Only one of two bad-draft replays was withheld, so acceptance still fails.
+[Full V6 evidence](../qa/runs/v6_regression_20261208/README.md) remains preserved.
