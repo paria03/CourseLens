@@ -1,0 +1,12 @@
+{
+  "README.md": "3a11405661521aa29ae0b554bc87e96948c976099a5f34d35782ff11198586a5",
+  "attempts.json": "f47aa3a2672a36709c98a175b0855cbe4ceaca139123e116fa5f19a0b9e5a89f",
+  "conversation_1/guidance_tfidf_20261208T230515Z.json": "143ea6e5d2638931cb0030b90b47c78bf851ad6ed37f4c0d6c611e6a8f0c06fd",
+  "conversation_2/guidance_tfidf_20261208T230523Z.json": "c6aa75ef289d560daad33b30a562d088cc149e3ec94b577beea1724d50816555",
+  "conversation_3/guidance_tfidf_20261208T230530Z.json": "f93dfb88843fed1052f2de417739cf95d5e037f7021de3b4f7b47f50e6ec13e3",
+  "execution.json": "0807951fdfa1755bcb99dc6325a211a757f859c5568514cd5be67a5a9629359c",
+  "initial_review.json": "33c3d9737618fe26d3f9c3a3307208a4afbaa73d74998161e1db58d871d5dc7c",
+  "plan.json": "fe12ebe1f8efe185d44118fcf554ba1d27194d50650c84e927db5dc3fe0da559",
+  "provider_events.jsonl": "04147f7814528af00fab4af2364f7f02a8601ab3ccaa54fb4389de3ecaf214c1",
+  "reproduce.py": "c098ddd3e529f1196fe53a129a76a99a624e8b6b09ec7741a85d213d45e92ca5"
+}

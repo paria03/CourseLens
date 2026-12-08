@@ -84,7 +84,7 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v4-2026-12-08` (pending live validation; see `qa/prompts.py` and
+uses `qa-v4-2026-12-08` (live regression gate failed; see `qa/prompts.py` and
 bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -269,3 +269,22 @@ Run from a clean committed revision using
 checkout until complete. Judge claims and citations, including the formula
 and refusal controls. Preserve all V3 evidence. Independent Krishna review
 and Angelina's QA-owner review remain required before release.
+
+
+### V4 live results — December 8, 2026
+
+All 15 predetermined calls completed at clean revision `21f3e57`, with no
+provider errors, retries or extra repetitions. Initial review found selections
+3/3, follow-ups 3/3, topic switches 2/3 and formula controls 3/3 supported.
+Unsupported controls were appropriately refused 3/3; source metadata matched
+24/24. However, call 3 repeated the unsupported zero-probability consequence.
+Call 10's refusal also implied a missing lecture slide with the requested
+value exists, which the evidence does not establish. Thus one of 12 answered
+responses and one of three refusals contain unsupported wording. Status
+agreement (15/15) does not establish grounding.
+
+[Full V4 evidence and initial per-call assessment](../qa/runs/v4_regression_20261208/README.md).
+All V3 failures remain recorded. Prompt tightening alone has not resolved
+#48; keep the PR draft and #23 unfrozen. Angelina's QA-owner review and
+Krishna's independent claim review are requested before deciding the next
+correction. No held-out QA performance or complete fix is claimed.
