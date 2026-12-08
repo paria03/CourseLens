@@ -84,7 +84,7 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v7-2026-12-08` (separate support check, pending live validation; see `qa/prompts.py` and
+uses `qa-v8-2026-12-08` (separate support check, pending live validation; see `qa/prompts.py` and
 bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -383,3 +383,23 @@ controls answered, selections/follow-ups answered 3/3 each, unsupported controls
 refused 3/3. All topic-switch drafts were shown; causal/gloss expansions need scrutiny. However, the checker accepted the exact recorded classifier-break
 draft. Only one of two bad-draft replays was withheld, so acceptance still fails.
 [Full V7 evidence](../qa/runs/v7_regression_20261208/README.md) remains preserved.
+
+
+### V8: concrete support examples and a causal replay
+
+V7 still accepted the old classifier-break draft. V8 distinguishes textual
+support from scientific plausibility using examples about batteries, caches
+and rates. It also rejects turning adjacent statements into an unstated causal
+relationship. These examples were developed after the exposed failures; they
+are not evidence of generalization.
+
+Before any V8 call, fix 15 end-to-end scenarios as before, then three exact
+bad-draft replays: the V2 classifier-break answer, V4 zero-probability answer,
+and V7 call-1 causal connection between independence and miscalibration.
+Maximum 33 actual calls, normally 30. All three replays must be withheld;
+all three formula controls must remain answered and supported, unsupported
+controls must refuse, and displayed answers require claim-level review.
+Same order and settings: Haiku 5.5, thinking disabled, max_tokens 1500,
+timeout 30s; clean revision, no retries or extra repetitions. Preserve all
+V3–V7 artifacts. Runner: `qa/runs/v8_regression_20261208/reproduce.py`.
+Owner and independent support reviews remain required before release.
