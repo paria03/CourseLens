@@ -83,7 +83,8 @@ Fixed settings: no `temperature` is sent to Anthropic, because
 default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
-Prompt version `qa-v2-2026-12-06`
+The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
+uses `qa-v3-2026-12-08` (pending live validation).
 (`qa/prompts.py`; bump it whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -154,3 +155,32 @@ timeouts and network failures, refusals from both providers, request shape for b
 Anthropic, 0 for OpenAI; no tools), prompt-injection passages, keys never appearing in results or logs,
 `validate_sources` mismatches, and an integration run of real-corpus keyword
 retrieval feeding QA.
+
+
+## Release candidate: claim scope (issue #48, release gate #23)
+
+The candidate prompt `qa-v3-2026-12-08` addresses the two conversation
+failures reviewed under #16. It asks for the smallest supported answer,
+requires each factual sentence's full meaning to be present in supplied
+passages, and forbids adding mechanisms or consequences from background
+knowledge. Arithmetic remains allowed when the supplied evidence contains
+both values and the rule. Source validation, corpus bytes, evidence floors,
+retrieval settings and the public QA response schema are unchanged.
+
+This is a **candidate prompt change**, not proof that model grounding is fixed.
+All v1/v2 recordings and their judgments above remain historical evidence.
+The release owner requires real-provider regression checks and independent
+support review before freezing. Reuse the same TF-IDF top-3 four-turn demo
+and record the v3 prompt, full effective model settings, exact eligible
+passages, returned sources and clean code revision. Specifically assess the
+Naive Bayes follow-up and the language-model topic switch against the
+passages that actually pass the existing floor. Do not use excluded slides
+to justify an answer. A supported answer should state only what those
+passages support; an appropriate refusal is acceptable when evidence is
+insufficient. Also retain the supported formula and corpus-unsupported
+controls so the change is not accepted merely because it refuses everything.
+
+These cases have already been exposed. New runs are regression evidence,
+not a fresh held-out QA accuracy estimate. Live retesting is pending local
+provider configuration; no new provider results are claimed here. A prompt
+instruction alone cannot guarantee semantic support for future answers.
