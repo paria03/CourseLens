@@ -461,3 +461,9 @@ all formula controls answered and supported, unsupported controls refused,
 and displayed claims/citations reviewed. Runner:
 `qa/runs/v10_regression_20261208/reproduce.py`. Independent reviews remain
 required; these are exposed regressions, not held-out QA accuracy.
+
+
+V10 at `9e18778`: 30 calls, no HTTP/provider errors, but the classifier-break
+and causal replays were accepted. A prose-only formula-check reply became an
+invalid_response error, so formula controls answered 2/3. The gate failed.
+[All V10 evidence](../qa/runs/v10_regression_20261208/README.md) remains intact.
