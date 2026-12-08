@@ -67,7 +67,7 @@ search clears the previous answer.
   the answer step unchanged for #18. Only `chunk_id`, `document`, `page` and
   `text` are sent to the model.
 
-Not in scope here: clarification / follow-up controls, which are owned by issue #18.
+Clarification and follow-ups (#18) are described below.
 
 ## Demo
 
@@ -210,3 +210,131 @@ Anthropic-only and recorded in each run's configuration.
 ```bash
 python -m unittest tests.test_qa_grounding tests.test_qa_answering -v
 ```
+
+## Broad-query clarification and follow-ups (issue #18)
+
+Logic lives in `qa/query_guidance.py`. `app.guided_turn()` wraps it around
+`run_search()`, so the selected method, corpus and error handling are the same
+as for ordinary searches. Nothing here calls a language model or edits the
+corpus, retrievers or QA module.
+
+**When a question counts as broad.** A generic request ("Can you explain X?",
+"Tell me about X", "What is X?", or a bare "X?") whose subject has at most two
+content words. The subject alone is searched with the selected method (top 10).
+Only results whose passage text, slide title or topic mentions the subject
+count (whole word or a shared six-letter stem, so "probabilities" matches
+"probability"). If those results span at least three reviewed `topic` values
+(#27), the app asks the student to pick one instead of answering.
+
+**Relevance check.** Dense retrievers always return nearest neighbours, so
+without this check "Can you explain photosynthesis?" would be offered NLP
+topics. A broad subject that no passage mentions gets status `not_covered`:
+the app says the lectures do not cover it, offers no topics and keeps no
+context. Specific questions
+("Why do we use smoothing?") are searched directly. A corpus without a `topic`
+column switches clarification off.
+
+**What the student sees.** Up to four topics: topics whose label or slide titles
+contain the subject first, then by number of matching passages, then by best
+rank. Each shows up to three verbatim `slide_title`s and the exact
+document/page of every matching passage. The topic is labelled
+"Topic (editorial)". A "Search my question as typed" button skips clarification.
+
+**How narrowing works.** After a choice, the retrieval query is the original
+question plus the topic label (shown in the UI as "Retrieval query"). The app
+retrieves over the whole corpus, keeps only passages whose `topic` is the chosen
+one, and returns the top-k ranked 1..k. Chunk IDs, documents and pages are
+passed through unchanged. Metadata is still never indexed.
+
+**Follow-ups.** The session keeps only a `SessionContext`: corpus key (path and
+SHA-256), method, the anchor question, its topic, the follow-up count and the
+last source IDs. No answer text is kept. A short dependent question
+("Can you give an example?", "Why is that?", "How is it computed?",
+"And for bigrams?") is searched again as follow-up + anchor content words +
+topic, restricted to the topic. If nothing in the topic matches, results are
+unrestricted. Every answer therefore comes from newly retrieved passages, and
+`answer_question` stays stateless (`history=None`). For the grounded answer, `app.answer_text()` makes a follow-up self-contained, e.g. `Can you give an example? (Follow-up to: "Can you explain probability?"; topic: Probability and unigrams)`; earlier answers are never sent.
+
+**When context is cleared:** a corpus change, a method change, a self-contained
+new question (topic switch), more than three follow-ups, or "Start over". A
+short question in follow-up form that names a new lecture subject ("And
+perplexity?" after a probability topic) is also a topic switch: if any of its
+content words is mentioned somewhere in the corpus but not in the current
+topic's passages (or, with no topic, the last sources), the topic is not
+inherited. Generic words ("example", "difference", "formula") and words the
+corpus never mentions do not trigger a switch.
+
+**Question sent for the answer.** After a topic choice the answer question is
+`<question> (Topic chosen by the student: <topic>)`, so the model does not
+refuse it as ambiguous between topics. The
+UI says why. Context lives in `st.session_state`, so browser sessions never
+share it. Nothing is written to disk.
+
+### Reproducible example (TF-IDF, top-k 3, current `data/chunks.csv`)
+
+The calibrated evidence floors (#11) are unchanged. This example was chosen
+because its passages clear them, so each answer step reaches the model.
+TF-IDF's floor is 0.163.
+
+1. "Can you explain naive Bayes?" → clarification. Offered topics:
+   - Naive Bayes classification (L04_p08, L04_p12, L04_p13, L04_p09)
+   - Classifier comparison (L04_p25, L04_p27, L04_p26)
+   - Language classification and Bayes rule (L03_p25)
+   - Classifier features (L04_p36)
+2. Pick "Naive Bayes classification" → query
+   `Can you explain naive Bayes? Naive Bayes classification` →
+   L04_p08 (04 - Statistical Task Classification.pdf p.8, 0.276),
+   L04_p12 (p.12, 0.267), L04_p13 (p.13, 0.196). All three clear the floor.
+3. Follow-up "How is it smoothed?" → query
+   `How is it smoothed? naive bayes Naive Bayes classification` →
+   L04_p08 (0.303), L04_p13 (0.260), L04_p12 (0.258). L04_p13 is the
+   Laplace-smoothing slide that answers it.
+4. "Why do we use smoothing?" → topic switch, context cleared →
+   L03_p44 (0.170), L03_p55 (0.165), L03_p31 (0.111).
+
+Keyword gives the same first option and also clears its floor at steps 2–3
+(checked in `tests/test_qa_followups.py::RealCorpusExampleTests`). Press "Get
+grounded answer" at steps 2–4 to get the answer for that turn, built from
+those passages.
+
+Not every broad subject clears the floors after narrowing. For example,
+"Can you explain probability?" → "Probability and unigrams" scores 0.126 with
+TF-IDF, so the answer step correctly reports insufficient evidence. The topic
+choice and sources still work, but don't use it as a demo answer.
+
+Passing the floor doesn't guarantee an answer: the model must also find the
+answer in the passages. In a real-provider run, "Can you give an example?"
+after the naive Bayes topic was correctly refused, because the retrieved slides
+explain the method but contain no worked example. The demo therefore uses
+"How is it smoothed?", which L04_p13 answers directly.
+
+### Recording the example for evaluation and the demo (#16, #21, #22)
+
+```bash
+python -m qa.query_guidance                     # search only, TF-IDF, top-k 3
+python -m qa.query_guidance --method keyword
+python -m qa.query_guidance --answers           # also grounded answers (needs .env)
+```
+
+This runs the four turns above (broad "Can you explain naive Bayes?" →
+selection of the first offered topic → "How is it smoothed?" →
+"Why do we use smoothing?") and writes
+`qa/runs/guidance_<method>_<UTC timestamp>.json`. Each turn records the
+question, status, mode, the exact retrieval query, the offered topics with their
+sources, the selected topic, any reset reason and the ranked
+`chunk_id`/document/page/score of every passage and how many of them clear the
+method's evidence floor (`passages_above_floor`). With `--answers` it also stores
+the self-contained question sent to `answer_question` and the full result. The
+file also has the corpus SHA-256, git revision and `git_dirty`, the #18 limits
+and, with answers, the provider configuration (never an API key). Record from a
+clean tree for the final evidence.
+
+```bash
+python -m unittest tests.test_qa_followups -v
+```
+
+**Scope.** Both clarification and follow-ups are implemented as required scope
+(#2). The limits are fixed in `qa/query_guidance.py` (`MAX_FOLLOWUPS = 3`,
+`MIN_BROAD_TOPICS = 3`, `MAX_OPTIONS = 4`, `BROAD_DEPTH = 10`). Broad and
+follow-up detection are rule-based, so an unusual phrasing may be searched as an
+ordinary question; the student can always type a fuller question.
