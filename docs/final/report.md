@@ -193,7 +193,8 @@ questions. They predate `issue-27-v1` and are superseded by Section 7.3.
 
 ## 7.3 Final comparison (run IDs `issue-15-dev`, `issue-15-heldout`)
 
-Corpus `issue-27-v1` (91 chunks), question files as hashed in Section 4.3, code
+Corpus `issue-27-v1` (91 chunks), question-file hashes recorded in
+`results/issue-15-manifest.json`, code
 `1de8c83`, clean worktree, settings fixed before either run. Source:
 `results/issue-15-comparison.md`, `results/issue-15-manifest.json`.
 
@@ -222,16 +223,18 @@ Corpus `issue-27-v1` (91 chunks), question files as hashed in Section 4.3, code
   on unseen questions.
 - Static GloVe averaging was weakest overall and missed all 10 held-out direct
   questions in the top three.
-- Paraphrased questions remain much harder than direct ones for every method.
-  The semantic model's paraphrase advantage on development did not carry
-  over to held-out (2/10 at Top-3).
+- Paraphrased questions were harder than direct ones for keyword, TF-IDF
+  and MiniLM. GloVe was the exception: its paraphrased Top-3 exceeded its
+  direct Top-3 on development (6/15 vs. 5/15) and held-out (3/10 vs. 0/10).
+  MiniLM's paraphrase advantage on development did not carry over to
+  held-out (2/10 at Top-3).
 - One held-out question is worth 5 points overall and 10 points within a
   subgroup, so one-hit gaps are not meaningful differences.
 
 ## 7.4 Grounded-answer evaluation (#16)
 
 Source: `docs/report_evaluation.md` and `results/qa_review/real_provider/`.
-Claude Haiku 5.5, fixed passages (retrieval, evidence floors and history
+Cases: `data/qa_cases.csv`, corpus `issue-27-v1`. Claude Haiku 5.5, fixed passages (retrieval, evidence floors and history
 bypassed), judged by Krishna and adjudicated with Paria on PR #46.
 
 | Measure | v1, no thinking, 500 tok (`064857Z`) | v1, default thinking, 1500 tok (`070026Z`) | **v2, no thinking, 1500 tok (`071725Z`)** |
@@ -244,7 +247,9 @@ bypassed), judged by Krishna and adjudicated with Paria on PR #46.
 | Provider/runtime errors | 0/11 | 1/11 | 0/11 |
 
 Run IDs are the `grounding_20261207T…Z` records in `qa/runs/`. Both v1 runs
-inferred an add-k value from an add-one example (QA07); v2 declined. **All 11
+inferred an add-k value from an add-one example (QA07); v2 declined. QA06
+was answered by the app's local empty-input refusal, with no model call, and
+is included in the 7/7 refusal count. **All 11
 cases were exposed during prompt tuning and no held-out QA cases were
 evaluated**, so these are development results. The runs also differ in
 thinking and token settings, so they cannot isolate the prompt change.
@@ -264,7 +269,10 @@ thinking and token settings, so they cannot isolate the prompt change.
   zero-probability claim beyond the eligible slides (L03 pp. 44, 55).
 
 A correct route and correct source metadata did not guarantee a grounded
-answer. This is one selected conversation. **[PENDING #23 retest]** A fix
+answer. This is one selected conversation. Two separate mocked probes
+(`results/qa_review/mocked/guidance-routing.json`) checked routing only:
+both passed, with zero model replies, so they say nothing about answer
+quality. **[PENDING #23 retest]** A fix
 for these two failures is being prepared and retested before the final
 freeze; the original answers and judgements above remain as recorded.
 
@@ -273,13 +281,15 @@ freeze; the original answers and judgements above remain as recorded.
 Summarised from `docs/report_evaluation.md`; all cases come from the saved
 `issue-15-dev`/`issue-15-heldout` predictions.
 
-![Top-1 and Top-3 by method and split (results/figures/retrieval_overall.png)](../../results/figures/retrieval_overall.png){width=95%}
+![Top-1 and Top-3 by method and split. Redrawn at page size from the saved `issue-15-dev`/`issue-15-heldout` metrics with `evaluation/plot_results.py`; same data as `results/figures/retrieval_overall.png`.](figures/retrieval_overall.png){width=100%}
 
-- **MiniLM's development gains** came from linking everyday wording to the
-  teaching example: on Q21 it matched "common filler words" to the slide on
-  distinctive terms and stopwords (L04 p. 15), and on Q24 it found the
-  "solid / not solid" negation example (L04 p. 26). TF-IDF returned
-  generic Naive Bayes and definition slides.
+- **MiniLM's development gains** were on questions like Q21 and Q24, where
+  it ranked the gold slide first: the distinctive-terms and stopwords slide
+  (L04 p. 15) for "common filler words", and the "solid / not solid"
+  negation example (L04 p. 26). TF-IDF returned generic Naive Bayes and
+  definition slides. A plausible explanation is that contextual embeddings
+  link everyday wording to the teaching example; the records do not confirm
+  the cause.
 - **TF-IDF's held-out Top-3 lead** (one hit) came from two paraphrases, H07
   and H09, where exact shared words with the gold slide ("time", "scores",
   "tasks") were plausible cues. MiniLM alone found the direct trigram
@@ -288,10 +298,13 @@ Summarised from `docs/report_evaluation.md`; all cases come from the saved
   held-out direct questions at Top-3 (e.g. H15, where the other three methods
   found the pseudocode slide L04 p. 33 first). Averaging static vectors with
   common words included may dilute technical cues; this is a hypothesis.
-- **Exact-ID near misses.** On H14 and H18, methods returned a neighbouring
-  slide that also supports the answer (L04 p. 30; L04 p. 20) but scored a miss.
+- **Exact-ID near misses.** On H14 (gold L04 p. 31) all four methods ranked
+  the supporting slide L04 p. 30 first; MiniLM and TF-IDF also retrieved the
+  gold slide, at ranks 2 and 3. On H18 (gold L04 p. 17) all four methods
+  missed the gold slide; p. 20 corroborates the scores, while pp. 16–17
+  explain the calculation.
 - **True misses.** On H19 every method missed the 0.5 decision-threshold slide
-  (L04 p. 29) and returned evaluation slides instead.
+  (L04 p. 29). MiniLM returned evaluation slides instead (L04 pp. 38–40).
 - **MiniLM truncation.** 9/91 passages exceed 256 tokens. For H02 and H05
   the truncated LaTeX fell after the explanatory text, and MiniLM still
   ranked the gold first; the effect of truncation on ranking overall is
@@ -309,7 +322,7 @@ formulas, flattened tables and detached chart labels. Two audits fixed this:
 
 - Issue #4 compared all 97 pages against rendered slides and corrected 62
   text rows (equations, tables, diagrams, mixed columns).
-- Issue #27 added LaTeX for formulas on 36 rows (e.g. add-one/add-k, perplexity,
+- Issue #27 enriched 36 passages, 32 of them with inline LaTeX (e.g. add-one/add-k, perplexity,
   Good-Turing, Kneser–Ney, sigmoid, BCE, TF-IDF, precision/recall/F1) plus
   plain-English readings, and documented slides whose printed numbers are
   inconsistent instead of silently "correcting" the lecture.
@@ -324,8 +337,8 @@ on top of the 26 editorial `topic` labels added in `issue-27-v1`; the QA layer
 also refuses questions its passages leave ambiguous (case QA11).
 Remaining limits: broad and follow-up detection are rule-based, so unusual
 phrasings are searched as ordinary questions; topics are editorial labels, not
-slide headings; some narrowed topics fall below the evidence floor (e.g.
-"probability" → 0.126 with TF-IDF) and correctly yield insufficient evidence;
+slide headings; some narrowed topics fall below the evidence floor and
+correctly yield insufficient evidence;
 and clarification was demonstrated on one recorded conversation, in which
 routing was correct but 2 of 3 answers contained unsupported claims
 (Section 7.4).
@@ -343,7 +356,7 @@ routing was correct but 2 of 3 answers contained unsupported claims
   embedding (full text is still displayed).
 - **QA evaluation** covers 11 fixed cases, all exposed during prompt tuning,
   on one model; no held-out QA cases were evaluated.
-- **Grounding in conversation.** Correct routing and citations did not
+- **Grounding in conversation.** Correct routing and source metadata did not
   prevent unsupported claims (1/3 answers fully supported in the recorded
   demo). **[PENDING #23 retest]**
 - **Clarification and follow-ups** are rule-based, capped at three follow-ups, and tested only on scripted examples.
