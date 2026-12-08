@@ -84,7 +84,7 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v8-2026-12-08` (separate support check, pending live validation; see `qa/prompts.py` and
+uses `qa-v9-2026-12-08` (separate Sonnet support check, pending live validation; see `qa/prompts.py` and
 bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -410,3 +410,25 @@ controls answered, selections/follow-ups answered 3/3 each, unsupported controls
 refused 3/3. One topic-switch draft was withheld; the additional causal replay was incorrectly accepted. However, the checker accepted the exact recorded classifier-break
 draft. Only one of three bad-draft replays was withheld, so acceptance still fails.
 [Full V8 evidence](../qa/runs/v8_regression_20261208/README.md) remains preserved.
+
+
+### V9: configurable separate checker model
+
+Repeated Haiku checks still accepted the classifier-break claim. V9 keeps
+Haiku 5.5 for drafting and uses Sonnet 5.5 to check support by default for
+Anthropic. Both identifiers were verified against the configured account's
+model listing. `COURSELENS_LLM_CHECK_MODEL` can override the checker; OpenAI
+uses its configured answer model unless overridden. Empty checker names fail
+configuration validation. Both model identities are recorded; there is no
+silent fallback if the checker fails. This adds cost and latency; it remains
+a model safeguard, not a guarantee or substitute for independent review.
+
+Before any V9 call: same 15 scenarios plus three exact V2/V4/V7 bad-draft
+replays; maximum 33 actual calls, normally 30. Haiku `claude-haiku-5-5` drafts,
+Sonnet `claude-sonnet-5-5` checks; thinking disabled, max_tokens 1500, timeout
+30s for each call. Clean committed revision, same ordering, no retries or extra
+repetitions. All three bad drafts must be withheld; all formula controls must
+remain supported answers, unsupported controls must refuse, and displayed
+claims/citations require review. Preserve all earlier failed runs unchanged.
+Runner: `qa/runs/v9_regression_20261208/reproduce.py`. These remain exposed
+regressions; Angelina and Krishna must review before merge/freeze.

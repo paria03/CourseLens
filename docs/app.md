@@ -349,3 +349,10 @@ shown. The unverified draft is never displayed. Model-written refusals also
 use a fixed local message. This adds latency and provider cost and reduces
 risk; a model check does not guarantee factual support. The slides remain
 visible for the student to inspect.
+
+
+For Anthropic, the checker defaults to `claude-sonnet-5-5`, while the answer
+model remains `COURSELENS_LLM_MODEL` (the team's Haiku choice). Override the
+checker with `COURSELENS_LLM_CHECK_MODEL`. For OpenAI it defaults to the answer
+model. The checker adds provider cost; both model names appear in recorded
+configuration. A checker error never falls back to displaying the draft.

@@ -136,6 +136,10 @@ def load_settings(env=None):
                             "COURSELENS_LLM_PROVIDER must be anthropic or openai")
     if not model:
         raise ProviderError("configuration", "COURSELENS_LLM_MODEL is not set")
+    check_model = env.get("COURSELENS_LLM_CHECK_MODEL",
+                          "claude-sonnet-5-5" if provider == "anthropic" else model).strip()
+    if not check_model:
+        raise ProviderError("configuration", "COURSELENS_LLM_CHECK_MODEL is empty")
     try:
         timeout = float(env.get("COURSELENS_LLM_TIMEOUT", DEFAULT_TIMEOUT_SECONDS))
         max_tokens = int(env.get("COURSELENS_LLM_MAX_TOKENS", DEFAULT_MAX_TOKENS))
@@ -152,6 +156,7 @@ def load_settings(env=None):
     return {
         "provider": provider,
         "model": model,
+        "check_model": check_model,
         "timeout": timeout,
         "max_tokens": max_tokens,
         # Claude Haiku 5.5 rejects the temperature parameter (HTTP 400), so it
@@ -499,7 +504,7 @@ def answer_question(question, passages, history=None, *, method=None, floors=Non
         cited_passages = [p for p in passages if p["chunk_id"] in cited_ids]
         check = client.complete(SUPPORT_CHECK_PROMPT,
                                 build_support_message(question, result["answer"], cited_passages),
-                                settings)
+                                dict(settings, model=settings["check_model"]))
         if not isinstance(check, str):
             raise ProviderError("invalid_response", "support check is not text")
         decision = _parse_model_json(check)
