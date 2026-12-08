@@ -321,3 +321,10 @@ supported. Review every displayed answer/refusal and its eligible citations.
 This is exposed regression evidence. Angelina and Krishna must review before
 release; clean revision and exact inputs are recorded by
 `qa/runs/v5_regression_20261208/reproduce.py`.
+
+
+V5 retest at `88c5d3c` completed 29 calls with no provider errors. It withheld
+both known bad drafts, but also all six selection/follow-up drafts and two of
+three supported formula controls. It fails acceptance because of over-refusal.
+[All V5 attempts and initial assessment](../qa/runs/v5_regression_20261208/README.md)
+are preserved; no extra repetitions were run to seek preferred outcomes.
