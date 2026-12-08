@@ -84,7 +84,7 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v9-2026-12-08` (separate Sonnet support check, pending live validation; see `qa/prompts.py` and
+uses `qa-v10-2026-12-08` (separate Sonnet support check, pending live validation; see `qa/prompts.py` and
 bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -441,3 +441,23 @@ not successful grounding; formula controls were errors. All evidence is in
 [the V9 run](../qa/runs/v9_regression_20261208/README.md). No benchmark retries
 or extra repetitions were made. Separate configuration-only probes established
 the required setting before planning the next semantic test.
+
+
+### V10: use the checker model's required thinking setting
+
+Two configuration-only probes (not benchmark scenarios) confirmed Sonnet
+5.5 rejects `disabled` but accepts `between_tools`, with zero pre-response
+thinking tokens in the probe. V10 uses that checker setting, separately from
+Haiku's `disabled`. Override via `COURSELENS_LLM_CHECK_THINKING`; the setting
+and checker model are recorded, and invalid settings fail configuration
+validation. Probe requests/results are retained in the V10 artifact folder.
+
+Before V10 calls: exactly the same 15 scenarios and three fixed bad-draft
+replays, same ordering, max 33 calls (normally 30), no retries or additional
+repetitions. Haiku 5.5 drafts with thinking disabled; Sonnet 5.5 checks with
+`between_tools`; max_tokens 1500 and timeout 30s per call. Clean committed
+revision, all prior failures retained. All three replays must be withheld,
+all formula controls answered and supported, unsupported controls refused,
+and displayed claims/citations reviewed. Runner:
+`qa/runs/v10_regression_20261208/reproduce.py`. Independent reviews remain
+required; these are exposed regressions, not held-out QA accuracy.

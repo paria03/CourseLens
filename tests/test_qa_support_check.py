@@ -51,6 +51,7 @@ class SupportCheckTests(unittest.TestCase):
         system, payload, settings = provider.calls[1]
         self.assertEqual(system, SUPPORT_CHECK_PROMPT)
         self.assertEqual(settings["model"], "claude-sonnet-5-5")
+        self.assertEqual(settings["thinking"], "between_tools")
         self.assertEqual(payload["question"], "Why smoothing?")
         self.assertIn("zero probability", payload["draft_answer"])
         self.assertEqual([p["chunk_id"] for p in payload["passages"]], ["L03_p55"])
@@ -64,6 +65,19 @@ class SupportCheckTests(unittest.TestCase):
         self.assertEqual(provider.calls[0][2]["model"], "test")
         self.assertEqual(provider.calls[1][2]["model"], "another-checker")
         self.assertEqual(describe_configuration(env)["check_model"], "another-checker")
+
+    def test_sonnet_request_uses_required_thinking_mode(self):
+        from qa.answering import HttpProvider, load_settings
+        settings = dict(load_settings(ENV), model="claude-sonnet-5-5", thinking="between_tools")
+        request = HttpProvider._build_request("system", "user", settings, "fake-key")
+        self.assertEqual(json.loads(request.data)["thinking"], {"type": "between_tools"})
+
+    def test_invalid_checker_thinking_is_a_configuration_error(self):
+        provider = ScriptedProvider()
+        result = answer_question("Why smoothing?", PASSAGES, provider=provider,
+                                 env=dict(ENV, COURSELENS_LLM_CHECK_THINKING="bad"), floors={})
+        self.assertEqual(result["error_type"], "configuration")
+        self.assertEqual(provider.calls, [])
 
     def test_empty_checker_setting_is_a_configuration_error(self):
         provider = ScriptedProvider()

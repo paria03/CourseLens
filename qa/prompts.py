@@ -2,7 +2,7 @@
 
 import json
 
-PROMPT_VERSION = "qa-v9-2026-12-08"
+PROMPT_VERSION = "qa-v10-2026-12-08"
 
 SYSTEM_PROMPT = """You are CourseLens, a study assistant for two NLP lecture PDFs.
 Answer the student's question using ONLY the lecture passages supplied in the user message.

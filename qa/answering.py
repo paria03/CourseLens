@@ -153,10 +153,15 @@ def load_settings(env=None):
     thinking = env.get("COURSELENS_LLM_THINKING", "disabled").strip().lower()
     if thinking not in ("disabled", "default"):
         raise ProviderError("configuration", "COURSELENS_LLM_THINKING must be disabled or default")
+    check_thinking = env.get("COURSELENS_LLM_CHECK_THINKING",
+                             "between_tools" if check_model == "claude-sonnet-5-5" else thinking).strip().lower()
+    if check_thinking not in ("disabled", "default", "between_tools"):
+        raise ProviderError("configuration", "COURSELENS_LLM_CHECK_THINKING is invalid")
     return {
         "provider": provider,
         "model": model,
         "check_model": check_model,
+        "check_thinking": check_thinking if provider == "anthropic" else None,
         "timeout": timeout,
         "max_tokens": max_tokens,
         # Claude Haiku 5.5 rejects the temperature parameter (HTTP 400), so it
@@ -225,8 +230,8 @@ class HttpProvider:
                 "system": system,
                 "messages": [{"role": "user", "content": user}],
             }
-            if settings.get("thinking") == "disabled":
-                payload["thinking"] = {"type": "disabled"}
+            if settings.get("thinking") in ("disabled", "between_tools"):
+                payload["thinking"] = {"type": settings["thinking"]}
             headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
         else:
             payload = {
@@ -504,7 +509,8 @@ def answer_question(question, passages, history=None, *, method=None, floors=Non
         cited_passages = [p for p in passages if p["chunk_id"] in cited_ids]
         check = client.complete(SUPPORT_CHECK_PROMPT,
                                 build_support_message(question, result["answer"], cited_passages),
-                                dict(settings, model=settings["check_model"]))
+                                dict(settings, model=settings["check_model"],
+                                     thinking=settings["check_thinking"]))
         if not isinstance(check, str):
             raise ProviderError("invalid_response", "support check is not text")
         decision = _parse_model_json(check)

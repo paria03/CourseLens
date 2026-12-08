@@ -356,3 +356,9 @@ model remains `COURSELENS_LLM_MODEL` (the team's Haiku choice). Override the
 checker with `COURSELENS_LLM_CHECK_MODEL`. For OpenAI it defaults to the answer
 model. The checker adds provider cost; both model names appear in recorded
 configuration. A checker error never falls back to displaying the draft.
+
+Sonnet 5.5 requires checker thinking mode `between_tools`; this default is
+separate from Haiku's `disabled`. Override it with
+`COURSELENS_LLM_CHECK_THINKING` (`between_tools`, `disabled`, or `default`,
+according to the checker model). Both modes are recorded. No tool is supplied
+to either call, and provider errors withhold the draft.
