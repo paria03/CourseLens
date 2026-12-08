@@ -1,80 +1,217 @@
 # CourseLens
-KAP: Krishna, Angelina, Paria
 
-## Shared interface for the app and evaluation
+CourseLens helps students find relevant passages in two NLP lecture PDFs and
+inspect the original document/page references. Built by Krishna, Angelina and
+Paria (KAP).
 
-New components should use `retrieval.py` rather than import the CLI's internal
-functions:
+## Install
+
+Use **Python 3.12** in a virtual environment. The release setup check uses a
+fresh environment; see [the verification record](docs/release_checklist.md).
+From the repository folder:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+```
+
+On Windows, activate with `.venv\Scripts\activate`. If an existing environment
+uses another Python version, create a separate environment rather than
+replacing it. Do not commit virtual environments.
+
+`requirements.txt` includes all three component files:
+
+- `requirements-retrieval.txt`: scikit-learn, Gensim and Sentence Transformers.
+- `requirements-app.txt`: Streamlit. QA uses the standard library HTTP client.
+- `requirements-evaluation.txt`: Matplotlib for figures; the metric runner and
+  answer-review tool otherwise use the standard library.
+
+Install from the root file. Component owners maintain their own files, and
+Paria aggregates them into the root requirements.
+
+## Try the local app
+
+```bash
+python -m streamlit run app.py --server.address 127.0.0.1
+```
+
+Open the local URL printed by Streamlit, normally <http://localhost:8501>.
+Choose **Keyword** or **TF-IDF**, enter a question such as
+`Why do we use smoothing?`, and press **Search**. Inspect the passage text,
+chunk ID, source document and page. These two methods need no downloaded model
+weights or API key. Scores are retrieval similarities, not answer confidence,
+and their scales differ across methods.
+
+All four retrievers are implemented: `keyword`, `tfidf`, `word_embeddings` and
+`sentence_transformer`. The app reads its method list from the shared API.
+This is a local prototype; it is not a deployed service.
+
+After searching, **Get grounded answer** uses the displayed evidence and its
+original retrieval method. Configure a provider below to generate an answer.
+Missing credentials or provider errors leave the retrieved passages visible.
+
+Broad questions can offer corpus-backed topic choices before answering.
+Limited follow-ups use a bounded session-local anchor and fresh retrieval;
+new topics, method/corpus changes and **Start over** clear stale context.
+For a recorded example, use TF-IDF, ask `Can you explain naive Bayes?`, select
+`Naive Bayes classification`, then ask `How is it smoothed?`.
+The routing works, but the recorded follow-up and topic-switch answers contain
+unsupported claims; see the limitations below. This is a functional example,
+not a guarantee of answer support. See [app behavior](docs/app.md),
+[demo cases](docs/demo_cases.md) and [independent QA review](docs/evaluation.md).
+
+## Pretrained models and caches
+
+The first explicit build of either embedding method downloads its resource.
+Allow network access and time for this setup before a demo:
+
+```bash
+python -c "from retrieval import build_retriever; build_retriever('word_embeddings')"
+python -c "from retrieval import build_retriever; build_retriever('sentence_transformer')"
+```
+
+- GloVe: `glove-wiki-gigaword-50`, 400,000 words, 50 dimensions. The compressed
+  download is about 66 MiB and its MD5 is checked.
+- MiniLM: `sentence-transformers/all-MiniLM-L6-v2`, revision
+  `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`, 384 dimensions, CPU float32,
+  256-token input limit. The loader resolves the pinned Hub snapshot explicitly.
+
+Weights live in ignored `model_cache/`; MiniLM also caches passage embeddings
+there. Preserve those local caches for an offline demo. After successfully
+building both resources, set `HF_HUB_OFFLINE=1` to run MiniLM without Hub access.
+Imports and ordinary unit tests do not download weights. A missing model or
+invalid cache is reported as an error; the app never silently changes methods.
+See [exact settings, licenses and cache behavior](docs/retrieval.md).
+
+## Grounded-answer configuration
+
+Generating answers requires a provider account, credentials and available API
+credit. Search and clarification need none of these.
+
+`.env.example` documents the variables. Create a local `.env` only if one does
+not already exist, replace the placeholder for the chosen provider, and keep it
+ignored. Never paste a real key into source code or committed outputs.
+
+```text
+COURSELENS_LLM_PROVIDER=anthropic
+COURSELENS_LLM_MODEL=claude-haiku-5-5
+ANTHROPIC_API_KEY=<your local key>
+COURSELENS_LLM_TIMEOUT=30
+COURSELENS_LLM_MAX_TOKENS=500
+```
+
+The current prompt is `qa-v2-2026-12-06`. Anthropic thinking defaults to
+`disabled`; the recorded QA development run used a 1,500-token budget, while
+the code default is 500. Record effective settings for any new run.
+Environment variables take precedence over `.env` in the integrated app. The
+standalone QA API reads the supplied environment or shell variables; it does
+not load `.env` itself. For configuration, error types and recorded development
+outputs, see [the QA report](docs/report_app.md).
+
+The API returns `answered`, `insufficient_evidence` or `error`, with validated
+source IDs/document/pages. Citation validity alone does not establish factual
+support. No general-knowledge or web fallback is used. Real calls consume
+provider usage; the routine tests below use mocked replies.
+
+## Retrieval from Python or the command line
 
 ```python
 from retrieval import available_methods, build_retriever
 
+print(available_methods())
 retriever = build_retriever("tfidf")
-matches = retriever.search("Why do we use smoothing?", top_k=3)
+for match in retriever.search("What is the Markov assumption?", top_k=3):
+    print(match["document"], match["page"], match["score"])
+    print(match["text"])
 ```
-
-Only TF-IDF is implemented in this scaffold. `available_methods()` lists working
-methods; the reserved keyword and embedding methods fail explicitly until added.
-Each match includes passage text, chunk ID, source document, integer page number
-and similarity score. See [the interface contract](docs/interfaces.md) for exact
-behavior and [CONTRIBUTING.md](CONTRIBUTING.md) for file ownership and PR rules.
-
-The top-level requirements file currently includes the retrieval dependencies.
-Component owners add app/evaluation packages in their own requirements files;
-Paria coordinates their inclusion in the shared installation command.
-
-## Run the TF-IDF baseline
-
-Use Python 3.11 or newer. From the repository folder:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python tfidf_retrieval.py "What is the Markov assumption?"
-python evaluate_tfidf.py
+python tfidf_retrieval.py "What is the Markov assumption?" --top-k 3
 ```
 
-`tfidf_retrieval.py` reads `data/chunks.csv`, fits a TF-IDF vectorizer on the
-passage text, transforms your question with that same vectorizer, and ranks
-passages by cosine similarity. Results include the source document and page.
-Use `--top-k 5` to request five passages. This script retrieves existing text;
-it does not generate an answer.
+Build a retriever once and reuse it. Only passage `text` enters the index;
+optional slide metadata is retained for display. See the
+[interface contract](docs/interfaces.md) and [retrieval explanation](docs/retrieval.md).
 
-To follow the code, start with these functions in `tfidf_retrieval.py`:
+## Tests and evaluation
 
-1. `load_chunks()` reads the lecture CSV.
-2. `build_index(chunks)` converts the lecture text into TF-IDF vectors.
-3. `search(...)` converts a question into a vector, compares it with each
-   passage, and returns the highest scores.
+```bash
+python -B -m unittest discover -s tests -q
+python -m evaluation --help
+```
 
-`main()` runs these steps and prints the matches. Once that makes sense, read
-the question loop in `evaluate_tfidf.py` to see how each match is checked
-against its labeled answer.
+Tests use synthetic vectors and mocked provider replies; no API key is needed.
+Install the root requirements so Streamlit rendering checks run rather than
+being skipped. Real-model smoke checks are separate from routine tests.
 
-The initial baseline uses lowercase word unigrams, including one-character
-tokens, smoothed IDF, raw term counts and L2 normalization. It keeps stopwords
-and does not stem words. Scikit-learn's smoothed IDF is
-`ln((1 + number_of_passages) / (1 + document_frequency)) + 1`.
-Only passage text contributes to ranking. IDs, source pages and `n_words` are
-metadata. Similarity scores are not probabilities of correctness. Queries with
-no vocabulary overlap return no matches, and zero-score passages are omitted.
+The shared evaluator writes new run directories and rejects an existing run
+ID. To run a local development comparison, choose a fresh ID each time:
 
-`evaluate_tfidf.py` applies the same baseline to all labeled questions. It saves
-Top-1 and Top-3 metrics in `results/tfidf_metrics.json` and per-question rankings
-in `results/tfidf_predictions.csv`, including breakdowns by question type and
-source lecture. A hit requires the exact labeled chunk ID, as specified in
-`docs/evaluation_plan.md`.
+```bash
+python -m evaluation --methods keyword tfidf --split development --run-id local-dev-001
+```
 
-Top-1 checks whether the first result is correct. Top-3 checks whether any of
-the first three is correct. Precision@3 instead divides the number of relevant
-results by three; with a single labeled relevant chunk it is at most 1/3.
-We report Top-1 and Top-3 for this baseline.
+Add `word_embeddings sentence_transformer` after downloading their weights.
+For a search-only integration smoke (all four models must be cached):
 
-These are initial results on a small evaluation set, not evidence of general
-performance. Keep a separate held-out set if tuning preprocessing or ranking
-against these questions. TF-IDF does not guarantee semantic understanding or
-that a passage supports an answer. Inspect incorrect results before changing
-the method.
+```bash
+HF_HUB_OFFLINE=1 python -m qa.smoke_app --no-answers --out /tmp/courselens-search-smoke.json
+```
 
-Implementation reference: [scikit-learn TfidfVectorizer](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html).
+This checks the app's retrieval path and makes no provider calls. Running
+`python -m qa.smoke_app` without `--no-answers` performs real provider calls;
+see [the app demo instructions](docs/app.md#demo) and record its effective
+configuration. QA03 is the supported integrated demo; QA04 is unsupported.
+Keep mocked software checks separate from real-provider answer assessments.
+
+To regenerate presentation figures without changing the saved official files:
+
+```bash
+python evaluation/plot_results.py \
+  --development-run results/issue-15-dev \
+  --held-out-run results/issue-15-heldout \
+  --output-dir /tmp/courselens-figures
+```
+
+See [the evaluation report](docs/report_evaluation.md) for the final figures,
+error analysis, and exact method/split denominators.
+Coordinate held-out runs with Krishna and do not tune on held-out results.
+Do not run `python evaluate_tfidf.py` for a new comparison: that historical
+command overwrites `results/tfidf_*`. Its original outputs are preserved.
+
+Official comparisons use frozen corpus **issue-27-v1**, 91 passages, 30
+retrieval development questions and 20 held-out questions. The 11 fixed-passage
+QA cases are scored separately from retrieval. Every comparison uses exact
+gold chunk IDs and records input hashes, code revision and model settings.
+
+- [Dataset manifest](docs/data_manifest.json)
+- [Evaluation plan and commands](docs/evaluation_plan.md)
+- [Final retrieval comparison](results/issue-15-comparison.md)
+- [Run manifest and artifact checksums](results/issue-15-manifest.json)
+
+Historical Update 2 TF-IDF results (8/30 Top-1, 16/30 Top-3) used older input
+bytes. They are not the final frozen-corpus comparison.
+
+## Scope and release status
+
+The corpus covers `03 - Language Models.pdf` and
+`04 - Statistical Task Classification.pdf`. Small samples and one exact gold
+chunk per question limit what the measured scores establish. Semantic methods
+do not win every metric. Nine passages exceed MiniLM's 256-token window; full
+original text remains in returned matches. Formula/table transcription can
+still make an answer hard to support; QA01 is an intermittent demo case in #43.
+
+The implemented clarification/follow-up routing and independent QA assessment
+are documented separately. In the recorded TF-IDF conversation, routing passed
+4/4 turns but only 1/3 answers passed factual and claim-level citation review;
+2/3 contained unsupported claims. The 11 fixed-passage QA cases were exposed
+during prompt tuning; their results are development evidence, not held-out QA
+accuracy. The grounding failures still need a release decision under #23.
+
+Setup verification under #19 does not approve final release (#23). Final
+materials, rehearsal, provider access on the demo machine and submission
+remain separate team work. See [the release checklist](docs/release_checklist.md),
+[verified final requirements](docs/final_requirements.md) and
+[collaboration/file ownership](CONTRIBUTING.md).
