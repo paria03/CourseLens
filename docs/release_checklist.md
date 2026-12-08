@@ -101,7 +101,7 @@ final release while the gates below remain open.
 | Corpus and official comparisons | Pass for baseline identity: frozen issue-27-v1 and all four dataset hashes match; historical baseline artifacts unchanged. Official run metadata identifies its own code/environment. Current installed transitive versions differ as recorded in #19; do not present a new runtime as a rerun of those official results. |
 | Model identities | GloVe checksum and MiniLM full revision remain the pinned resources in the official metadata. Passage-cache identity includes actual settings and dependency versions. |
 | QA review/provenance | Pass for assessment integrity: all 33 fixed-case responses still match source JSONL rows and frozen evidence; all three summaries regenerate exactly. The four-turn replay matches questions, rankings, evidence-floor exclusions and exact sources. These are exposed-case assessments, not held-out QA accuracy. |
-| Grounding release decision | **Blocked on #48.** Paria explicitly chose “fix and retest before freezing.” A candidate v3 prompt is drafted separately; 241 offline tests pass, but no live regression result is claimed. Original v1/v2 recordings and failures remain intact. |
+| Grounding release decision | **Blocked on #48.** Paria explicitly chose “fix and retest before freezing.” A candidate v3 prompt is drafted separately; 241 offline tests pass, but live testing still reproduced the topic-switch grounding failure in 1/3 runs. Original v1/v2 recordings and failures remain intact. |
 | Clarification/follow-up routing | Implemented under #18; existing automated tests and replay pass. For the required “Can you explain probability?” example, Keyword → “Probability and unigrams” retains L03_p08/p10/p12 at the unchanged floor (3.0 each). TF-IDF's same selection retains no passages; use an honest insufficient-evidence state there. A live supported probability answer is not yet reverified for the release. |
 | Final report (#20) | **Pending.** No docs/final/ artifact or final-report link is present in main or the issue discussion. Component sections exist: docs/retrieval.md, docs/report_app.md and docs/report_evaluation.md. Angelina owns assembly/exports. |
 | Final slides/script (#21) | **Pending.** No slides/ or final presentation-script artifact/link is available to check against implemented behavior and saved figures. Historical Update 2 material is not final-release evidence. |
@@ -115,11 +115,16 @@ assigned to the QA owner. Paria is preparing a candidate change for Angelina's
 review. The candidate is deliberately separate from this audit, so an audit
 merge cannot silently change model behavior or close the grounding gate.
 
-At audit time, no provider key exists in this workspace's shell or local
-ignored .env, so real-provider retesting cannot run here yet. The user has
-been asked to configure credentials locally; keys must never be pasted into
-chat or committed. The QA owner may instead run the reviewed candidate in
-her configured environment and provide the evidence.
+At the initial audit, credentials were missing. They were subsequently
+configured locally and all 15 predeclared v3 live regression/control calls
+completed on December 8, 2026, at clean revision `427f2e1`. Initial review
+found the old follow-up claim absent in 3/3 runs, but the topic-switch
+zero-probability overclaim persisted in 1/3. Formula controls passed 3/3,
+unsupported controls refused 3/3, and there were no provider errors.
+[Full test evidence on draft #49](https://github.com/paria03/CourseLens/pull/49)
+is pending Krishna's independent claim review. The release gate remains
+failed; credentials are no longer the blocker. No extra repetitions were
+made after seeing the failure. Keys were neither printed nor committed.
 
 Before any live call, fix the model/settings and repetition plan. Retest the
 same TF-IDF top-3 conversation; retain every attempt and the exact QA question,
@@ -128,8 +133,7 @@ and sources. Judge every factual claim, not merely answered/refused status.
 Also check the supported recall/formula control (QA02) and an unsupported
 control (QA04), so a refusal-everywhere change is not accepted. Repetitions
 and controls remain exposed regression checks, not a clean held-out benchmark.
-Krishna should assess claim support independently. No live results or
-successful correction are claimed in this audit.
+Krishna should assess claim support independently. Live results are linked above; no successful correction is claimed in this audit.
 
 ### Final-material cross-check still required
 
