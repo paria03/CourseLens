@@ -93,7 +93,18 @@ NO_SOURCES_MESSAGE = ("The model gave an answer without citing any lecture passa
                       "is not shown. The retrieved passages may not cover this question.")
 
 # Chunk-id-shaped tokens (e.g. L03_p15) written inside the answer text.
-_INLINE_CHUNK_ID = re.compile(r"\bL\d{2}_p\d{2,3}\b")
+_INLINE_CHUNK_ID = re.compile(r"\bL\d{1,3}_p\d{1,4}\b", re.IGNORECASE)
+
+# Anthropic content block types that may be named in truncation diagnostics.
+# Anything else is logged as "other" so provider-controlled text never reaches logs.
+_KNOWN_BLOCK_TYPES = {"text", "thinking", "redacted_thinking", "tool_use",
+                      "server_tool_use", "web_search_tool_result"}
+
+
+def _inline_ids_outside(text, allowed_ids):
+    """Chunk-ID-shaped tokens in text that are not in allowed_ids (case-insensitive)."""
+    allowed = {i.lower() for i in allowed_ids}
+    return {t for t in _INLINE_CHUNK_ID.findall(text) if t.lower() not in allowed}
 
 
 class ProviderError(Exception):
@@ -266,7 +277,8 @@ def _extract_text(provider, body):
             raise _shape_error()
         if data.get("stop_reason") == "max_tokens":
             # Only block types and sizes are reported, never model text (#11).
-            kinds = ",".join(str(b.get("type")) for b in blocks) or "none"
+            kinds = ",".join(b.get("type") if b.get("type") in _KNOWN_BLOCK_TYPES else "other"
+                             for b in blocks) or "none"
             usage = data.get("usage")
             tokens = usage.get("output_tokens") if isinstance(usage, dict) else None
             if isinstance(tokens, bool) or not isinstance(tokens, int):
@@ -389,6 +401,9 @@ def _interpret_reply(data, passages):
         # Citations on a refusal are contradictory; reject rather than discard.
         if source_ids:
             raise ProviderError("invalid_response", "insufficient_evidence with source_ids")
+        # A refusal may name supplied passages, never invented ones.
+        if _inline_ids_outside(answer, [p["chunk_id"] for p in passages]):
+            raise ProviderError("ungrounded_citation", "refusal text names an unsupplied chunk_id")
         return _result("insufficient_evidence", answer.strip(), [])
 
     by_id = {p["chunk_id"]: p for p in passages}
@@ -402,8 +417,7 @@ def _interpret_reply(data, passages):
         # Downgrade: an uncited answer is unsupported, not a provider failure.
         logger.info("answer_question downgraded: answered reply had no sources")
         return _result("insufficient_evidence", NO_SOURCES_MESSAGE, [])
-    inline_unknown = set(_INLINE_CHUNK_ID.findall(answer)) - set(ordered_ids)
-    if inline_unknown:
+    if _inline_ids_outside(answer, ordered_ids):
         raise ProviderError("ungrounded_citation", "answer text names an uncited chunk_id")
     sources = [
         {"chunk_id": i, "document": by_id[i]["document"], "page": by_id[i]["page"]}

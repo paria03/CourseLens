@@ -95,6 +95,32 @@ def build_cases():
     return cases
 
 
+KEY_VARIABLES = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY")
+
+
+def redact(value, secrets):
+    """Replace every configured key inside strings, lists and dicts."""
+    if isinstance(value, str):
+        for secret in secrets:
+            value = value.replace(secret, "[REDACTED]")
+        return value
+    if isinstance(value, list):
+        return [redact(v, secrets) for v in value]
+    if isinstance(value, dict):
+        return {k: redact(v, secrets) for k, v in value.items()}
+    return value
+
+
+def git_dirty():
+    """True if tracked files differ from HEAD, so git_revision alone is not the code."""
+    try:
+        out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"],
+                             cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return bool(out.strip())
+
+
 def git_revision():
     try:
         return subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
@@ -117,6 +143,7 @@ def main(argv=None):
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     counts = {"cases": 0, "status_match": 0, "errors": 0}
+    secrets = [env[k].strip() for k in KEY_VARIABLES if len(env.get(k, "").strip()) >= 8]
     provider = RecordingProvider(env)
     with open(out, "w", encoding="utf-8") as handle:
         for case in build_cases():
@@ -131,13 +158,14 @@ def main(argv=None):
             record.update(passage_ids=[p["chunk_id"] for p in case["passages"]],
                           result=result, raw_reply=provider.last_reply,
                           status_match=match, review=None)
-            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+            handle.write(json.dumps(redact(record, secrets), ensure_ascii=False) + "\n")
             print(f"{case['case_id']}: expected {case['expected_status']}, got "
                   f"{result['status']}{' (' + result['error_type'] + ')' if result['error_type'] else ''}"
                   f"{'' if match else '  <-- MISMATCH'}")
-        handle.write(json.dumps({"summary": counts, "config": config,
-                                 "git_revision": git_revision(),
-                                 "recorded_at": stamp}) + "\n")
+        handle.write(json.dumps(redact({"summary": counts, "config": config,
+                                        "git_revision": git_revision(),
+                                        "git_dirty": git_dirty(),
+                                        "recorded_at": stamp}, secrets)) + "\n")
     print(f"{counts['status_match']}/{counts['cases']} statuses match; "
           f"{counts['errors']} errors. Wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
 

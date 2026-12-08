@@ -367,3 +367,112 @@ class EvidenceFloorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReviewFollowupTests(unittest.TestCase):
+    """Regression tests for Krishna's #42 review findings."""
+
+    # -- calibration guard does not trust folder names
+    def copy_run(self, folder, source, split=None, question_hash=None):
+        import shutil
+        target = Path(folder) / "renamed_dev" / "tfidf"
+        target.mkdir(parents=True)
+        shutil.copy(source / "predictions.csv", target / "predictions.csv")
+        metadata = json.loads((source / "metadata.json").read_text(encoding="utf-8"))
+        if split is not None:
+            metadata["split"] = split
+        if question_hash is not None:
+            metadata["questions"]["sha256"] = question_hash
+        (target / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+        return target.parent
+
+    def test_renamed_heldout_run_is_refused(self):
+        heldout = ROOT / "results" / "issue-15-heldout" / "heldout" / "tfidf"
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                calibrate.calibrate(self.copy_run(folder, heldout))
+
+    def test_heldout_predictions_relabelled_as_development_are_refused(self):
+        heldout = ROOT / "results" / "issue-15-heldout" / "heldout" / "tfidf"
+        import hashlib
+        dev_hash = hashlib.sha256((ROOT / "data" / "questions.csv").read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError, "non-development question IDs"):
+                calibrate.calibrate(self.copy_run(folder, heldout, split="development",
+                                                  question_hash=dev_hash))
+
+    def test_wrong_question_hash_or_missing_metadata_is_refused(self):
+        dev = ROOT / "results" / "issue-15-dev" / "development" / "tfidf"
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError, "questions hash"):
+                calibrate.calibrate(self.copy_run(folder, dev, question_hash="0" * 64))
+        with tempfile.TemporaryDirectory() as folder:
+            run = self.copy_run(folder, dev)
+            (run / "tfidf" / "metadata.json").unlink()
+            with self.assertRaisesRegex(ValueError, "missing run metadata"):
+                calibrate.calibrate(run)
+
+    def test_copied_development_run_still_calibrates(self):
+        dev = ROOT / "results" / "issue-15-dev" / "development" / "tfidf"
+        with tempfile.TemporaryDirectory() as folder:
+            result = calibrate.calibrate(self.copy_run(folder, dev))
+        self.assertEqual(result["methods"]["tfidf"]["floor"], evidence.load_floors()["tfidf"])
+
+    # -- invented IDs in displayed text, both statuses
+    def test_refusal_naming_unsupplied_chunk_is_rejected(self):
+        for text in ("See L03_p37 instead.", "Slide l99_p01 has it.", "Try L3_p7."):
+            with self.subTest(text=text):
+                result = ask("QA07", FakeProvider(reply("insufficient_evidence", text)))
+                self.assertEqual((result["status"], result["error_type"]),
+                                 ("error", "ungrounded_citation"))
+                self.assertNotIn(text, result["answer"])
+
+    def test_refusal_may_name_supplied_chunk(self):
+        result = ask("QA07", FakeProvider(reply("insufficient_evidence",
+                                                "L03_p34 gives Laplace, not add-k.")))
+        self.assertEqual(result["status"], "insufficient_evidence")
+
+    def test_answer_inline_ids_checked_case_insensitively(self):
+        ok = ask("QA01", FakeProvider(reply(answer="See l03_p35.", ids=["L03_p35"])))
+        self.assertEqual(ok["status"], "answered")
+        for text in ("See L3_p37.", "See l03_p33 too."):  # L03_p33 supplied but not cited
+            with self.subTest(text=text):
+                bad = ask("QA01", FakeProvider(reply(answer=text, ids=["L03_p35"])))
+                self.assertEqual(bad["error_type"], "ungrounded_citation")
+
+    # -- credentials
+    def test_truncation_log_never_echoes_block_type_text(self):
+        import io
+        from qa.answering import HttpProvider
+        secret = ENV["ANTHROPIC_API_KEY"]
+
+        class Body(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        body = {"stop_reason": "max_tokens",
+                "content": [{"type": secret}, {"type": "thinking"}],
+                "usage": {"output_tokens": 500}}
+        opener = lambda request, timeout: Body(json.dumps(body).encode())
+        with self.assertLogs("qa.answering", level="WARNING") as logs:
+            answer_question("Q?", case_passages("QA01"), env=ENV, floors={},
+                            provider=HttpProvider(env=ENV, opener=opener))
+        self.assertNotIn(secret, "\n".join(logs.output))
+        self.assertIn("blocks=other,thinking", logs.output[0])
+
+    def test_recorder_redacts_keys_everywhere(self):
+        from qa.record_grounding import redact
+        secret = "sk-ant-secret-value-123"
+        record = {"raw_reply": f'{{"answer": "{secret}"}}',
+                  "result": {"answer": f"key {secret}", "sources": [{"x": secret}]}}
+        cleaned = json.dumps(redact(record, [secret]))
+        self.assertNotIn(secret, cleaned)
+        self.assertIn("[REDACTED]", cleaned)
+
+    # -- provenance
+    def test_recorder_reports_dirty_checkout(self):
+        from qa.record_grounding import git_dirty
+        self.assertIn(git_dirty(), (True, False, None))

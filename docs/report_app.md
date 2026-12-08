@@ -122,6 +122,12 @@ git revision:
 | `qa/runs/grounding_20261207T070026Z.jsonl` | v1 | default | 1500 | 10/13 (QA07, QA11 answered; QA01 timed out) |
 | `qa/runs/grounding_20261207T071725Z.jsonl` | v2 | disabled | 1500 | 13/13 |
 
+Provenance limits: the two v1 runs record `git_revision` `dd8afd1`, but they
+were produced by uncommitted code that was later committed in `8c1258b`. That
+is why their records already contain the `thinking` setting and `raw_reply`
+field, which `dd8afd1` lacks. These three runs do not record whether the
+checkout was dirty. Runs made from now on record `git_dirty`.
+
 The v2 prompt was revised after seeing these same cases, so 13/13 is status
 agreement on exposed development cases, not an independent measure of
 grounded-answer accuracy. A matching status also does not show that an

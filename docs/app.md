@@ -115,15 +115,18 @@ python -m qa.record_grounding   # needs a working key in .env
 
 The recorder writes `qa/runs/grounding_<UTC timestamp>.jsonl`, with one record
 per case containing the expected status, the full result and an empty `review`
-field for Krishna, followed by a summary line with the configuration (never the
-key) and the git revision. A matching status is not proof of grounding: check
+field for Krishna, followed by a summary line with the configuration, the git
+revision and `git_dirty` (whether tracked files differed from that revision).
+Configured API keys are replaced with `[REDACTED]` anywhere in a record,
+including the raw reply. A matching status is not proof of grounding: check
 that each answer is supported by the cited passages.
 
 ### Model thinking
 
 Claude Haiku 5.5 thinks before answering by default, and those tokens count
-toward `COURSELENS_LLM_MAX_TOKENS`. In the first recorded runs this cut off
-short answers (QA07, QA11). `COURSELENS_LLM_THINKING=disabled`, the default,
+toward `COURSELENS_LLM_MAX_TOKENS`. In exploratory runs before the saved ones
+(not kept in `qa/runs/`), thinking used most of a 500-token limit and cut off
+QA07 and QA11 before the JSON reply was complete. `COURSELENS_LLM_THINKING=disabled`, the default,
 sends `thinking: {"type": "disabled"}`; `default` omits the field. It is
 Anthropic-only and recorded in each run's configuration.
 

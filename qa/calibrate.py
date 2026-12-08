@@ -17,9 +17,41 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+DEV_QUESTIONS = ROOT / "data" / "questions.csv"
+HELDOUT_QUESTIONS = ROOT / "data" / "questions_heldout.csv"
 DEFAULT_DEV_DIR = ROOT / "results" / "issue-15-dev" / "development"
 DEFAULT_OUT = Path(__file__).with_name("evidence_floors.json")
 MIN_HITS = 5
+
+
+def _question_ids(path):
+    with open(path, newline="", encoding="utf-8") as handle:
+        return {row["question_id"] for row in csv.DictReader(handle)}
+
+
+def check_development_run(predictions_path):
+    """Refuse anything but a development run, whatever its folder is called.
+
+    The run's metadata.json must say split "development" and record the hash
+    of data/questions.csv, and every predicted question_id must be a
+    development ID and none a held-out ID.
+    """
+    predictions_path = Path(predictions_path)
+    metadata_path = predictions_path.with_name("metadata.json")
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise ValueError(f"{metadata_path}: missing run metadata; cannot confirm split") from None
+    if metadata.get("split") != "development":
+        raise ValueError(f"{metadata_path}: split is {metadata.get('split')!r}, not 'development'")
+    questions = metadata.get("questions")
+    dev_hash = hashlib.sha256(DEV_QUESTIONS.read_bytes()).hexdigest()
+    if not isinstance(questions, dict) or questions.get("sha256") != dev_hash:
+        raise ValueError(f"{metadata_path}: questions hash does not match data/questions.csv")
+    dev_ids, heldout_ids = _question_ids(DEV_QUESTIONS), _question_ids(HELDOUT_QUESTIONS)
+    run_ids = _question_ids(predictions_path)
+    if run_ids & heldout_ids or not run_ids <= dev_ids:
+        raise ValueError(f"{predictions_path}: contains non-development question IDs")
 
 
 def correct_hit_scores(predictions_path):
@@ -37,10 +69,9 @@ def correct_hit_scores(predictions_path):
 
 def calibrate(dev_dir=DEFAULT_DEV_DIR):
     dev_dir = Path(dev_dir)
-    if "heldout" in str(dev_dir).lower():
-        raise ValueError("calibrate on the development split only, never held-out")
     methods = {}
     for predictions in sorted(dev_dir.glob("*/predictions.csv")):
+        check_development_run(predictions)
         method = predictions.parent.name
         scores = correct_hit_scores(predictions)
         entry = {
