@@ -1,1 +1,2 @@
 -r requirements-retrieval.txt
+-r requirements-app.txt
