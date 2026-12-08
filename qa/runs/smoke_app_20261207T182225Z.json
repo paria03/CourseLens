@@ -1,0 +1,249 @@
+{
+  "recorded_at": "20261207T182225Z",
+  "git_revision": "2e69e9f5a4c4794f099861b8b32ed68f1da14a7b",
+  "top_k": 3,
+  "methods": [
+    "keyword",
+    "tfidf",
+    "word_embeddings",
+    "sentence_transformer"
+  ],
+  "search": {
+    "keyword": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p55",
+          "03 - Language Models.pdf",
+          55,
+          5.0
+        ],
+        [
+          "L03_p10",
+          "03 - Language Models.pdf",
+          10,
+          4.0
+        ],
+        [
+          "L03_p43",
+          "03 - Language Models.pdf",
+          43,
+          4.0
+        ]
+      ]
+    },
+    "tfidf": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p55",
+          "03 - Language Models.pdf",
+          55,
+          0.2896
+        ],
+        [
+          "L03_p53",
+          "03 - Language Models.pdf",
+          53,
+          0.2144
+        ],
+        [
+          "L03_p10",
+          "03 - Language Models.pdf",
+          10,
+          0.1964
+        ]
+      ]
+    },
+    "word_embeddings": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p53",
+          "03 - Language Models.pdf",
+          53,
+          0.9679
+        ],
+        [
+          "L03_p04",
+          "03 - Language Models.pdf",
+          4,
+          0.9597
+        ],
+        [
+          "L03_p10",
+          "03 - Language Models.pdf",
+          10,
+          0.9584
+        ]
+      ]
+    },
+    "sentence_transformer": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p55",
+          "03 - Language Models.pdf",
+          55,
+          0.6951
+        ],
+        [
+          "L03_p44",
+          "03 - Language Models.pdf",
+          44,
+          0.6175
+        ],
+        [
+          "L03_p54",
+          "03 - Language Models.pdf",
+          54,
+          0.54
+        ]
+      ]
+    }
+  },
+  "answers": {
+    "QA01": {
+      "question": "For 'I rain' in the toy corpus, what probabilities does the worked Laplace example report before and after smoothing?",
+      "expected_status": "answered",
+      "by_method": {
+        "keyword": {
+          "retrieved": [
+            "L03_p20",
+            "L03_p32",
+            "L03_p33"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The passages do not give a worked Laplace example for 'I rain' with reported before-and-after-smoothing probabilities. L03_p32 gives the add-one formula and the corpus used, and L03_p33 lists partial bigram counts (I→hate: 1, I→like: 2) and asks the student to determine the MLE for 'I rain' as an exercise, but no computed MLE or smoothed value for 'I rain' is stated. L03_p20 gives sentence probabilities for other sentences, not the 'I rain' bigram. Please check the lecture slides after the exercise on page 33 for the solution.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "tfidf": {
+          "retrieved": [
+            "L03_p33",
+            "L03_p31",
+            "L03_p20"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The passages set up the 'I rain' exercise (L03_p33) but do not report any probabilities for 'I rain', either before or after smoothing. The only worked numbers are for the Robin Hood smoothing chart (L03_p31: seen A, B, C at 0.50, 0.35, 0.15 before and 0.43, 0.31, 0.14 after; unseen rising to 0.12), which is a generic chart and not the 'I rain' example. The lecture asks the student to compute the MLE for 'I rain' but the passages do not give its result or a smoothed value for it.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "word_embeddings": {
+          "retrieved": [
+            "L03_p22",
+            "L04_p04",
+            "L03_p40"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The passages mention the toy phrases \"I like rain\" and \"I like faquig\" in the context of Add-k smoothing, but they do not include a worked Laplace example for \"I rain\" or any probability values before or after smoothing for that phrase. The retrieved material does not contain the requested calculation, so I can't report those numbers without guessing. Retrieving the slide that contains the \"I rain\" Laplace worked example would be needed to answer.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "sentence_transformer": {
+          "retrieved": [
+            "L03_p35",
+            "L03_p37",
+            "L03_p20"
+          ],
+          "result": {
+            "status": "answered",
+            "answer": "In the worked Laplace example's table for the bigram \"I rain\", the raw MLE probability is 0.0 and the Laplace-smoothed probability is 0.1. The smoothed value is shown in the table; the passages do not give a separate explanation of how the 0.1 was computed beyond the general additive smoothing formula.",
+            "sources": [
+              {
+                "chunk_id": "L03_p35",
+                "document": "03 - Language Models.pdf",
+                "page": 35
+              },
+              {
+                "chunk_id": "L03_p37",
+                "document": "03 - Language Models.pdf",
+                "page": 37
+              }
+            ],
+            "error_type": null
+          }
+        }
+      }
+    },
+    "QA04": {
+      "question": "What perplexity did the lecture report for GPT-2 on WikiText-103?",
+      "expected_status": "insufficient_evidence",
+      "by_method": {
+        "keyword": {
+          "retrieved": [
+            "L03_p12",
+            "L03_p14",
+            "L03_p15"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The supplied passages cover the chain rule of probability, the sentence-level chain rule, and the Markov assumption for n-gram language models. None of them mention GPT-2, WikiText-103, or any reported perplexity value, so the lecture's perplexity figure for that model cannot be determined from these passages.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "tfidf": {
+          "retrieved": [
+            "L03_p30",
+            "L03_p29",
+            "L03_p40"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The retrieved passages explain what perplexity is and how it is computed, but they do not report any perplexity value for GPT-2 on WikiText-103. The missing information is a lecture slide or passage stating GPT-2's WikiText-103 perplexity result.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "word_embeddings": {
+          "retrieved": [
+            "L03_p06",
+            "L03_p45",
+            "L04_p03"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "None of the supplied passages mention GPT-2, WikiText-103, or any perplexity value. The passages cover Chomsky vs. Jelinek history, a 'date good people' counting example, and spam vs. ham email classification, so the lecture text provided does not contain the reported figure.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "sentence_transformer": {
+          "retrieved": [
+            "L03_p06",
+            "L04_p41",
+            "L03_p29"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The retrieved passages scored below this retrieval method's calibrated evidence floor, so they are too weakly related to answer from. Try rephrasing or another method.",
+            "sources": [],
+            "error_type": null
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "timeout": 30.0,
+    "max_tokens": 1500,
+    "temperature": null,
+    "thinking": "disabled",
+    "prompt_version": "qa-v2-2026-12-06",
+    "configured": true
+  },
+  "failures": []
+}

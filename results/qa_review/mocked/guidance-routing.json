@@ -1,0 +1,208 @@
+{
+  "mode": "mocked",
+  "purpose": "Real TF-IDF retrieval and app routing with an answer input capture stub. No provider response or generated answer.",
+  "base_issue_revision": "211e879088eccb6628a923604844d2b03016e906",
+  "merged_main_revision": "934742c361c1abfcad05d338afc021dab23110f9",
+  "corpus_version": "issue-27-v1",
+  "corpus_sha256": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69",
+  "evidence_floors_sha256": "6f84476b620e28fec0233060fef0842fbd4f73e19dec709155dbee896a21b27a",
+  "retriever": "tfidf",
+  "top_k": 3,
+  "evidence_floor": 0.16311928655371333,
+  "prerequisite_inputs": [
+    {
+      "label": "broad",
+      "question": "Can you explain naive Bayes?",
+      "selected_topic": null
+    },
+    {
+      "label": "selection",
+      "question": "Can you explain naive Bayes?",
+      "selected_topic": "Naive Bayes classification"
+    },
+    {
+      "label": "followup",
+      "question": "How is it smoothed?",
+      "selected_topic": null
+    },
+    {
+      "label": "topic_switch",
+      "question": "Why do we use smoothing?",
+      "selected_topic": null
+    }
+  ],
+  "checks": [
+    {
+      "label": "after_switch",
+      "input": "How is it smoothed?",
+      "prior_context": {
+        "corpus": [
+          "data/chunks.csv",
+          "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69"
+        ],
+        "method": "tfidf",
+        "anchor_question": "Why do we use smoothing?",
+        "topic": "Good-Turing smoothing",
+        "followups_used": 0,
+        "last_source_ids": [
+          "L03_p44",
+          "L03_p55",
+          "L03_p31"
+        ]
+      },
+      "status": "ok",
+      "mode": "followup",
+      "retrieval_query": "How is it smoothed? use smoothing Good-Turing smoothing",
+      "reset_reason": null,
+      "ranked_results": [
+        {
+          "rank": 1,
+          "chunk_id": "L03_p44",
+          "document": "03 - Language Models.pdf",
+          "page": 44,
+          "score": 0.1802108253823196
+        },
+        {
+          "rank": 2,
+          "chunk_id": "L03_p46",
+          "document": "03 - Language Models.pdf",
+          "page": 46,
+          "score": 0.09220650657570181
+        },
+        {
+          "rank": 3,
+          "chunk_id": "L03_p47",
+          "document": "03 - Language Models.pdf",
+          "page": 47,
+          "score": 0.028995924052871345
+        }
+      ],
+      "qa_question": "How is it smoothed? (Follow-up to: \"Why do we use smoothing?\"; topic: Good-Turing smoothing)",
+      "history": null,
+      "supplied_passages": [
+        {
+          "chunk_id": "L03_p44",
+          "document": "03 - Language Models.pdf",
+          "page": 44,
+          "text": "Other smoothing techniques Hot take Additive smoothing is not good enough for real language models. Other smoothing techniques Good-Turing Absolute Discounting Kneser-Ney Nc = frequency of frequency of c — eg. Sam I am. I am Sam. I do not eat ... i 3 am 2 sam 2 do 1 eat 1 not 1 N1 = 3 N2 = 2 N3 = 1 The two tables connect token counts and counts of counts: do, eat and not occur once (N_1=3); am and sam occur twice (N_2=2); i occurs three times (N_3=1).",
+          "score": 0.1802108253823196,
+          "slide_title": "Other smoothing techniques",
+          "section": "Perplexity / Smoothing",
+          "topic": "Good-Turing smoothing"
+        },
+        {
+          "chunk_id": "L03_p46",
+          "document": "03 - Language Models.pdf",
+          "page": 46,
+          "text": "Good-Turing estimates. Estimate the total probability for unseen categories as P*_GT = N_1 / N, shown as 3/18. For an observed type with count c, the adjusted count is c* = (c + 1) × N_(c+1) / N_c. For design students, c = 1, N_c = 3, and N_(c+1) = 1. The maximum likelihood estimate is 1/18. The adjusted count is 2/3 and the new probability in the example is (2/3) / 18. The slide uses the same 18-request table as the preceding example. Good-Turing formulas in LaTeX: \\(P^*_{GT}=\\frac{N_1}{N}\\) for the total unseen mass and \\(c^*=\\frac{(c+1)N_{c+1}}{N_c}\\) for the adjusted observed count. N_c counts types with frequency c, and N is the total count.",
+          "score": 0.09220650657570181,
+          "slide_title": "Good-Turing estimates",
+          "section": "Perplexity / Smoothing",
+          "topic": "Good-Turing smoothing"
+        },
+        {
+          "chunk_id": "L03_p47",
+          "document": "03 - Language Models.pdf",
+          "page": 47,
+          "text": "Missing good solutions...? Some counts are unreliable and N_(c+1) may be missing. The frequency-of-frequencies chart shows observed bars and a fitted curve used to estimate missing values. Language phenomena like these follow a power law, so the slide proposes replacing missing frequency with a best-fit estimate.",
+          "score": 0.028995924052871345,
+          "slide_title": "Missing good solutions...?",
+          "section": "Perplexity / Smoothing",
+          "topic": "Good-Turing smoothing"
+        }
+      ],
+      "provider_eligible_passage_ids": [
+        "L03_p44"
+      ],
+      "below_floor_passage_ids": [
+        "L03_p46",
+        "L03_p47"
+      ],
+      "routing_review": "pass",
+      "model_response": null
+    },
+    {
+      "label": "fresh_session",
+      "input": "How is it smoothed?",
+      "prior_context": null,
+      "status": "ok",
+      "mode": "new",
+      "retrieval_query": "How is it smoothed?",
+      "reset_reason": null,
+      "ranked_results": [
+        {
+          "rank": 1,
+          "chunk_id": "L03_p03",
+          "document": "03 - Language Models.pdf",
+          "page": 3,
+          "score": 0.2236352366088609
+        },
+        {
+          "rank": 2,
+          "chunk_id": "L04_p25",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 25,
+          "score": 0.1891403457952316
+        },
+        {
+          "rank": 3,
+          "chunk_id": "L04_p26",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 26,
+          "score": 0.12699715174316836
+        }
+      ],
+      "qa_question": "How is it smoothed?",
+      "history": null,
+      "supplied_passages": [
+        {
+          "chunk_id": "L03_p03",
+          "document": "03 - Language Models.pdf",
+          "page": 3,
+          "text": "Problem: you said ... what? A given audio sequence, transcribed, sounds like one of these: How to recognise speech? How to wreck a nice beach? Which is the real utterance? (How do you know?)",
+          "score": 0.2236352366088609,
+          "slide_title": "Problem: you said ... what?",
+          "section": "Language Models",
+          "topic": "Language model basics"
+        },
+        {
+          "chunk_id": "L04_p25",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 25,
+          "text": "Problem: it works ... only sometimes You've built a Naive Bayes classifier It works well if the language is simple It fails on negations, multi-word expressions, etc.",
+          "score": 0.1891403457952316,
+          "slide_title": "Problem: it works ... only sometimes",
+          "section": "Logistic Regression",
+          "topic": "Classifier comparison"
+        },
+        {
+          "chunk_id": "L04_p26",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 26,
+          "text": "Naive Bayes classifier works. Bayesian classifiers are fast, simple, and robust for many tasks, but the independence assumption can obscure word combinations. The slide labels \"The movie was solid.\" positive (1) and \"The movie was not solid.\" negative (0). It illustrates how treating \"not\" and \"solid\" independently can down-weight the negation in \"not solid\" and how multi-word expressions can confuse the model.",
+          "score": 0.12699715174316836,
+          "slide_title": "Naive Bayes classifier works",
+          "section": "Logistic Regression",
+          "topic": "Classifier comparison"
+        }
+      ],
+      "provider_eligible_passage_ids": [
+        "L03_p03",
+        "L04_p25"
+      ],
+      "below_floor_passage_ids": [
+        "L04_p26"
+      ],
+      "routing_review": "pass",
+      "model_response": null
+    }
+  ],
+  "routing_passes": {
+    "count": 2,
+    "denominator": 2
+  },
+  "model_responses": {
+    "count": 0,
+    "denominator": 2
+  }
+}
