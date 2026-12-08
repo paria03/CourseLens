@@ -338,3 +338,14 @@ python -m unittest tests.test_qa_followups -v
 `MIN_BROAD_TOPICS = 3`, `MAX_OPTIONS = 4`, `BROAD_DEPTH = 10`). Broad and
 follow-up detection are rule-based, so an unusual phrasing may be searched as an
 ordinary question; the student can always type a fuller question.
+
+
+### Answer support check (release candidate #48)
+
+An answered draft gets a second model call that checks its claims against
+only its cited eligible passages. If rejected, a local insufficient-evidence
+message is shown; if the check fails or returns malformed data, an error is
+shown. The unverified draft is never displayed. Model-written refusals also
+use a fixed local message. This adds latency and provider cost and reduces
+risk; a model check does not guarantee factual support. The slides remain
+visible for the student to inspect.

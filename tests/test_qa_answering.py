@@ -39,6 +39,9 @@ class FakeProvider:
         self.calls.append((system, user, settings))
         if self.error:
             raise self.error
+        from qa.prompts import SUPPORT_CHECK_PROMPT
+        if system == SUPPORT_CHECK_PROMPT:
+            return '{"supported": true}'
         return self.reply
 
 
@@ -233,6 +236,9 @@ class HttpProviderTests(unittest.TestCase):
         seen = {}
 
         def opener(request, timeout):
+            body = json.loads(request.data)
+            if body.get("system") == answering.SUPPORT_CHECK_PROMPT:
+                return FakeResponse(json.dumps({"content": [{"type": "text", "text": '{"supported": true}'}]}).encode())
             seen.update(url=request.full_url, timeout=timeout,
                         headers={k.lower(): v for k, v in request.header_items()},
                         body=json.loads(request.data))
@@ -255,6 +261,9 @@ class HttpProviderTests(unittest.TestCase):
         seen = {}
 
         def opener(request, timeout):
+            body = json.loads(request.data)
+            if body["messages"][0]["content"] == answering.SUPPORT_CHECK_PROMPT:
+                return FakeResponse(json.dumps({"choices": [{"message": {"content": '{"supported": true}'}}]}).encode())
             seen.update(url=request.full_url, timeout=timeout, body=json.loads(request.data),
                         auth=request.get_header("Authorization"))
             return FakeResponse(json.dumps(

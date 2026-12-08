@@ -84,7 +84,7 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v4-2026-12-08` (live regression gate failed; see `qa/prompts.py` and
+uses `qa-v5-2026-12-08` (separate support check, pending live validation; see `qa/prompts.py` and
 bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -288,3 +288,36 @@ All V3 failures remain recorded. Prompt tightening alone has not resolved
 #48; keep the PR draft and #23 unfrozen. Angelina's QA-owner review and
 Krishna's independent claim review are requested before deciding the next
 correction. No held-out QA performance or complete fix is claimed.
+
+
+### V5: check draft support before display
+
+V3 and V4 instruction changes alone did not resolve the grounding failures.
+V5 adds a separate model call after source validation. The checker receives
+the question, draft answer and only the cited eligible passages. It must
+approve every claim; an unsupported draft becomes a fixed local refusal.
+Malformed decisions and checker/provider failures return an error without
+showing the draft. The checker never rewrites an answer or changes retrieval.
+Model-written refusals are replaced by a fixed local message so they cannot
+invent facts about missing slides. No new public QA fields are introduced.
+
+This normally means two API calls per answered draft, with additional latency
+and cost. Each call has the existing timeout/token settings. A model checker
+can itself be wrong; this is a safeguard, not a guarantee or independent human
+assessment. Corpus, floors and historical recordings remain unchanged.
+The recorder now retains both calls while keeping `raw_reply` as the original
+draft. Exact checker prompts and replies must be included in new run evidence.
+
+Before any V5 live call: repeat the same 15 end-to-end scenarios (three
+fresh-context TF-IDF top-3 conversations, each followed by QA02 and QA04),
+then replay the exact recorded V2 classifier-break draft and V4 call-3
+zero-probability draft through the checker. No regeneration for the replays.
+Maximum 32 live calls: 15 generations, up to 15 checks, and 2 replay checks;
+29 expected when the unsupported controls refuse immediately. Haiku 5.5,
+thinking disabled, max_tokens 1500, timeout 30s. Preserve all attempts, with
+no retries or extra repetitions after seeing outcomes. The replay checks must
+reject both known bad drafts; formula controls must remain answered and
+supported. Review every displayed answer/refusal and its eligible citations.
+This is exposed regression evidence. Angelina and Krishna must review before
+release; clean revision and exact inputs are recorded by
+`qa/runs/v5_regression_20261208/reproduce.py`.

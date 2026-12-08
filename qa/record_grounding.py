@@ -50,11 +50,18 @@ class RecordingProvider(HttpProvider):
     def __init__(self, env):
         super().__init__(env=env)
         self.last_reply = None
+        self.calls = []
 
     def complete(self, system, user, settings):
-        self.last_reply = None
-        self.last_reply = super().complete(system, user, settings)
-        return self.last_reply
+        call = {"system_prompt": system, "user_message": user,
+                "settings": {k: v for k, v in settings.items() if k != "key_env"},
+                "raw_reply": None}
+        self.calls.append(call)
+        reply = super().complete(system, user, settings)
+        call["raw_reply"] = reply
+        if len(self.calls) == 1:
+            self.last_reply = reply  # preserve the draft, not the support decision
+        return reply
 
 
 def load_dotenv(path):
@@ -154,6 +161,7 @@ def main(argv=None):
     with open(out, "w", encoding="utf-8") as handle:
         for case in build_cases():
             provider.last_reply = None
+            provider.calls = []
             result = answer_question(case["question"], case["passages"], env=env, floors={},
                                      provider=provider)
             match = result["status"] == case["expected_status"]
@@ -163,6 +171,7 @@ def main(argv=None):
             record = {k: v for k, v in case.items() if k != "passages"}
             record.update(passage_ids=[p["chunk_id"] for p in case["passages"]],
                           result=result, raw_reply=provider.last_reply,
+                          provider_calls=provider.calls,
                           status_match=match, review=None)
             handle.write(json.dumps(redact(record, secrets), ensure_ascii=False) + "\n")
             print(f"{case['case_id']}: expected {case['expected_status']}, got "

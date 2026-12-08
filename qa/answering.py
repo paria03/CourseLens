@@ -1,7 +1,7 @@
 """Grounded answers from retrieved passages (issue #10).
 
 answer_question() sends the question and the caller's passages to one LLM
-provider and returns {"status", "answer", "sources", "error_type"}. It never
+provider, checks draft support in a separate call, and returns {"status", "answer", "sources", "error_type"}. It never
 searches, changes retrieval method or corpus, or falls back to general
 knowledge. Every returned source is checked in code against the supplied
 passages. Provider and model come from environment variables (see
@@ -22,7 +22,8 @@ import urllib.error
 import urllib.request
 
 from qa.evidence import apply_floor, load_floors
-from qa.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_user_message
+from qa.prompts import (PROMPT_VERSION, SYSTEM_PROMPT, SUPPORT_CHECK_PROMPT,
+                        build_user_message, build_support_message)
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +92,9 @@ BELOW_FLOOR_MESSAGE = ("The retrieved passages scored below this retrieval metho
 
 NO_SOURCES_MESSAGE = ("The model gave an answer without citing any lecture passage, so it "
                       "is not shown. The retrieved passages may not cover this question.")
+
+UNSUPPORTED_ANSWER_MESSAGE = ("The supplied lecture passages do not cover this question "
+                              "in enough detail to give a supported answer.")
 
 # Chunk-id-shaped tokens (e.g. L03_p15) written inside the answer text.
 # Anything shaped like a lecture chunk ID: "L" + digits + "_" + a suffix, so
@@ -453,8 +457,9 @@ def answer_question(question, passages, history=None, *, method=None, floors=Non
                   each one validated against the supplied passages
       error_type  one of ERROR_TYPES when status is "error", else None
 
-    history must be None or empty: follow-up history (#18) needs an agreed
-    schema first.
+    history must be None or empty. The app makes follow-up questions self-contained
+    without sending previous generated answers. Answered drafts need a second
+    provider call for support checking; refusals use a fixed local message.
 
     method (optional, #11) names the retrieval method that produced passages.
     When given, passages scoring below that method's calibrated evidence floor
@@ -481,7 +486,27 @@ def answer_question(question, passages, history=None, *, method=None, floors=Non
         reply = client.complete(SYSTEM_PROMPT, build_user_message(question, passages), settings)
         if not isinstance(reply, str):
             raise ProviderError("invalid_response", "reply is not text")
-        return _interpret_reply(_parse_model_json(reply), passages)
+        result = _interpret_reply(_parse_model_json(reply), passages)
+        if result["status"] != "answered":
+            # Do not display model-written refusals: they can invent missing
+            # slides or background facts even when the refusal is appropriate.
+            if result["status"] == "insufficient_evidence":
+                result["answer"] = UNSUPPORTED_ANSWER_MESSAGE
+            return result
+
+        cited_ids = {source["chunk_id"] for source in result["sources"]}
+        cited_passages = [p for p in passages if p["chunk_id"] in cited_ids]
+        check = client.complete(SUPPORT_CHECK_PROMPT,
+                                build_support_message(question, result["answer"], cited_passages),
+                                settings)
+        if not isinstance(check, str):
+            raise ProviderError("invalid_response", "support check is not text")
+        decision = _parse_model_json(check)
+        if set(decision) != {"supported"} or type(decision["supported"]) is not bool:
+            raise ProviderError("invalid_response", "invalid support decision")
+        if not decision["supported"]:
+            return _result("insufficient_evidence", UNSUPPORTED_ANSWER_MESSAGE, [])
+        return result
     except ProviderError as error:
         # Log the category only: never the key, prompt, passages or provider body.
         # detail is fixed text written in this module (e.g. "HTTP 400", "empty

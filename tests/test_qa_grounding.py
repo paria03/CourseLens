@@ -52,6 +52,9 @@ class FakeProvider:
         self.calls.append(user)
         if self.error:
             raise self.error
+        from qa.prompts import SUPPORT_CHECK_PROMPT
+        if system == SUPPORT_CHECK_PROMPT:
+            return '{"supported": true}'
         return self.reply
 
 
