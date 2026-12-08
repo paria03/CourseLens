@@ -1,7 +1,8 @@
 """Grounded answers from retrieved passages (issue #10).
 
 answer_question() sends the question and the caller's passages to one LLM
-provider, checks draft support in a separate call, and returns {"status", "answer", "sources", "error_type"}. It never
+provider, checks draft support in a separate call, and returns
+{"status", "answer", "sources", "error_type"}. It never
 searches, changes retrieval method or corpus, or falls back to general
 knowledge. Every returned source is checked in code against the supplied
 passages. Provider and model come from environment variables (see
@@ -93,8 +94,8 @@ BELOW_FLOOR_MESSAGE = ("The retrieved passages scored below this retrieval metho
 NO_SOURCES_MESSAGE = ("The model gave an answer without citing any lecture passage, so it "
                       "is not shown. The retrieved passages may not cover this question.")
 
-UNSUPPORTED_ANSWER_MESSAGE = ("The supplied lecture passages do not cover this question "
-                              "in enough detail to give a supported answer.")
+UNSUPPORTED_ANSWER_MESSAGE = ("I could not verify an answer against the supplied lecture "
+                              "passages. You can review the retrieved slides below.")
 
 # Chunk-id-shaped tokens (e.g. L03_p15) written inside the answer text.
 # Anything shaped like a lecture chunk ID: "L" + digits + "_" + a suffix, so
@@ -502,7 +503,9 @@ def answer_question(question, passages, history=None, *, method=None, floors=Non
         if not isinstance(check, str):
             raise ProviderError("invalid_response", "support check is not text")
         decision = _parse_model_json(check)
-        if set(decision) != {"supported"} or type(decision["supported"]) is not bool:
+        if (set(decision) != {"reason", "supported"}
+                or not isinstance(decision["reason"], str) or not decision["reason"].strip()
+                or type(decision["supported"]) is not bool):
             raise ProviderError("invalid_response", "invalid support decision")
         if not decision["supported"]:
             return _result("insufficient_evidence", UNSUPPORTED_ANSWER_MESSAGE, [])

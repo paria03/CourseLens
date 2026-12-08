@@ -41,7 +41,7 @@ class FakeProvider:
             raise self.error
         from qa.prompts import SUPPORT_CHECK_PROMPT
         if system == SUPPORT_CHECK_PROMPT:
-            return '{"supported": true}'
+            return '{"reason": "The supplied passages support the claims.", "supported": true}'
         return self.reply
 
 
@@ -120,7 +120,7 @@ class AnswerTests(unittest.TestCase):
                                              "The passages do not cover this.", [])))
         self.assertEqual(result["status"], "insufficient_evidence")
         self.assertEqual(result["sources"], [])
-        self.assertIn("do not cover", result["answer"])
+        self.assertIn("could not verify", result["answer"])
 
     def test_insufficient_evidence_must_have_explicitly_empty_sources(self):
         cited = reply("insufficient_evidence", "Not covered.", ["L03_p15"])
@@ -238,7 +238,7 @@ class HttpProviderTests(unittest.TestCase):
         def opener(request, timeout):
             body = json.loads(request.data)
             if body.get("system") == answering.SUPPORT_CHECK_PROMPT:
-                return FakeResponse(json.dumps({"content": [{"type": "text", "text": '{"supported": true}'}]}).encode())
+                return FakeResponse(json.dumps({"content": [{"type": "text", "text": '{"reason": "The supplied passages support the claims.", "supported": true}'}]}).encode())
             seen.update(url=request.full_url, timeout=timeout,
                         headers={k.lower(): v for k, v in request.header_items()},
                         body=json.loads(request.data))
@@ -263,7 +263,7 @@ class HttpProviderTests(unittest.TestCase):
         def opener(request, timeout):
             body = json.loads(request.data)
             if body["messages"][0]["content"] == answering.SUPPORT_CHECK_PROMPT:
-                return FakeResponse(json.dumps({"choices": [{"message": {"content": '{"supported": true}'}}]}).encode())
+                return FakeResponse(json.dumps({"choices": [{"message": {"content": '{"reason": "The supplied passages support the claims.", "supported": true}'}}]}).encode())
             seen.update(url=request.full_url, timeout=timeout, body=json.loads(request.data),
                         auth=request.get_header("Authorization"))
             return FakeResponse(json.dumps(

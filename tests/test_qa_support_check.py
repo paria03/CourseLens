@@ -37,7 +37,7 @@ class SupportCheckTests(unittest.TestCase):
         return answer_question("Why smoothing?", passages, provider=provider, env=ENV, floors={})
 
     def test_rejected_draft_is_never_returned(self):
-        provider = ScriptedProvider(draft(), '{"supported": false}')
+        provider = ScriptedProvider(draft(), '{"reason": "The draft adds a consequence absent from the passages.", "supported": false}')
         result = self.ask(provider)
         self.assertEqual(result["status"], "insufficient_evidence")
         self.assertEqual(result["answer"], UNSUPPORTED_ANSWER_MESSAGE)
@@ -46,7 +46,7 @@ class SupportCheckTests(unittest.TestCase):
         self.assertEqual(len(provider.calls), 2)
 
     def test_check_sees_only_cited_eligible_evidence(self):
-        provider = ScriptedProvider(draft(), '{"supported": false}')
+        provider = ScriptedProvider(draft(), '{"reason": "The draft adds a consequence absent from the passages.", "supported": false}')
         self.ask(provider)
         system, payload, settings = provider.calls[1]
         self.assertEqual(system, SUPPORT_CHECK_PROMPT)
@@ -57,13 +57,13 @@ class SupportCheckTests(unittest.TestCase):
 
     def test_supported_answer_and_sources_are_preserved(self):
         text = PASSAGES[0]["text"]
-        result = self.ask(ScriptedProvider(draft(text), '{"supported": true}'))
+        result = self.ask(ScriptedProvider(draft(text), '{"reason": "The supplied passages support the claims.", "supported": true}'))
         self.assertEqual(result["status"], "answered")
         self.assertEqual(result["answer"], text)
         self.assertEqual(result["sources"][0]["chunk_id"], "L03_p55")
 
     def test_invalid_check_never_exposes_the_draft(self):
-        for bad in ('{"supported": "false"}', '{"supported": 1}', '{}',
+        for bad in ('{"supported": "false"}', '{"supported": 1}', '{"supported": true}', '{"reason": "", "supported": true}', '{}',
                     '{"supported": true, "extra": "x"}', 'not JSON', None):
             with self.subTest(bad=bad):
                 result = self.ask(ScriptedProvider(draft(), bad))
@@ -96,12 +96,12 @@ class RecordingTests(unittest.TestCase):
         from qa.record_grounding import RecordingProvider
         provider = RecordingProvider(ENV)
         original = draft(PASSAGES[0]["text"])
-        with patch.object(HttpProvider, "complete", side_effect=[original, '{"supported": true}']):
+        with patch.object(HttpProvider, "complete", side_effect=[original, '{"reason": "The supplied passages support the claims.", "supported": true}']):
             result = answer_question("Why smoothing?", PASSAGES, provider=provider, env=ENV, floors={})
         self.assertEqual(result["status"], "answered")
         self.assertEqual(provider.last_reply, original)
         self.assertEqual(len(provider.calls), 2)
-        self.assertEqual(provider.calls[1]["raw_reply"], '{"supported": true}')
+        self.assertEqual(provider.calls[1]["raw_reply"], '{"reason": "The supplied passages support the claims.", "supported": true}')
         self.assertNotIn("key_env", provider.calls[1]["settings"])
 
 

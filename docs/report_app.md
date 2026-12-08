@@ -84,7 +84,7 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v5-2026-12-08` (separate support check, pending live validation; see `qa/prompts.py` and
+uses `qa-v6-2026-12-08` (separate support check, pending live validation; see `qa/prompts.py` and
 bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -328,3 +328,23 @@ both known bad drafts, but also all six selection/follow-up drafts and two of
 three supported formula controls. It fails acceptance because of over-refusal.
 [All V5 attempts and initial assessment](../qa/runs/v5_regression_20261208/README.md)
 are preserved; no extra repetitions were run to seek preferred outcomes.
+
+
+### V6: distinguish unsupported additions from permitted calculations
+
+The V5 checker was too restrictive. V6 explicitly accepts ordinary paraphrases
+and calculations from supplied rules and values, and asks for an evidence-based
+reason before its boolean decision. It must still reject a specific unstated
+claim; the application requires both a nonempty reason and a boolean decision.
+Reasons are retained for review, not displayed as student answers. The earlier
+V5 rejections remain recorded and are not relabelled as successes.
+
+Predetermined V6 plan, before live calls: the same 15 end-to-end scenarios and
+two exact bad-draft replays, same order and maximum 32 actual calls (29 expected),
+no retries or extra repetitions, Haiku 5.5, thinking disabled, max_tokens 1500,
+timeout 30s. Both bad drafts must be withheld, all three formula controls must
+remain answered with supported 35% calculations, unsupported controls must
+refuse, and displayed selections/follow-ups/topic switches must be judged for
+support and useful coverage. Run from a clean committed revision using
+`qa/runs/v6_regression_20261208/reproduce.py`; retain all prior artifacts.
+These are exposed regression checks; independent review remains required.
