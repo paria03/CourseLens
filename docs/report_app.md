@@ -181,9 +181,9 @@ insufficient. Also retain the supported formula and corpus-unsupported
 controls so the change is not accepted merely because it refuses everything.
 
 These cases have already been exposed. New runs are regression evidence,
-not a fresh held-out QA accuracy estimate. Live retesting is pending local
-provider configuration; no new provider results are claimed here. A prompt
-instruction alone cannot guarantee semantic support for future answers.
+not a fresh held-out QA accuracy estimate. Live regression results are recorded below and include a persistent
+grounding failure. The candidate is not a confirmed fix. A prompt instruction
+alone cannot guarantee semantic support for future answers.
 
 
 ### Predetermined live regression plan
@@ -213,3 +213,37 @@ The v3 wording was developed **after seeing the exposed failures**, including
 over-refusal; they cannot establish generalization or held-out QA accuracy.
 Krishna's independent claim-support assessment remains required before the
 release owner treats the grounding gate as resolved.
+
+
+### V3 live regression results — December 8, 2026
+
+All 15 predeclared calls completed against clean revision
+`427f2e1c141652423d0e1b7f5f9589387248cf8e`, with the fixed configuration above
+and unchanged corpus/retrieval/floors. No retry or extra repetition was made.
+[Full evidence and reproduction runner](../qa/runs/v3_regression_20261208T184423Z/README.md)
+
+| Initial claim-level assessment | Result |
+| --- | ---: |
+| Topic-selection answers supported | 3/3 |
+| Naive Bayes smoothing follow-ups supported | 3/3 |
+| Smoothing topic-switch answers supported | 2/3 |
+| QA02 formula controls supported | 3/3 |
+| QA04 unsupported controls appropriately refused | 3/3 |
+| Exact returned source metadata | 25/25 |
+| Provider errors | 0/15 |
+
+The **release gate remains failed**. The second topic-switch reply again says
+unseen training sequences “would otherwise get zero probability,” beyond the
+actual eligible L03_p44/L03_p55 evidence. Its L03_p55 citation is real but does
+not support the extra claim. The other two topic-switch replies avoided that
+consequence, and all three follow-ups avoided the previous broader classifier
+failure claim. All 15 statuses matched the expected answer/refusal states;
+that must not be confused with support: one of the 12 answered replies still
+contains an unsupported claim.
+
+This is an initial assistant-assisted assessment, pending Krishna's independent
+claim/citation review. The cases were exposed and informed prompt development;
+these counts do not estimate held-out QA accuracy or establish generalization.
+Original v1/v2 recordings and their final judgments remain unchanged. Keep
+PR #49 draft and #48/#23 open; this prompt-only change is not yet a successful
+release fix.
