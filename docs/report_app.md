@@ -84,7 +84,7 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v10-2026-12-08` (separate Sonnet support check, pending live validation; see `qa/prompts.py` and
+uses `qa-v11-2026-12-08` (checked evidence quotations, pending live validation; see `qa/prompts.py` and
 bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -157,7 +157,11 @@ Anthropic, 0 for OpenAI; no tools), prompt-injection passages, keys never appear
 retrieval feeding QA.
 
 
-## Release candidate: claim scope (issue #48, release gate #23)
+## Release grounding history (issue #48, release gate #23)
+
+Current candidate: V11 below. V3–V10 are preserved development attempts,
+including failed prompt changes and model-checker judgments. They are not
+claims about the current implementation.
 
 The candidate prompt `qa-v3-2026-12-08` addresses the two conversation
 failures reviewed under #16. It asks for the smallest supported answer,
@@ -467,3 +471,40 @@ V10 at `9e18778`: 30 calls, no HTTP/provider errors, but the classifier-break
 and causal replays were accepted. A prose-only formula-check reply became an
 invalid_response error, so formula controls answered 2/3. The gate failed.
 [All V10 evidence](../qa/runs/v10_regression_20261208/README.md) remains intact.
+
+
+### V11: build the displayed answer from validated evidence
+
+Model approval still allowed extra explanations. V11 therefore changes what
+can be displayed: Sonnet selects literal quotations from cited eligible
+passages, and `qa/evidence_answer.py` verifies each quotation's exact text and
+source ID. The app returns only those checked quotations, plus optional
+locally computed arithmetic. It never returns the original draft or a
+checker-written explanation. This deliberately trades free paraphrases for
+conservative quoted answers; relevance and context still require human review.
+
+For calculations, a full arithmetic expression must occur in a quoted rule,
+all supplied values must occur in the selected evidence, and code computes
+the result with only +, -, *, / and parentheses. No Python eval/functions,
+powers or attribute access are permitted. Symbol-to-value mapping remains a
+semantic responsibility and must be reviewed. A malformed quote or calculation
+returns an error without displaying the draft. Local refusal messages remain.
+
+Anthropic selection requests a strict JSON schema using
+[`output_config.format`](https://platform.claude.com/docs/en/build-with-claude/structured-outputs);
+a separate schema-only configuration probe succeeded and is retained. The
+public response fields, corpus, retrieval, floors and prior artifacts stay
+unchanged. Draft Haiku and selector Sonnet settings/costs remain as documented.
+
+Before any V11 regression call: same 15 end-to-end scenarios and the three
+exact V2/V4/V7 bad-draft replays, same ordering, max 33 calls (normally 30).
+Haiku 5.5 drafts with thinking disabled; Sonnet 5.5 selects quotations with
+`between_tools`; max_tokens 1500, timeout 30s each. Clean committed revision,
+no retries or extra repetitions. All original unsupported additions must be
+absent from replay outputs: a smaller supported quoted answer is acceptable,
+and whole-answer refusal is not required. All three formula controls must
+return supported 0.35 calculations, unsupported controls must refuse, and
+every displayed quotation/calculation/source must be checked. Retain all
+V3–V10 failures. These are exposed regressions, not held-out accuracy.
+Runner: `qa/runs/v11_regression_20261208/reproduce.py`. Angelina's owner review
+and Krishna's independent semantic assessment remain required before release.

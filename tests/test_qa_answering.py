@@ -41,7 +41,8 @@ class FakeProvider:
             raise self.error
         from qa.prompts import SUPPORT_CHECK_PROMPT
         if system == SUPPORT_CHECK_PROMPT:
-            return '{"reason": "The supplied passages support the claims.", "supported": true}'
+            payload = json.loads(user[user.index("{"):])
+            return json.dumps({"status": "answered", "quotes": payload["passages"], "calculation": None})
         return self.reply
 
 
@@ -70,7 +71,7 @@ class AnswerTests(unittest.TestCase):
     def test_answered_with_validated_sources(self):
         result = self.ask(FakeProvider(reply()))
         self.assertEqual(result["status"], "answered")
-        self.assertEqual(result["answer"], "Smoothing avoids zero probabilities.")
+        self.assertEqual(result["answer"], "“" + PASSAGES[0]["text"] + "”")
         self.assertEqual(result["sources"], [
             {"chunk_id": "L03_p15", "document": "03 - Language Models.pdf", "page": 15}])
         self.assertIsNone(result["error_type"])
@@ -238,7 +239,9 @@ class HttpProviderTests(unittest.TestCase):
         def opener(request, timeout):
             body = json.loads(request.data)
             if body.get("system") == answering.SUPPORT_CHECK_PROMPT:
-                return FakeResponse(json.dumps({"content": [{"type": "text", "text": '{"reason": "The supplied passages support the claims.", "supported": true}'}]}).encode())
+                payload = json.loads(body["messages"][0]["content"])
+                evidence = json.dumps({"status": "answered", "quotes": payload["passages"], "calculation": None})
+                return FakeResponse(json.dumps({"content": [{"type": "text", "text": evidence}]}).encode())
             seen.update(url=request.full_url, timeout=timeout,
                         headers={k.lower(): v for k, v in request.header_items()},
                         body=json.loads(request.data))
@@ -263,7 +266,9 @@ class HttpProviderTests(unittest.TestCase):
         def opener(request, timeout):
             body = json.loads(request.data)
             if body["messages"][0]["content"] == answering.SUPPORT_CHECK_PROMPT:
-                return FakeResponse(json.dumps({"choices": [{"message": {"content": '{"reason": "The supplied passages support the claims.", "supported": true}'}}]}).encode())
+                payload = json.loads(body["messages"][1]["content"])
+                evidence = json.dumps({"status": "answered", "quotes": payload["passages"], "calculation": None})
+                return FakeResponse(json.dumps({"choices": [{"message": {"content": evidence}}]}).encode())
             seen.update(url=request.full_url, timeout=timeout, body=json.loads(request.data),
                         auth=request.get_header("Authorization"))
             return FakeResponse(json.dumps(

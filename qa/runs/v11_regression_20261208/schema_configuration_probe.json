@@ -1,0 +1,135 @@
+{
+  "purpose": "One configuration-only structured-output probe; not a benchmark scenario.",
+  "model": "claude-sonnet-5-5",
+  "thinking": "between_tools",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "answered",
+          "insufficient_evidence"
+        ]
+      },
+      "quotes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "chunk_id": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "chunk_id",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "calculation": {
+        "anyOf": [
+          {
+            "type": "null"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "formula": {
+                "type": "string"
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "rule_quote": {
+                "type": "object",
+                "properties": {
+                  "chunk_id": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "chunk_id",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "formula",
+              "values",
+              "rule_quote"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "required": [
+      "status",
+      "quotes",
+      "calculation"
+    ],
+    "additionalProperties": false
+  },
+  "prompt": "Return insufficient_evidence, empty quotes, and null calculation.",
+  "result": {
+    "status": 200,
+    "body": {
+      "model": "claude-sonnet-5-5",
+      "id": "msg_011Chq9Lqq5FoBesXStxFViC",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"status\":\"insufficient_evidence\",\"quotes\":[],\"calculation\":null}"
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 744,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 28,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "diagnostics": null
+    }
+  }
+}

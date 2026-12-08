@@ -1,7 +1,7 @@
 """Grounded answers from retrieved passages (issue #10).
 
 answer_question() sends the question and the caller's passages to one LLM
-provider, checks draft support in a separate call, and returns
+provider, selects literal evidence in a separate call, and returns
 {"status", "answer", "sources", "error_type"}. It never
 searches, changes retrieval method or corpus, or falls back to general
 knowledge. Every returned source is checked in code against the supplied
@@ -23,8 +23,9 @@ import urllib.error
 import urllib.request
 
 from qa.evidence import apply_floor, load_floors
+from qa.evidence_answer import build_evidence_answer
 from qa.prompts import (PROMPT_VERSION, SYSTEM_PROMPT, SUPPORT_CHECK_PROMPT,
-                        build_user_message, build_support_message)
+                        build_user_message, build_support_message, SUPPORT_REPLY_SCHEMA)
 
 logger = logging.getLogger(__name__)
 
@@ -232,6 +233,8 @@ class HttpProvider:
             }
             if settings.get("thinking") in ("disabled", "between_tools"):
                 payload["thinking"] = {"type": settings["thinking"]}
+            if settings.get("response_schema"):
+                payload["output_config"] = {"format": {"type": "json_schema", "schema": settings["response_schema"]}}
             headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
         else:
             payload = {
@@ -470,7 +473,9 @@ def answer_question(question, passages, history=None, *, method=None, floors=Non
 
     history must be None or empty. The app makes follow-up questions self-contained
     without sending previous generated answers. Answered drafts need a second
-    provider call for support checking; refusals use a fixed local message.
+    provider call for evidence selection; refusals use a fixed local message.
+    Displayed explanations are literal checked quotations, with optional locally
+    calculated arithmetic. The original generated explanation is never returned.
 
     method (optional, #11) names the retrieval method that produced passages.
     When given, passages scoring below that method's calibrated evidence floor
@@ -505,22 +510,22 @@ def answer_question(question, passages, history=None, *, method=None, floors=Non
                 result["answer"] = UNSUPPORTED_ANSWER_MESSAGE
             return result
 
-        cited_ids = {source["chunk_id"] for source in result["sources"]}
-        cited_passages = [p for p in passages if p["chunk_id"] in cited_ids]
+        passages_by_id = {p["chunk_id"]: p for p in passages}
+        cited_passages = [passages_by_id[s["chunk_id"]] for s in result["sources"]]
         check = client.complete(SUPPORT_CHECK_PROMPT,
                                 build_support_message(question, result["answer"], cited_passages),
                                 dict(settings, model=settings["check_model"],
-                                     thinking=settings["check_thinking"]))
+                                     thinking=settings["check_thinking"], response_schema=SUPPORT_REPLY_SCHEMA))
         if not isinstance(check, str):
             raise ProviderError("invalid_response", "support check is not text")
-        decision = _parse_model_json(check)
-        if (set(decision) != {"reason", "supported"}
-                or not isinstance(decision["reason"], str) or not decision["reason"].strip()
-                or type(decision["supported"]) is not bool):
-            raise ProviderError("invalid_response", "invalid support decision")
-        if not decision["supported"]:
+        try:
+            answer, source_ids = build_evidence_answer(_parse_model_json(check), cited_passages)
+        except (ValueError, SyntaxError, ZeroDivisionError, OverflowError, RecursionError):
+            raise ProviderError("invalid_response", "invalid evidence excerpts or calculation") from None
+        if answer is None:
             return _result("insufficient_evidence", UNSUPPORTED_ANSWER_MESSAGE, [])
-        return result
+        by_id = {s["chunk_id"]: s for s in result["sources"]}
+        return _result("answered", answer, [by_id[i] for i in source_ids])
     except ProviderError as error:
         # Log the category only: never the key, prompt, passages or provider body.
         # detail is fixed text written in this module (e.g. "HTTP 400", "empty

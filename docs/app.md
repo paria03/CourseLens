@@ -340,25 +340,30 @@ follow-up detection are rule-based, so an unusual phrasing may be searched as an
 ordinary question; the student can always type a fuller question.
 
 
-### Answer support check (release candidate #48)
+### Evidence answers (release candidate #48)
 
-An answered draft gets a second model call that checks its claims against
-only its cited eligible passages. If rejected, a local insufficient-evidence
-message is shown; if the check fails or returns malformed data, an error is
-shown. The unverified draft is never displayed. Model-written refusals also
-use a fixed local message. This adds latency and provider cost and reduces
-risk; a model check does not guarantee factual support. The slides remain
-visible for the student to inspect.
+Haiku drafts an answer, then Sonnet selects relevant quotations from only the
+cited eligible passages. Code checks every quotation against the actual text
+and reconstructs the answer from those checked strings. The original draft
+is never displayed, even if a model thinks its added explanation is reasonable.
+Answers therefore read as quoted lecture evidence rather than free paraphrases.
 
+For calculation questions, the selected quotes must contain the rule and
+values. Code checks the complete arithmetic expression against the quoted
+rule, checks values occur in the quoted evidence, and computes the result
+using only addition, subtraction, multiplication and division. It never runs
+model-written Python. Choosing relevant quotations and mapping symbols to
+values still need semantic review; exact copying is not a guarantee of relevance.
 
-For Anthropic, the checker defaults to `claude-sonnet-5-5`, while the answer
-model remains `COURSELENS_LLM_MODEL` (the team's Haiku choice). Override the
-checker with `COURSELENS_LLM_CHECK_MODEL`. For OpenAI it defaults to the answer
-model. The checker adds provider cost; both model names appear in recorded
-configuration. A checker error never falls back to displaying the draft.
+Insufficient-evidence replies use a fixed local message. Invalid quotes,
+calculations, malformed output or provider failures withhold the draft and
+show an error. The retrieved slides remain visible.
 
-Sonnet 5.5 requires checker thinking mode `between_tools`; this default is
-separate from Haiku's `disabled`. Override it with
-`COURSELENS_LLM_CHECK_THINKING` (`between_tools`, `disabled`, or `default`,
-according to the checker model). Both modes are recorded. No tool is supplied
-to either call, and provider errors withhold the draft.
+The second call defaults to `claude-sonnet-5-5` for Anthropic, with the required
+`between_tools` thinking setting. The answer draft keeps the team's Haiku
+model and `disabled` setting. Override the selector with
+`COURSELENS_LLM_CHECK_MODEL` and `COURSELENS_LLM_CHECK_THINKING`. OpenAI defaults
+to its answer model unless overridden. Both model names/modes are recorded.
+Two calls add latency and cost. Anthropic selection uses a strict JSON schema;
+local validation remains required. See the
+[provider's structured-output documentation](https://platform.claude.com/docs/en/build-with-claude/structured-outputs).
