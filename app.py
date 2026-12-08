@@ -17,6 +17,7 @@ import hashlib
 import re
 from pathlib import Path
 
+from qa import query_guidance
 from qa.answering import answer_question, describe_configuration
 from qa.record_grounding import load_dotenv
 from retrieval import available_methods, build_retriever
@@ -185,6 +186,46 @@ def run_answer(question, method, results, answerer=None, env=None, env_problem=N
     return answerer(question.strip(), passages_for_answer(results), method=method, env=env)
 
 
+def guided_turn(question, method, top_k=DEFAULT_TOP_K, chunks_path=None, context=None,
+                selected_topic=None, clarify=True, retriever_getter=get_retriever):
+    """One clarification/follow-up turn (issue #18) on top of run_search().
+
+    Returns query_guidance.run_turn()'s dict. Corpus read errors are reported
+    as status "error" like run_search().
+    """
+    if not isinstance(question, str) or not question.strip():
+        return {"status": "empty_question", "message": "Type a question to search the lectures.",
+                "results": [], "context": context, "mode": "new", "reset_reason": None}
+    try:
+        corpus = corpus_key(chunks_path)
+        catalog = query_guidance.load_catalog(corpus[0])
+    except (OSError, KeyError, ValueError, csv.Error) as error:
+        return {"status": "error", "results": [], "context": None, "mode": "new", "reset_reason": None,
+                "message": f"Could not load or search the lectures: {error}"}
+
+    def search(query, depth):
+        return run_search(query, method, depth, chunks_path, retriever_getter)
+
+    return query_guidance.run_turn(question, method=method, corpus=corpus, catalog=catalog,
+                                   search=search, top_k=int(top_k), context=context,
+                                   selected_topic=selected_topic, clarify=clarify)
+
+
+def answer_text(question, response):
+    """Question sent to answer_question for this turn.
+
+    A follow-up ("Can you give an example?") is made self-contained by naming
+    the anchor question and topic. No earlier answer is sent: answers are
+    grounded only in this turn's retrieved passages, and history stays None.
+    """
+    question = question.strip()
+    context = response.get("context")
+    if response.get("mode") == "followup" and context is not None:
+        topic = f"; topic: {context.topic}" if context.topic else ""
+        return f'{question} (Follow-up to: "{context.anchor_question}"{topic})'
+    return question
+
+
 ANSWER_STATUS_LABELS = {
     "answered": "Answered from the lecture passages",
     "insufficient_evidence": "Not enough evidence in the retrieved passages",
@@ -247,17 +288,53 @@ def main():
         top_k = st.slider("Number of passages (top-k)", 1, MAX_TOP_K, DEFAULT_TOP_K)
         submitted = st.form_submit_button("Search")
 
-    if submitted:
-        with st.spinner("Searching..."):
-            response = run_search(question, method, top_k, retriever_getter=ui_get_retriever)
-        # A new search replaces the old one and discards any answer for it.
-        st.session_state["last_search"] = {"question": question, "method": method, "response": response}
-        st.session_state.pop("last_answer", None)
+    state = st.session_state
+    state.setdefault("guidance_context", None)   # bounded follow-up context (#18), this session only
+    state.setdefault("pending", None)            # broad question awaiting a topic choice
 
-    search = st.session_state.get("last_search")
+    def run(text, **kwargs):
+        with st.spinner("Searching..."):
+            response = guided_turn(text, method, top_k, context=state.guidance_context,
+                                   retriever_getter=ui_get_retriever, **kwargs)
+        state.guidance_context = response.get("context")
+        state.pending = ({"question": text, "options": response["options"], "method": method}
+                         if response["status"] == "clarify" else None)
+        # A new search replaces the old one and discards any answer for it.
+        state["last_search"] = {"question": text, "method": method, "response": response}
+        state.pop("last_answer", None)
+
+    if submitted:
+        run(question)
+
+    pending = state.pending
+    if pending and pending["method"] != method:
+        # The topics were found with another method; never mix them with this one.
+        state.pending = None
+        state.pop("last_search", None)
+        st.warning("The retrieval method changed, so the topic choices were cleared. "
+                   "Press Search to ask again with this method.")
+        return
+    if pending:
+        st.info(f"\"{escape_markdown(pending['question'])}\" covers several lecture topics. "
+                "Pick one so the answer can focus on it:")
+        for index, option in enumerate(pending["options"]):
+            pages = ", ".join(f"{s['document']} p.{s['page']}" for s in option["sources"])
+            if st.button(option["topic"], key=f"topic-{index}"):
+                run(pending["question"], selected_topic=option["topic"])
+                st.rerun()
+            st.caption(f"Topic (editorial). Slides: {escape_markdown('; '.join(option['slide_titles']))}"
+                       f" · Sources: {escape_markdown(pages)}")
+        if st.button("Search my question as typed", key="topic-none"):
+            run(pending["question"], clarify=False)
+            st.rerun()
+        return
+
+    search = state.get("last_search")
     if search is None:
         return
     response, searched_method = search["response"], search["method"]
+    if response.get("reset_reason"):
+        st.warning(response["reset_reason"])
     status = response["status"]
     if status == "error":
         st.error(response["message"])
@@ -266,6 +343,10 @@ def main():
         st.info(response["message"])
         return
 
+    mode_note = {"selection": "Narrowed to the topic you picked.",
+                 "followup": "Follow-up: searched again using your earlier question and topic."
+                 }.get(response.get("mode"), "")
+    st.caption(f"{mode_note} Retrieval query: \"{escape_markdown(response['query'])}\"".strip())
     label = METHOD_LABELS.get(searched_method, searched_method)
     st.markdown(f"**Question:** {escape_markdown(search['question'].strip())} · **Method:** {label}")
 
@@ -276,8 +357,8 @@ def main():
         st.caption("Grounded answers are not configured (see .env.example); search still works.")
     if st.button("Get grounded answer", help="Answer using only the passages below."):
         with st.spinner("Generating a grounded answer..."):
-            st.session_state["last_answer"] = run_answer(search["question"], searched_method,
-                                                    response["results"], env=env,
+            st.session_state["last_answer"] = run_answer(answer_text(search["question"], response),
+                                                    searched_method, response["results"], env=env,
                                                     env_problem=env_problem)
     if "last_answer" in st.session_state:
         render_answer(st, st.session_state["last_answer"])
@@ -294,6 +375,15 @@ def main():
         # st.text does no Markdown or HTML parsing, so passage text (LaTeX,
         # indentation, line breaks) is shown exactly as stored in the corpus.
         st.text(result["text"], width="stretch")
+
+    if state.guidance_context is not None:
+        st.caption(f"You can ask up to {response.get('followups_left', 0)} short follow-up(s) such as "
+                   "\"Can you give an example?\". A complete new question starts a new topic.")
+        if st.button("Start over", key="reset-context"):
+            state.guidance_context = None
+            state.pop("last_search", None)
+            state.pop("last_answer", None)
+            st.rerun()
 
 
 def _running_in_streamlit():
