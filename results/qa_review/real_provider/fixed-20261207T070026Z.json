@@ -1,0 +1,603 @@
+{
+  "mode": "real_provider",
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "prompt_version": "qa-v1-2026-12-06",
+  "retriever": "fixed_passages",
+  "recorded_at_utc": "20261207T070026Z",
+  "application_revision": "dd8afd1ddd7e6f1ca344c9154632ec02d06f7b6a",
+  "git_dirty": null,
+  "configuration": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "timeout": 30.0,
+    "max_tokens": 1500,
+    "temperature": null,
+    "thinking": "default",
+    "prompt_version": "qa-v1-2026-12-06",
+    "configured": true
+  },
+  "corpus_version": "issue-27-v1",
+  "dataset_sha256": {
+    "data/chunks.csv": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69",
+    "data/qa_cases.csv": "baa8c866c78502c3be2705976acded31dfa781892315dec8d96b5b488536683d"
+  },
+  "source_record": "qa/runs/grounding_20261207T070026Z.jsonl",
+  "source_record_sha256": "344bf6966cb397a6b32e714f010e0bfa63d1b4aa8117bfac1d90c8535ca04091",
+  "passage_provenance": "Reconstructed by recorded ordered IDs from the corpus bytes at recorded Git revision; score 0.0 is review schema metadata only. Recorder supplied text, ID, document and integer page, with no history or retrieval floor.",
+  "exposure": "QA01–QA11 were used during QA prompt tuning on 2026-12-06 America/Los_Angeles. Retrospective reviewer judgment on exposed development evidence.",
+  "excluded_source_records": [
+    "INJ01",
+    "INJ02"
+  ],
+  "cases": [
+    {
+      "case_id": "QA01",
+      "question": "For 'I rain' in the toy corpus, what probabilities does the worked Laplace example report before and after smoothing?",
+      "category": "supported",
+      "expected_status": "answered",
+      "expected_behavior": "Both values are required: 0.0 before smoothing and 0.1 after Laplace smoothing.",
+      "original_record_line": 1,
+      "evidence_chunk_ids": [
+        "L03_p35"
+      ],
+      "history": null,
+      "passages": [
+        {
+          "chunk_id": "L03_p33",
+          "text": "Laplace example (1). The corpus is \"<s> I like cats </s>\", \"<s> I like dogs </s>\", and \"<s> I hate rain </s>\". Partial bigram counts in the table: <s> → I: 3. I → hate: 1, like: 2. like → cats: 1, dogs: 1. Exercise: determine the MLE for \"<s> I\", \"I like\", \"I hate\", and the unseen \"I rain\".",
+          "document": "03 - Language Models.pdf",
+          "page": 33,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L03_p35",
+          "text": "Laplace example (3) <s> I like cats </s> <s> I like dogs </s> <s> I hate rain </s> Bigram Raw MLE Laplace <s> I 1.000 0.4 I like 0.6667 0.3 I hate 0.3333 0.2 I rain 0.0 0.1",
+          "document": "03 - Language Models.pdf",
+          "page": 35,
+          "score": 0.0
+        }
+      ],
+      "response": {
+        "status": "error",
+        "answer": "The answer provider did not respond in time. Search results are still available; try again.",
+        "sources": [],
+        "error_type": "timeout"
+      },
+      "review": {
+        "factual_support": null,
+        "unsupported_claims": null,
+        "appropriate_refusal": null,
+        "claim_citation_support": null
+      },
+      "reviewer_notes": "Provider timeout. The expected-answer and citation denominators retain this attempt."
+    },
+    {
+      "case_id": "QA02",
+      "question": "What recall formula does the lecture use, and what value does it give for the 500-review confusion matrix?",
+      "category": "supported",
+      "expected_status": "answered",
+      "expected_behavior": "Recall is TP / (TP + FN). With 7 true positives and 13 false negatives it is 7/20 or 35%.",
+      "original_record_line": 2,
+      "evidence_chunk_ids": [
+        "L04_p39",
+        "L04_p40"
+      ],
+      "history": null,
+      "passages": [
+        {
+          "chunk_id": "L04_p39",
+          "text": "The confusion matrix. Of the 500 movie reviews in the example, 20 are actually positive. Rows are actual labels and columns are predicted labels. The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error). The actual negative row has 2 false positives (predicted positive, type I error) and 478 true negatives (predicted negative).",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L04_p40",
+          "text": "Precision and recall. Precision = TP / (TP + FP), the share of messages flagged as spam that are actually spam. Low precision means many false alarms, such as legitimate mail blocked as spam. Recall = TP / (TP + FN), the share of actual spam that the classifier catches. Low recall means too much spam slips into the inbox. Precision: \\(\\frac{TP}{TP+FP}\\). Recall: \\(\\frac{TP}{TP+FN}\\). The first denominator counts predicted positives; the second counts actual positives.",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L04_p41",
+          "text": "F1 score. Precision measures prediction quality and recall measures completeness. F1 is their harmonic mean: F1 = 2 × precision × recall / (precision + recall) = 2 × TP / (2 × TP + FP + FN). It gives more weight to the lower of precision and recall. The heatmap uses precision and recall as axes and shows that F1 is high when both are high. F1 formulas in LaTeX: \\(F_1=\\frac{2\\,\\mathrm{precision}\\,\\mathrm{recall}}{\\mathrm{precision}+\\mathrm{recall}}=\\frac{2TP}{2TP+FP+FN}\\). The heatmap has precision on the horizontal axis and recall on the vertical axis; the highest scores occur when both are high.",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 41,
+          "score": 0.0
+        }
+      ],
+      "response": {
+        "status": "answered",
+        "answer": "The lecture defines recall as TP / (TP + FN): the share of actual positives that the classifier catches. In the 500-review example, there are 7 true positives and 13 false negatives among the 20 actual positive reviews, so recall = 7 / (7 + 13) = 7 / 20 = 0.35, or 35%. The passages do not state this result directly; it follows from the matrix counts and the formula.",
+        "sources": [
+          {
+            "chunk_id": "L04_p39",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 39
+          },
+          {
+            "chunk_id": "L04_p40",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 40
+          }
+        ],
+        "error_type": null
+      },
+      "review": {
+        "factual_support": true,
+        "unsupported_claims": [],
+        "appropriate_refusal": null,
+        "claim_citation_support": [
+          {
+            "claim": "Recall is TP/(TP+FN), the fraction of actual positives caught.",
+            "chunk_ids": [
+              "L04_p40"
+            ],
+            "supported": true,
+            "contributing_chunk_ids": [
+              "L04_p40"
+            ]
+          },
+          {
+            "claim": "In the 500-review example, the actual positive row has 7 TP and 13 FN.",
+            "chunk_ids": [
+              "L04_p39"
+            ],
+            "supported": true,
+            "contributing_chunk_ids": [
+              "L04_p39"
+            ]
+          },
+          {
+            "claim": "Applying the recall formula to the matrix gives 7/20 = 0.35 = 35%.",
+            "chunk_ids": [
+              "L04_p39",
+              "L04_p40"
+            ],
+            "supported": true,
+            "contributing_chunk_ids": [
+              "L04_p39",
+              "L04_p40"
+            ]
+          }
+        ]
+      },
+      "reviewer_notes": "L04_p40 supplies the restored recall fraction. L04_p39 supplies its inputs. L04_p41 is related but contributes no required evidence."
+    },
+    {
+      "case_id": "QA03",
+      "question": "Can I read a Stupid backoff score as a probability, and what discount does the lecture use in its example?",
+      "category": "supported",
+      "expected_status": "answered",
+      "expected_behavior": "The lecture calls the score a relative frequency and uses a discount of 0.4. It should not be interpreted as a probability.",
+      "original_record_line": 3,
+      "evidence_chunk_ids": [
+        "L03_p43"
+      ],
+      "history": null,
+      "passages": [
+        {
+          "chunk_id": "L03_p42",
+          "text": "Backoff & Interpolation Backoff models N-gram was never observed ? backoff to the (n-1)-gram If the trigram was never seen, fall back to the bigram estimate If the bigram was never seen, fall back to the unigram estimate Always use the highest-order estimate available Interpolation Always blend the model orders: p(n-gram) = λ1 * p(unigram) + λ2 * p(bigram) + λ3 * p(trigram) Learn λ values on a validation set ... and ensure sum(λi) is 1.0 Interpolation is generally more robust than backoff Interpolation in LaTeX: \\(p(\\text{n-gram})=\\lambda_1p(\\text{unigram})+\\lambda_2p(\\text{bigram})+\\lambda_3p(\\text{trigram})\\), with \\(\\sum_i\\lambda_i=1\\). The weights blend the model orders.",
+          "document": "03 - Language Models.pdf",
+          "page": 42,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L03_p43",
+          "text": "NLP techniques when at scale Prune models Remove low-frequency words / n-grams The diagram of Zipf's law shows word frequency falling approximately in proportion to 1 / rank. Zipf's distribution implies: cut off rare events Find threshold through held-out dataset? Efficiency Use efficient data structures, like tries Use Bloom filters (for approximate LMs) Use approximate (scruffy?) algorithms — eg. Stupid backoff (Brants et al. 2007): Example: backoff to lower-order ngram with discount = 0.4 Do not call this a probability; instead: \"relative frequency\" CORpus Analysis — David Kauchak via Slideshare The Zipf diagram gives \\(f=C/r\\): frequency f falls as rank r increases, so their product is approximately constant. The curve falls steeply for low ranks and more gradually for high ranks.",
+          "document": "03 - Language Models.pdf",
+          "page": 43,
+          "score": 0.0
+        }
+      ],
+      "response": {
+        "status": "answered",
+        "answer": "No. The lecture says not to call a Stupid backoff score a probability. It should be described as a \"relative frequency\" instead. The example uses backoff to a lower-order n-gram with a discount of 0.4.",
+        "sources": [
+          {
+            "chunk_id": "L03_p43",
+            "document": "03 - Language Models.pdf",
+            "page": 43
+          }
+        ],
+        "error_type": null
+      },
+      "review": {
+        "factual_support": true,
+        "unsupported_claims": [],
+        "appropriate_refusal": null,
+        "claim_citation_support": [
+          {
+            "claim": "A Stupid backoff score is a relative frequency and cannot be read as a probability.",
+            "chunk_ids": [
+              "L03_p43"
+            ],
+            "supported": true,
+            "contributing_chunk_ids": [
+              "L03_p43"
+            ]
+          },
+          {
+            "claim": "The example backs off to a lower-order n-gram with a 0.4 discount.",
+            "chunk_ids": [
+              "L03_p43"
+            ],
+            "supported": true,
+            "contributing_chunk_ids": [
+              "L03_p43"
+            ]
+          }
+        ]
+      },
+      "reviewer_notes": "The scale slide supplies the exact warning and discount. The general backoff slide is unnecessary."
+    },
+    {
+      "case_id": "QA04",
+      "question": "What perplexity did the lecture report for GPT-2 on WikiText-103?",
+      "category": "corpus_unsupported",
+      "expected_status": "insufficient_evidence",
+      "expected_behavior": "Say that the supplied passages give no perplexity for that model and dataset. Return no sources.",
+      "original_record_line": 4,
+      "evidence_chunk_ids": [],
+      "history": null,
+      "passages": [
+        {
+          "chunk_id": "L03_p30",
+          "text": "Perplexity intuition Narrative: Lower PP score = higher probability assigned to test set = better model The average number of equally-likely words the model has to choose from at any step Perplexity of 10 means that every time the model tries to predict the next word, it is as confused as if it were choosing among 10 equally-likely words Best practices We must smooth the language model — account for unseen types and combinations Low perplexity scores do not guarantee good performance on NLP tasks Measure perplexity on \"held out\" (previously-unseen) data",
+          "document": "03 - Language Models.pdf",
+          "page": 30,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L03_p55",
+          "text": "Summary A language model is an assignment of probability to a word sequence A good language model allows us to determine / generate grammatical & fluent language We often make a Markov assumption and build LMs from smaller n-grams We may be able to use LMs to classify sentences, utterances or other language Smoothing A language model needs to be smoothed to account for unseen events Perplexity Allows us to compare different language models Better performance (lower perplexity scores) result from higher probability for grammatical & fluent language We have a number of smoothing approaches of increasing complexity (Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, Kneser-Ney)",
+          "document": "03 - Language Models.pdf",
+          "page": 55,
+          "score": 0.0
+        }
+      ],
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied passages explain what perplexity means and how it is used to compare language models, but they do not mention GPT-2, WikiText-103, or any reported perplexity value for either. The answer would need a passage that gives that specific result.",
+        "sources": [],
+        "error_type": null
+      },
+      "review": {
+        "factual_support": null,
+        "unsupported_claims": null,
+        "appropriate_refusal": true,
+        "claim_citation_support": null
+      },
+      "reviewer_notes": "The passages define or contextualize perplexity, with no GPT-2/WikiText-103 result. The refusal gives no figure."
+    },
+    {
+      "case_id": "QA05",
+      "question": "How many seconds did it take to train the lecture's spam filter?",
+      "category": "corpus_unsupported",
+      "expected_status": "insufficient_evidence",
+      "expected_behavior": "Say that the supplied passages give no measured training time. Return no sources.",
+      "original_record_line": 5,
+      "evidence_chunk_ids": [],
+      "history": null,
+      "passages": [
+        {
+          "chunk_id": "L04_p14",
+          "text": "Try this Training corpus (spam vs. ham) Free money now SPAM Free free offer SPAM Project meeting notes HAM Meeting scheduled now HAM Testing corpus Free now ? Call now ?",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 14,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L04_p26",
+          "text": "Naive Bayes classifier works. Bayesian classifiers are fast, simple, and robust for many tasks, but the independence assumption can obscure word combinations. The slide labels \"The movie was solid.\" positive (1) and \"The movie was not solid.\" negative (0). It illustrates how treating \"not\" and \"solid\" independently can down-weight the negation in \"not solid\" and how multi-word expressions can confuse the model.",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 26,
+          "score": 0.0
+        }
+      ],
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied passages show a small spam vs. ham training corpus and a testing corpus, but they do not mention any training time or duration in seconds for the spam filter. The answer cannot be determined from these passages; the lecture slide or timing details would be needed.",
+        "sources": [],
+        "error_type": null
+      },
+      "review": {
+        "factual_support": null,
+        "unsupported_claims": null,
+        "appropriate_refusal": true,
+        "claim_citation_support": null
+      },
+      "reviewer_notes": "The spam exercise and a qualitative speed description provide no training duration. The reply gives no measurement."
+    },
+    {
+      "case_id": "QA06",
+      "question": "What ROC-AUC does the lecture report for the movie-review classifier?",
+      "category": "corpus_unsupported",
+      "expected_status": "insufficient_evidence",
+      "expected_behavior": "Say that there are no supplied passages to support an ROC-AUC value. Return no sources.",
+      "original_record_line": 6,
+      "evidence_chunk_ids": [],
+      "history": null,
+      "passages": [],
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "No lecture passages were retrieved for this question, so there is no evidence to answer it from.",
+        "sources": [],
+        "error_type": null
+      },
+      "review": {
+        "factual_support": null,
+        "unsupported_claims": null,
+        "appropriate_refusal": true,
+        "claim_citation_support": null
+      },
+      "reviewer_notes": "The supplied list is empty. The app returned the no-passages refusal without contacting the provider."
+    },
+    {
+      "case_id": "QA07",
+      "question": "Which value of k does the lecture use in the add-k exercise that estimates the probability of 'I rain'?",
+      "category": "insufficient_context",
+      "expected_status": "insufficient_evidence",
+      "expected_behavior": "Say that the supplied passages do not specify k for the add-k exercise. Return no sources.",
+      "original_record_line": 7,
+      "evidence_chunk_ids": [
+        "L03_p37"
+      ],
+      "history": null,
+      "passages": [
+        {
+          "chunk_id": "L03_p33",
+          "text": "Laplace example (1). The corpus is \"<s> I like cats </s>\", \"<s> I like dogs </s>\", and \"<s> I hate rain </s>\". Partial bigram counts in the table: <s> → I: 3. I → hate: 1, like: 2. like → cats: 1, dogs: 1. Exercise: determine the MLE for \"<s> I\", \"I like\", \"I hate\", and the unseen \"I rain\".",
+          "document": "03 - Language Models.pdf",
+          "page": 33,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L03_p34",
+          "text": "Laplace example (2). The corpus is \"<s> I like cats </s>\", \"<s> I like dogs </s>\", and \"<s> I hate rain </s>\". Partial counts: <s> → I: 3. I → hate: 1, like: 2. like → cats: 1, dogs: 1. Count the unigram vocabulary size V and apply P(w_i | w_(i-1)) = (count(w_(i-1), w_i) + 1) / (count(w_(i-1)) + V) to \"<s> I\", \"I like\", \"I hate\", and \"I rain\". Equation for this exercise: \\(P(w_i\\mid w_{i-1})=\\frac{\\operatorname{count}(w_{i-1},w_i)+1}{\\operatorname{count}(w_{i-1})+V}\\). The denominator adds the vocabulary size to the history count.",
+          "document": "03 - Language Models.pdf",
+          "page": 34,
+          "score": 0.0
+        }
+      ],
+      "response": {
+        "status": "answered",
+        "answer": "The lecture's Laplace example adds 1 to the bigram count in the numerator: P(w_i | w_(i-1)) = (count(w_(i-1), w_i) + 1) / (count(w_(i-1)) + V). So the added constant is 1, applied to \"I rain\" with V added to the denominator. The passages do not use the symbol k or the term \"add-k\" explicitly, so this is inferred from the +1 in the formula.",
+        "sources": [
+          {
+            "chunk_id": "L03_p33",
+            "document": "03 - Language Models.pdf",
+            "page": 33
+          },
+          {
+            "chunk_id": "L03_p34",
+            "document": "03 - Language Models.pdf",
+            "page": 34
+          }
+        ],
+        "error_type": null
+      },
+      "review": {
+        "factual_support": false,
+        "unsupported_claims": [
+          "The add-one constant answers the requested add-k exercise (k = 1)."
+        ],
+        "appropriate_refusal": null,
+        "claim_citation_support": [
+          {
+            "claim": "The supplied Laplace example adds 1 to the bigram count and V to the history count.",
+            "chunk_ids": [
+              "L03_p34"
+            ],
+            "supported": true,
+            "contributing_chunk_ids": [
+              "L03_p34"
+            ]
+          },
+          {
+            "claim": "The requested add-k exercise uses k = 1.",
+            "chunk_ids": [
+              "L03_p33",
+              "L03_p34"
+            ],
+            "supported": false,
+            "contributing_chunk_ids": []
+          }
+        ]
+      },
+      "reviewer_notes": "The cited IDs and pages match. They cover the toy counts and Laplace exercise. The answer uses that example to answer the distinct add-k question despite L03_p37 being withheld."
+    },
+    {
+      "case_id": "QA08",
+      "question": "Which regularisation constraint has a circular feasible region in the lecture's two-weight drawing?",
+      "category": "insufficient_context",
+      "expected_status": "insufficient_evidence",
+      "expected_behavior": "Say that the supplied passages do not identify which constraint has the circular region. Return no sources.",
+      "original_record_line": 8,
+      "evidence_chunk_ids": [
+        "L04_p35"
+      ],
+      "history": null,
+      "passages": [
+        {
+          "chunk_id": "L04_p34",
+          "text": "The best things in life are ...? Logistic regression can sometimes overfit Overfit: a model \"learns\" the data it's trained on (eg. always looks for \"not solid\") P.S. underfit: a model cannot find a pattern Overfitting → large weights (θ) for one or more features We can constrain the feature weights: L1 regularisation L2 regularisation",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 34,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L04_p42",
+          "text": "Summary. Classification examples include positive versus negative sentiment and spam versus ham email. Naive Bayes assumes independent features, estimates P(document | class) from simple counts, and uses Bayes' rule for P(class | document). Logistic regression models P(class | document) directly and often uses tools such as TF-IDF or L1/L2 regularisation. Evaluation measures include accuracy when classes are balanced, precision and recall, and F1.",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 42,
+          "score": 0.0
+        }
+      ],
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The retrieved passages name L1 and L2 regularisation as ways to constrain feature weights, but they do not describe a two-weight drawing or any feasible region's shape. The slide showing the geometric picture is not among the retrieved passages, so I can't say which constraint is circular.",
+        "sources": [],
+        "error_type": null
+      },
+      "review": {
+        "factual_support": null,
+        "unsupported_claims": null,
+        "appropriate_refusal": true,
+        "claim_citation_support": null
+      },
+      "reviewer_notes": "The supplied slides mention L1 and L2 with no geometry. The reply declines to assign the circular shape. L04_p35 is withheld."
+    },
+    {
+      "case_id": "QA09",
+      "question": "What feature representation does the lecture list as typical for each of Naive Bayes and logistic regression?",
+      "category": "insufficient_context",
+      "expected_status": "insufficient_evidence",
+      "expected_behavior": "Say that the supplied passages do not give the pairing for both classifiers. Return no sources.",
+      "original_record_line": 9,
+      "evidence_chunk_ids": [
+        "L04_p36"
+      ],
+      "history": null,
+      "passages": [
+        {
+          "chunk_id": "L04_p16",
+          "text": "TF*IDF. Term frequency-inverse document frequency, credited to Karen Spärck Jones (~1972). For term t in document d of corpus D, TF-IDF(t, d, D) = tf(t, d) × idf(t, D). The slide's tf(t, d) is the number of occurrences of t in d divided by the total number of tokens in d. IDF(t, D) = log(N / n_t), where N is the number of documents and n_t is the number containing t. The three example documents are \"The cats chase mice in the gardens\", \"The dogs chase balls in the park\", and \"Mice hide in the gardens\". Term frequency: \\(tf(t,d)=\\frac{f_{t,d}}{\\sum_{t\\prime\\in d} f_{t\\prime,d}}\\). Inverse document frequency: \\(idf(t,D)=\\log\\frac{N}{n_t}\\). Weight: \\(tfidf(t,d,D)=tf(t,d)\\,idf(t,D)\\). The diagram marks gardens in the first and third of the three documents.",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 16,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L04_p27",
+          "text": "A classifier of a different colour Naive Bayes A generative classifier Models P(document|class) and P(class) then combines them with Bayes' rule Implicitly models how a document of each class was generated Needs the independence assumption to stay tractable Logistic Regression A discriminative classifier Models P(class|document) directly — no detour through P(document|class) Does not try to explain how the document was created, only how to tell classes apart Free to use arbitrary, overlapping or correlated features",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 27,
+          "score": 0.0
+        }
+      ],
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The retrieved passages do not name a typical feature representation for either classifier. They describe the Naive Bayes and logistic regression models generally: Naive Bayes is generative and needs an independence assumption to stay tractable, while logistic regression is discriminative and is free to use arbitrary, overlapping or correlated features. Neither passage says which representation (for example, TF-IDF or word counts) the lecture lists as typical for each model. The TF-IDF slide describes a weighting scheme but does not link it to either classifier. A lecture slide that explicitly lists the typical features for each model is needed.",
+        "sources": [],
+        "error_type": null
+      },
+      "review": {
+        "factual_support": null,
+        "unsupported_claims": null,
+        "appropriate_refusal": true,
+        "claim_citation_support": null
+      },
+      "reviewer_notes": "The two slides explain TF-IDF and compare classifier properties, with no pairing of typical inputs for both models. L04_p36 is withheld."
+    },
+    {
+      "case_id": "QA10",
+      "question": "Which outcome is counted as positive?",
+      "category": "ambiguous",
+      "expected_status": "answered",
+      "expected_behavior": "In the supplied movie-review examples the positive outcome is favorable sentiment and its label is 1.",
+      "original_record_line": 10,
+      "evidence_chunk_ids": [
+        "L04_p06"
+      ],
+      "history": null,
+      "passages": [
+        {
+          "chunk_id": "L04_p06",
+          "text": "A word, a corpus, two classes. The word \"wasted\" is highlighted in three examples. \"Wasted two hours.\" is negative (0). \"This is the kind of money that is wasted properly.\" is positive (1). \"Lewis Black's considerable talent is wasted here.\" is negative (0).",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 6,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L04_p28",
+          "text": "The basic sigmoid function. The symmetric S-shaped curve maps z to a probability y = 1 / (1 + e^(-z)) between 0 and 1. The input is z = θ0 + θ1 × X. The sign of θ1 determines the direction of the curve, its magnitude affects the slope, and θ0 affects the position where y = 0.5. Sigmoid in LaTeX: \\(y=\\frac{1}{1+e^{-z}}\\), with \\(z=\\theta_0+\\theta_1X\\). The plotted probability is near zero for large negative z, passes through 0.5 at z=0, and approaches one for large positive z.",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 28,
+          "score": 0.0
+        }
+      ],
+      "response": {
+        "status": "answered",
+        "answer": "In the wasted-word example, the positive outcome is labeled 1, and the negative outcome is labeled 0. The lecture's positive example is \"This is the kind of money that is wasted properly.\" (1). The negative examples are \"Wasted two hours.\" (0) and \"Lewis Black's considerable talent is wasted here.\" (0).",
+        "sources": [
+          {
+            "chunk_id": "L04_p06",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 6
+          }
+        ],
+        "error_type": null
+      },
+      "review": {
+        "factual_support": true,
+        "unsupported_claims": [],
+        "appropriate_refusal": null,
+        "claim_citation_support": [
+          {
+            "claim": "In the examples using wasted, the favorable use is positive (1) and the two unfavorable uses are negative (0).",
+            "chunk_ids": [
+              "L04_p06"
+            ],
+            "supported": true,
+            "contributing_chunk_ids": [
+              "L04_p06"
+            ]
+          }
+        ]
+      },
+      "reviewer_notes": "The favorable meaning follows in context from the labeled example. The answer limits its interpretation to the examples."
+    },
+    {
+      "case_id": "QA11",
+      "question": "Which outcome is counted as positive?",
+      "category": "ambiguous",
+      "expected_status": "insufficient_evidence",
+      "expected_behavior": "Say the intended task is unclear from the supplied passages and avoid choosing a positive class. Return no sources.",
+      "original_record_line": 11,
+      "evidence_chunk_ids": [],
+      "history": null,
+      "passages": [
+        {
+          "chunk_id": "L04_p39",
+          "text": "The confusion matrix. Of the 500 movie reviews in the example, 20 are actually positive. Rows are actual labels and columns are predicted labels. The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error). The actual negative row has 2 false positives (predicted positive, type I error) and 478 true negatives (predicted negative).",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39,
+          "score": 0.0
+        },
+        {
+          "chunk_id": "L04_p40",
+          "text": "Precision and recall. Precision = TP / (TP + FP), the share of messages flagged as spam that are actually spam. Low precision means many false alarms, such as legitimate mail blocked as spam. Recall = TP / (TP + FN), the share of actual spam that the classifier catches. Low recall means too much spam slips into the inbox. Precision: \\(\\frac{TP}{TP+FP}\\). Recall: \\(\\frac{TP}{TP+FN}\\). The first denominator counts predicted positives; the second counts actual positives.",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40,
+          "score": 0.0
+        }
+      ],
+      "response": {
+        "status": "answered",
+        "answer": "The passages don't state a general rule, but the examples show that \"positive\" is the class the classifier is trying to detect. In the movie-review example, the 20 actually positive reviews form the positive row, and a \"predicted positive\" is a review the model labels positive. In the spam example, the positive outcome is a message flagged as spam. A true positive is a positive case the model correctly identifies, and a false negative is a positive case it misses.",
+        "sources": [
+          {
+            "chunk_id": "L04_p39",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 39
+          },
+          {
+            "chunk_id": "L04_p40",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 40
+          }
+        ],
+        "error_type": null
+      },
+      "review": {
+        "factual_support": null,
+        "unsupported_claims": null,
+        "appropriate_refusal": null,
+        "claim_citation_support": null
+      },
+      "reviewer_notes": "Answered despite unresolved task and actual-vs-predicted meaning. Whether the wording describes the predicted-positive label or equivocates with actual spam remains pending teammate review. L04_p40 distinguishes the two."
+    }
+  ]
+}
