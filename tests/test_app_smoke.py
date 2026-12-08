@@ -266,5 +266,132 @@ class AnswerRenderTest(unittest.TestCase):
                                         for m in at.markdown))
 
 
+class EnvFileTests(unittest.TestCase):
+    """Review of #14: a bad .env must not stop search or leak its contents."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name)
+
+    def test_unreadable_env_is_a_sanitized_problem(self):
+        # A directory in place of .env raises an OSError when read, as an
+        # unreadable file does, and works even when tests run as root.
+        (self.root / "env_dir").mkdir()
+        env, problem = app.load_env(self.root / "env_dir")
+        self.assertIsNone(env)
+        self.assertIn(problem, ("IsADirectoryError", "PermissionError"))
+
+    def test_non_utf8_env_is_a_sanitized_problem(self):
+        path = self.root / ".env"
+        path.write_bytes(b"ANTHROPIC_API_KEY=sk-secret-\xff\xfe\n")
+        env, problem = app.load_env(path)
+        self.assertIsNone(env)
+        self.assertEqual(problem, "UnicodeDecodeError")
+        self.assertNotIn("sk-secret", problem)
+
+    def test_missing_env_is_not_a_problem(self):
+        env, problem = app.load_env(self.root / "absent.env")
+        self.assertIsNone(problem)
+        self.assertIsInstance(env, dict)
+
+    def test_answer_with_env_problem_is_configuration_error_without_provider(self):
+        calls = []
+        result = app.run_answer("smoothing", "tfidf",
+                                [{"chunk_id": "F1", "document": "d.pdf", "page": 1,
+                                  "text": "t", "score": 1.0}],
+                                answerer=lambda *a, **k: calls.append(1),
+                                env_problem="UnicodeDecodeError")
+        self.assertEqual(calls, [])
+        self.assertEqual((result["status"], result["error_type"]), ("error", "configuration"))
+        self.assertEqual(result["sources"], [])
+
+    def test_ui_loads_and_searches_with_bad_env(self):
+        try:
+            from streamlit.testing.v1 import AppTest
+        except ImportError:
+            self.skipTest("streamlit not installed")
+        self.addCleanup(setattr, app, "DEFAULT_CHUNKS", app.DEFAULT_CHUNKS)
+        self.addCleanup(setattr, app, "ENV_FILE", app.ENV_FILE)
+        chunks = self.root / "fixture_chunks.csv"
+        write_fixture(chunks, [["F1", "smoothing handles unseen words", "fixture.pdf", "1"]])
+        bad_env = self.root / ".env"
+        bad_env.write_bytes(b"ANTHROPIC_API_KEY=sk-secret-\xff\n")
+
+        def script(chunks_path, env_path):
+            import pathlib
+            import app as module
+            module.DEFAULT_CHUNKS = pathlib.Path(chunks_path)
+            module.ENV_FILE = pathlib.Path(env_path)
+            module.main()
+
+        at = AppTest.from_function(script, args=(str(chunks), str(bad_env)), default_timeout=60)
+        at.run()
+        self.assertFalse(at.exception)
+        at.text_input[0].input("smoothing")
+        at.button[0].click().run()
+        self.assertFalse(at.exception)
+        self.assertEqual([t.value for t in at.text], ["smoothing handles unseen words"])
+        self.assertTrue(any("UnicodeDecodeError" in c.value for c in at.caption))
+        [b for b in at.button if b.label == "Get grounded answer"][0].click().run()
+        self.assertFalse(at.exception)
+        self.assertEqual(len(at.error), 1)
+        self.assertIn(".env file could not be read", at.error[0].value)
+        page = " ".join(str(e.value) for e in list(at.caption) + list(at.error) + list(at.markdown))
+        self.assertNotIn("sk-secret", page)
+        self.assertEqual([t.value for t in at.text], ["smoothing handles unseen words"])
+
+
+class SmokeCheckTests(unittest.TestCase):
+    """Review of #14: retrieval errors must never pass as refusals."""
+
+    @staticmethod
+    def outcome(search_status, status=None):
+        result = None if status is None else {"status": status, "answer": "x", "sources": [],
+                                              "error_type": "timeout" if status == "error" else None}
+        return {"search_status": search_status, "result": result}
+
+    def test_retrieval_error_fails_unsupported_case(self):
+        from qa.smoke_app import check_case
+        failures = check_case("QA04", {
+            "tfidf": self.outcome("ok", "insufficient_evidence"),
+            "sentence_transformer": self.outcome("error"),
+        }, expect_answer=False)
+        self.assertEqual(failures, ["QA04: retrieval failed for ['sentence_transformer']"])
+
+    def test_retrieval_error_is_not_counted_as_answer_or_refusal(self):
+        from qa.smoke_app import check_case
+        failures = check_case("QA03", {
+            "keyword": self.outcome("unavailable_method"),
+            "tfidf": self.outcome("ok", "answered"),
+        }, expect_answer=True)
+        self.assertEqual(failures, ["QA03: retrieval failed for ['keyword']"])
+
+    def test_no_matches_is_a_genuine_result_and_clean_runs_pass(self):
+        from qa.smoke_app import check_case
+        self.assertEqual(check_case("QA04", {
+            "keyword": self.outcome("no_matches", "insufficient_evidence"),
+            "tfidf": self.outcome("ok", "insufficient_evidence"),
+        }, expect_answer=False), [])
+
+    def test_provider_error_still_fails(self):
+        from qa.smoke_app import check_case
+        self.assertEqual(check_case("QA03", {"tfidf": self.outcome("ok", "error")}, True),
+                         ["QA03: provider/answer errors for ['tfidf']",
+                          "QA03: no method produced a grounded answer"])
+
+    def test_default_supported_case_is_retrievable_without_one_method(self):
+        import csv as csv_module
+        from qa import smoke_app
+        rows = {r["case_id"]: r for r in csv_module.DictReader(
+            open(PROJECT_FOLDER / "data" / "qa_cases.csv", encoding="utf-8"))}
+        case = rows[smoke_app.SUPPORTED_CASE]
+        self.assertEqual(case["category"], "supported")
+        evidence = set(case["evidence_chunk_ids"].split())
+        hits = [m for m in ("keyword", "tfidf")
+                if evidence & {r["chunk_id"] for r in app.run_search(case["question"], m, 3)["results"]}]
+        self.assertGreaterEqual(len(hits), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

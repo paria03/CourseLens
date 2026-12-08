@@ -78,18 +78,45 @@ python -m qa.smoke_app             # real search per method + supported/unsuppor
 streamlit run app.py
 ```
 
-In the UI: pick a method, ask *For 'I rain' in the toy corpus, what probabilities
-does the worked Laplace example report before and after smoothing?*, press
-**Search**, then **Get grounded answer** (expect an answer citing `L03_p35`).
-Then ask *What perplexity did the lecture report for GPT-2 on WikiText-103?*
-(expect "Not enough evidence").
+In the UI, choose **Keyword** or **TF-IDF** and ask *Can I read a Stupid backoff
+score as a probability, and what discount does the lecture use in its example?*
+Press **Search**, then **Get grounded answer**. Both methods rank the evidence
+slide `L03_p43` first; expect an answer that the score is not a probability (the
+lecture calls it a "relative frequency") and that the example's discount is 0.4,
+citing `L03_p43`. Word embeddings and the sentence transformer do not retrieve
+`L03_p43` for this question, so "Not enough evidence" is the correct result for
+them (verified in `qa/runs/smoke_app_20261208T062541Z.json`). Then ask *What perplexity did the lecture
+report for GPT-2 on WikiText-103?* (expect "Not enough evidence").
 
 `qa.smoke_app` searches one real query with every implemented method, then runs
-QA01 (supported) and QA04 (unsupported) through search and answer for every
-method. It passes when every search returns sourced passages, QA01 is answered
-by at least one method, QA04 is never answered, and no provider errors occur.
-It writes `qa/runs/smoke_app_<UTC timestamp>.json` (no API key). Use
-`--no-answers` to check search only.
+QA03 (supported) and QA04 (unsupported) through search and answer for every
+method. It passes when every search returns sourced passages, QA03 is answered
+by at least one method, QA04 is never answered, and there are no retrieval or
+provider errors. A QA search that errors, or a method that is unavailable, is
+reported as a retrieval failure and never counted as a refusal. It writes
+`qa/runs/smoke_app_<UTC timestamp>.json` with each method's search status (no
+API key). Use `--supported`/`--unsupported` to pick other cases from
+`data/qa_cases.csv`, and `--no-answers` to check search only.
+
+### Known limitation: QA01 is intermittent
+
+QA01 (the Laplace "I rain" example) is not a reliable demo. Only the sentence
+transformer (MiniLM) retrieves its evidence slide `L03_p35`; keyword, TF-IDF and
+word embeddings rank other smoothing slides higher, so they correctly return
+"Not enough evidence". Even with `L03_p35` retrieved, the model answered in 1 of
+3 recorded smoke runs (`qa/runs/smoke_app_*.json`): the slide's table text is
+garbled in `data/chunks.csv`, so the model sometimes declines because it cannot
+confirm which row holds the values. That refusal is the intended conservative
+behaviour, not an error. Cleaning up the `L03_p35` text is a corpus change to
+coordinate with Paria.
+
+### Unreadable `.env`
+
+The app reads `.env` once per run. If it cannot be read (for example wrong
+permissions, a folder named `.env`, or text that is not UTF-8), search loads and
+works normally, a note names only the error type, and **Get grounded answer**
+returns an `error` with `error_type: "configuration"`. The file's contents are
+never shown or logged, and the app does not fall back to other settings.
 
 ## Tests
 
@@ -101,6 +128,8 @@ python -m unittest tests.test_app_smoke -v
 passed to the answer step, the searched method being used, real
 insufficient/configuration/missing-key states, and each answer status rendering
 with the evidence still visible (the provider is replaced by fixed results).
+`EnvFileTests` covers unreadable and non-UTF-8 `.env` files, and
+`SmokeCheckTests` checks that retrieval errors fail the smoke check.
 
 The smoke tests use the search functions directly with small temporary
 fixture corpora (clearly separate from the real data) plus one check against the

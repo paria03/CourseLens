@@ -1,0 +1,266 @@
+{
+  "recorded_at": "20261208T062541Z",
+  "git_revision": "ef08c230221e1563d67094b39462ed39e42c8fe9",
+  "top_k": 3,
+  "methods": [
+    "keyword",
+    "tfidf",
+    "word_embeddings",
+    "sentence_transformer"
+  ],
+  "search": {
+    "keyword": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p55",
+          "03 - Language Models.pdf",
+          55,
+          5.0
+        ],
+        [
+          "L03_p10",
+          "03 - Language Models.pdf",
+          10,
+          4.0
+        ],
+        [
+          "L03_p43",
+          "03 - Language Models.pdf",
+          43,
+          4.0
+        ]
+      ]
+    },
+    "tfidf": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p55",
+          "03 - Language Models.pdf",
+          55,
+          0.2896
+        ],
+        [
+          "L03_p53",
+          "03 - Language Models.pdf",
+          53,
+          0.2144
+        ],
+        [
+          "L03_p10",
+          "03 - Language Models.pdf",
+          10,
+          0.1964
+        ]
+      ]
+    },
+    "word_embeddings": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p53",
+          "03 - Language Models.pdf",
+          53,
+          0.9679
+        ],
+        [
+          "L03_p04",
+          "03 - Language Models.pdf",
+          4,
+          0.9597
+        ],
+        [
+          "L03_p10",
+          "03 - Language Models.pdf",
+          10,
+          0.9584
+        ]
+      ]
+    },
+    "sentence_transformer": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p55",
+          "03 - Language Models.pdf",
+          55,
+          0.6951
+        ],
+        [
+          "L03_p44",
+          "03 - Language Models.pdf",
+          44,
+          0.6175
+        ],
+        [
+          "L03_p54",
+          "03 - Language Models.pdf",
+          54,
+          0.54
+        ]
+      ]
+    }
+  },
+  "answers": {
+    "QA03": {
+      "question": "Can I read a Stupid backoff score as a probability, and what discount does the lecture use in its example?",
+      "expected_status": "answered",
+      "by_method": {
+        "keyword": {
+          "search_status": "ok",
+          "search_message": "3 passage(s) found.",
+          "retrieved": [
+            "L03_p43",
+            "L03_p10",
+            "L03_p13"
+          ],
+          "result": {
+            "status": "answered",
+            "answer": "No, the lecture says not to treat a Stupid backoff score as a probability. It should be called a \"relative frequency\" instead. The example given uses a backoff to a lower-order n-gram with a discount of 0.4. The passages do not explain how the discount is applied to the score, so that part is not covered in detail.",
+            "sources": [
+              {
+                "chunk_id": "L03_p43",
+                "document": "03 - Language Models.pdf",
+                "page": 43
+              }
+            ],
+            "error_type": null
+          }
+        },
+        "tfidf": {
+          "search_status": "ok",
+          "search_message": "3 passage(s) found.",
+          "retrieved": [
+            "L03_p43",
+            "L03_p08",
+            "L03_p13"
+          ],
+          "result": {
+            "status": "answered",
+            "answer": "No. The lecture explicitly says not to call a Stupid backoff score a probability; it should be described as a \"relative frequency\" instead. The example given backs off to a lower-order n-gram with a discount of 0.4.",
+            "sources": [
+              {
+                "chunk_id": "L03_p43",
+                "document": "03 - Language Models.pdf",
+                "page": 43
+              }
+            ],
+            "error_type": null
+          }
+        },
+        "word_embeddings": {
+          "search_status": "ok",
+          "search_message": "3 passage(s) found.",
+          "retrieved": [
+            "L03_p50",
+            "L04_p04",
+            "L03_p03"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The supplied passages do not mention Stupid backoff at all, so they cannot say whether its score can be read as a probability or what discount the lecture uses for it. The passages only discuss absolute discounting and the low-order probability problem (L03_p50), along with unrelated examples on speech recognition and sentiment classification. Please provide the lecture passage that covers Stupid backoff.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "sentence_transformer": {
+          "search_status": "ok",
+          "search_message": "3 passage(s) found.",
+          "retrieved": [
+            "L03_p48",
+            "L04_p11",
+            "L03_p49"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The supplied passages do not cover Stupid backoff at all. Passage L03_p48 discusses Good-Turing and absolute discounting, which are different smoothing methods, and it does not say whether Stupid backoff scores can be read as probabilities or what discount Stupid backoff uses in an example. Passage L04_p11 covers class priors from document counts and is unrelated. Please provide a lecture passage that defines Stupid backoff and shows its example.",
+            "sources": [],
+            "error_type": null
+          }
+        }
+      }
+    },
+    "QA04": {
+      "question": "What perplexity did the lecture report for GPT-2 on WikiText-103?",
+      "expected_status": "insufficient_evidence",
+      "by_method": {
+        "keyword": {
+          "search_status": "ok",
+          "search_message": "3 passage(s) found.",
+          "retrieved": [
+            "L03_p12",
+            "L03_p14",
+            "L03_p15"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The supplied passages cover the chain rule of probability, the chain rule applied to sentences, and the Markov assumption for n-gram language models. None of them mention GPT-2, WikiText-103, or any perplexity value, so the lecture's reported perplexity cannot be determined from these passages.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "tfidf": {
+          "search_status": "ok",
+          "search_message": "3 passage(s) found.",
+          "retrieved": [
+            "L03_p30",
+            "L03_p29",
+            "L03_p40"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The supplied passages explain what perplexity is and how it is computed, including the bigram formula and the infinite-perplexity example for an unseen bigram. However, they do not mention GPT-2 or WikiText-103, so no reported perplexity value for that model and dataset can be found in them. The lecture slide covering that result is not among the retrieved passages.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "word_embeddings": {
+          "search_status": "ok",
+          "search_message": "3 passage(s) found.",
+          "retrieved": [
+            "L03_p06",
+            "L03_p45",
+            "L04_p03"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The retrieved passages do not mention GPT-2, WikiText-103, or any perplexity value. The passages cover Chomsky vs. Jelinek history, a dating-category probability example, and spam vs. ham email classification, so the requested perplexity figure is not present in them. Please check the section of the language models lecture that discusses neural models or evaluation benchmarks.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "sentence_transformer": {
+          "search_status": "ok",
+          "search_message": "3 passage(s) found.",
+          "retrieved": [
+            "L03_p06",
+            "L04_p41",
+            "L03_p29"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The retrieved passages scored below this retrieval method's calibrated evidence floor, so they are too weakly related to answer from. Try rephrasing or another method.",
+            "sources": [],
+            "error_type": null
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "timeout": 30.0,
+    "max_tokens": 1500,
+    "temperature": null,
+    "thinking": "disabled",
+    "prompt_version": "qa-v2-2026-12-06",
+    "configured": true
+  },
+  "failures": []
+}

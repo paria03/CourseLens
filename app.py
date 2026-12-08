@@ -23,6 +23,9 @@ from retrieval import available_methods, build_retriever
 
 PROJECT_FOLDER = Path(__file__).resolve().parent
 DEFAULT_CHUNKS = PROJECT_FOLDER / "data" / "chunks.csv"
+ENV_FILE = PROJECT_FOLDER / ".env"
+ENV_ERROR_MESSAGE = ("The .env file could not be read, so grounded answers are unavailable. "
+                     "Fix or remove .env (see .env.example). Search still works.")
 MAX_TOP_K = 10
 DEFAULT_TOP_K = 3
 
@@ -147,13 +150,37 @@ def passages_for_answer(results):
     ]
 
 
-def run_answer(question, method, results, answerer=None, env=None):
+def load_env(path=None):
+    """Read provider settings from .env without letting a bad file stop the app.
+
+    Returns (env, problem). problem is None, or only the exception type name
+    (e.g. "PermissionError", "UnicodeDecodeError"): never the file's contents,
+    which may hold an API key. A missing .env is not a problem; the process
+    environment is used.
+    """
+    try:
+        return load_dotenv(Path(path or ENV_FILE)), None
+    except (OSError, ValueError) as error:  # ValueError covers UnicodeDecodeError
+        return None, type(error).__name__
+
+
+def env_error_result():
+    """QA error for an unreadable .env; retrieval is unaffected."""
+    return {"status": "error", "answer": ENV_ERROR_MESSAGE, "sources": [],
+            "error_type": "configuration"}
+
+
+def run_answer(question, method, results, answerer=None, env=None, env_problem=None):
     """Grounded answer from exactly the passages already shown for this search.
 
     Returns answer_question's dict ({"status", "answer", "sources", "error_type"}).
     The method is the one that produced the results, never the current
     selector value, so a later selector change cannot silently switch methods.
     """
+    if env_problem:
+        # Never fall back to the process environment: that could silently use
+        # different settings from the ones the student configured.
+        return env_error_result()
     answerer = answerer or answer_question  # looked up at call time so tests can patch it
     return answerer(question.strip(), passages_for_answer(results), method=method, env=env)
 
@@ -187,7 +214,7 @@ def main():
     st.set_page_config(page_title="CourseLens", layout="centered")
     st.title("CourseLens")
     st.caption("Search lecture passages, then optionally ask for an answer grounded in them.")
-    env = load_dotenv(PROJECT_FOLDER / ".env")
+    env, env_problem = load_env()
 
     # Streamlit re-executes this script on every interaction, so the module-level
     # cache would be reset; st.cache_resource keeps one index per corpus/config.
@@ -242,13 +269,16 @@ def main():
     label = METHOD_LABELS.get(searched_method, searched_method)
     st.markdown(f"**Question:** {escape_markdown(search['question'].strip())} · **Method:** {label}")
 
-    config = describe_configuration(env)
-    if not config["configured"]:
+    if env_problem:
+        st.caption(f"Grounded answers are unavailable: .env could not be read ({env_problem}). "
+                   "Search still works.")
+    elif not describe_configuration(env)["configured"]:
         st.caption("Grounded answers are not configured (see .env.example); search still works.")
     if st.button("Get grounded answer", help="Answer using only the passages below."):
         with st.spinner("Generating a grounded answer..."):
             st.session_state["last_answer"] = run_answer(search["question"], searched_method,
-                                                    response["results"], env=env)
+                                                    response["results"], env=env,
+                                                    env_problem=env_problem)
     if "last_answer" in st.session_state:
         render_answer(st, st.session_state["last_answer"])
 
