@@ -1,0 +1,31 @@
+{
+  "plan": "15 end-to-end scenarios plus 3 fixed bad-draft replays; up to 33 live calls (normally 30: 15 Haiku generations, 12 Sonnet checks and 3 Sonnet replay checks); no retries or extra repetitions.",
+  "started_utc": "2026-12-08T23:45:34.039072+00:00",
+  "git_revision": "1c97f9f14454fb4cc6428c2f78b1e6ce9420c674",
+  "git_dirty": false,
+  "python": "3.12.16",
+  "configuration": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "check_model": "claude-sonnet-5-5",
+    "check_thinking": "between_tools",
+    "timeout": 30.0,
+    "max_tokens": 1500,
+    "temperature": null,
+    "thinking": "disabled",
+    "prompt_version": "qa-v11-2026-12-08",
+    "configured": true
+  },
+  "exposure": "Known regression and control cases; v11 was written after seeing the failures. Not held-out QA accuracy.",
+  "runner_sha256": "0e306864e92352229a8e78a5e5733cc0c0672b9ddb9dfa36733fc69df4dcabbd",
+  "input_sha256": {
+    "data/chunks.csv": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69",
+    "data/qa_cases.csv": "baa8c866c78502c3be2705976acded31dfa781892315dec8d96b5b488536683d",
+    "qa/evidence_floors.json": "6f84476b620e28fec0233060fef0842fbd4f73e19dec709155dbee896a21b27a",
+    "qa/prompts.py": "6b323e34552978e760942e5e225125b781007630eb76f076771d136a8dbebdd9",
+    "qa/answering.py": "bf19d9a9bc160d142bcc9c90c40798ecb7bfe433d2afa25dee753e2a5a71a5a7",
+    "qa/evidence_answer.py": "3d929896f554363cd3cb5814ff9b354a63b09a60807f6b91d6c220f4ec66ff06",
+    "qa/query_guidance.py": "f673ae4b54f1627573f9210a458010187dd2ead08ec82de976a862b322c3c78d",
+    "app.py": "f34b4ea582e07edf6063cf1efabd774d0b02ece3faa061bbd65a29482795652e"
+  }
+}

@@ -84,7 +84,7 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v11-2026-12-08` (checked evidence quotations, pending live validation; see `qa/prompts.py` and
+uses `qa-v11-2026-12-08` (initial live regression checks passed; independent reviews pending; see `qa/prompts.py` and
 bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -508,3 +508,23 @@ every displayed quotation/calculation/source must be checked. Retain all
 V3–V10 failures. These are exposed regressions, not held-out accuracy.
 Runner: `qa/runs/v11_regression_20261208/reproduce.py`. Angelina's owner review
 and Krishna's independent semantic assessment remain required before release.
+
+
+### V11 live results — December 8, 2026
+
+The fixed run completed at clean revision `1c97f9f`: 30 actual calls,
+18 scenarios, no provider/application errors, retries or extra repetitions.
+Initial support review: selections 3/3, follow-ups 3/3, smoothing topic switches
+3/3, formula controls 3/3 with locally computed 0.35, unsupported controls
+appropriately refused 3/3. All three exact bad-draft replays returned smaller
+supported quotations without the original classifier-break, zero-probability
+or causal additions. They were answered rather than refused, as planned.
+
+The executable audit rechecked 52/52 quotations as exact eligible evidence,
+28/28 returned source references, and all three calculations. These are initial
+assistant-assisted regression findings, not independent semantic review or
+held-out QA accuracy. Quote context/relevance and symbol/value mapping still
+need Krishna's assessment; Angelina must review the implementation and the
+change from paraphrases to quoted answers. The PR is ready for review; #48/#23
+remain open until the required reviews and merge. All prior failures remain.
+[Complete V11 evidence, per-scenario assessment and reproduction runner](../qa/runs/v11_regression_20261208/README.md).
