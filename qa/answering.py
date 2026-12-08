@@ -21,6 +21,7 @@ import socket
 import urllib.error
 import urllib.request
 
+from qa.evidence import apply_floor, load_floors
 from qa.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_user_message
 
 logger = logging.getLogger(__name__)
@@ -36,7 +37,8 @@ ERROR_TYPES = (
     "timeout",              # no response within COURSELENS_LLM_TIMEOUT
     "rate_limit",           # provider returned 429
     "provider_error",       # other HTTP or network failure
-    "invalid_response",     # reply was not valid JSON or cited unknown passages
+    "invalid_response",     # reply was not valid JSON or had the wrong shape
+    "ungrounded_citation",  # reply cited a chunk_id that was not supplied (#11)
     "refused",              # provider safety system declined (stop_reason "refusal")
 )
 
@@ -75,10 +77,36 @@ ERROR_MESSAGES = {
                "results are still available.",
     "invalid_response": "The model's reply could not be verified against the supplied "
                         "passages, so no answer is shown.",
+    "ungrounded_citation": "The model cited a source that was not among the retrieved "
+                           "lecture passages, so its answer was rejected. Search results "
+                           "are still available.",
 }
 
 NO_PASSAGES_MESSAGE = ("No lecture passages were retrieved for this question, so there "
                        "is no evidence to answer it from.")
+
+BELOW_FLOOR_MESSAGE = ("The retrieved passages scored below this retrieval method's "
+                       "calibrated evidence floor, so they are too weakly related to answer "
+                       "from. Try rephrasing or another method.")
+
+NO_SOURCES_MESSAGE = ("The model gave an answer without citing any lecture passage, so it "
+                      "is not shown. The retrieved passages may not cover this question.")
+
+# Chunk-id-shaped tokens (e.g. L03_p15) written inside the answer text.
+# Anything shaped like a lecture chunk ID: "L" + digits + "_" + a suffix, so
+# real IDs (L03_p15) and invented ones (L00_admin, L99_x1) are both caught.
+_INLINE_CHUNK_ID = re.compile(r"\bL\d{1,3}_[A-Za-z0-9]+\b", re.IGNORECASE)
+
+# Anthropic content block types that may be named in truncation diagnostics.
+# Anything else is logged as "other" so provider-controlled text never reaches logs.
+_KNOWN_BLOCK_TYPES = {"text", "thinking", "redacted_thinking", "tool_use",
+                      "server_tool_use", "web_search_tool_result"}
+
+
+def _inline_ids_outside(text, allowed_ids):
+    """Chunk-ID-shaped tokens in text that are not in allowed_ids (case-insensitive)."""
+    allowed = {i.lower() for i in allowed_ids}
+    return {t for t in _INLINE_CHUNK_ID.findall(text) if t.lower() not in allowed}
 
 
 class ProviderError(Exception):
@@ -113,6 +141,9 @@ def load_settings(env=None):
                             f"timeout must be a finite number of seconds in (0, {MAX_TIMEOUT_SECONDS:g}]")
     if max_tokens <= 0:
         raise ProviderError("configuration", "max tokens must be positive")
+    thinking = env.get("COURSELENS_LLM_THINKING", "disabled").strip().lower()
+    if thinking not in ("disabled", "default"):
+        raise ProviderError("configuration", "COURSELENS_LLM_THINKING must be disabled or default")
     return {
         "provider": provider,
         "model": model,
@@ -121,6 +152,10 @@ def load_settings(env=None):
         # Claude Haiku 5.5 rejects the temperature parameter (HTTP 400), so it
         # is only sent to OpenAI; Anthropic uses the model's default sampling.
         "temperature": None if provider == "anthropic" else TEMPERATURE,
+        # Claude Haiku 5.5 thinks by default and thinking tokens count toward
+        # max_tokens, which cut off short answers (#11). "disabled" sends
+        # thinking: {"type": "disabled"}; "default" omits the field. Anthropic only.
+        "thinking": thinking if provider == "anthropic" else None,
         "prompt_version": PROMPT_VERSION,
         "key_env": PROVIDERS[provider]["key_env"],
     }
@@ -180,6 +215,8 @@ class HttpProvider:
                 "system": system,
                 "messages": [{"role": "user", "content": user}],
             }
+            if settings.get("thinking") == "disabled":
+                payload["thinking"] = {"type": "disabled"}
             headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
         else:
             payload = {
@@ -240,6 +277,20 @@ def _extract_text(provider, body):
         texts = [b.get("text") for b in blocks if b.get("type") == "text"]
         if not all(isinstance(t, str) for t in texts):
             raise _shape_error()
+        if data.get("stop_reason") == "max_tokens":
+            # Only block types and sizes are reported, never model text (#11).
+            kinds = ",".join(
+                b["type"] if isinstance(b.get("type"), str) and b["type"] in _KNOWN_BLOCK_TYPES
+                else "other"
+                for b in blocks) or "none"
+            usage = data.get("usage")
+            tokens = usage.get("output_tokens") if isinstance(usage, dict) else None
+            if isinstance(tokens, bool) or not isinstance(tokens, int):
+                tokens = None
+            raise ProviderError(
+                "invalid_response",
+                f"reply truncated at max_tokens (blocks={kinds}; "
+                f"text_chars={sum(map(len, texts))}; output_tokens={tokens})")
         return "".join(texts)
 
     choices = data.get("choices")
@@ -251,6 +302,8 @@ def _extract_text(provider, body):
         raise _shape_error()
     if choice.get("finish_reason") == "content_filter" or message.get("refusal"):
         raise ProviderError("refused", "content filter or refusal")
+    if choice.get("finish_reason") == "length":
+        raise ProviderError("invalid_response", "reply truncated at max_tokens")
     content = message.get("content")
     if not isinstance(content, str):
         raise _shape_error()
@@ -352,15 +405,24 @@ def _interpret_reply(data, passages):
         # Citations on a refusal are contradictory; reject rather than discard.
         if source_ids:
             raise ProviderError("invalid_response", "insufficient_evidence with source_ids")
+        # A refusal may name supplied passages, never invented ones.
+        if _inline_ids_outside(answer, [p["chunk_id"] for p in passages]):
+            raise ProviderError("ungrounded_citation", "refusal text names an unsupplied chunk_id")
         return _result("insufficient_evidence", answer.strip(), [])
 
     by_id = {p["chunk_id"]: p for p in passages}
     unknown = [i for i in source_ids if i not in by_id]
     if unknown:
-        raise ProviderError("invalid_response", "cited chunk_id not in supplied passages")
+        # Reject the whole answer: dropping the bad id would keep text that may
+        # rest on the invented source.
+        raise ProviderError("ungrounded_citation", "cited chunk_id not in supplied passages")
     ordered_ids = list(dict.fromkeys(source_ids))
     if not ordered_ids:
-        raise ProviderError("invalid_response", "answer has no sources")
+        # Downgrade: an uncited answer is unsupported, not a provider failure.
+        logger.info("answer_question downgraded: answered reply had no sources")
+        return _result("insufficient_evidence", NO_SOURCES_MESSAGE, [])
+    if _inline_ids_outside(answer, ordered_ids):
+        raise ProviderError("ungrounded_citation", "answer text names an uncited chunk_id")
     sources = [
         {"chunk_id": i, "document": by_id[i]["document"], "page": by_id[i]["page"]}
         for i in ordered_ids
@@ -380,7 +442,8 @@ def _error(kind):
     return _result("error", ERROR_MESSAGES[kind], [], kind)
 
 
-def answer_question(question, passages, history=None, *, provider=None, env=None):
+def answer_question(question, passages, history=None, *, method=None, floors=None,
+                    provider=None, env=None):
     """Answer question from the supplied retrieved passages only.
 
     Returns a dict with:
@@ -391,7 +454,13 @@ def answer_question(question, passages, history=None, *, provider=None, env=None
       error_type  one of ERROR_TYPES when status is "error", else None
 
     history must be None or empty: follow-up history (#18) needs an agreed
-    schema first. provider and env exist for tests (mock provider / settings).
+    schema first.
+
+    method (optional, #11) names the retrieval method that produced passages.
+    When given, passages scoring below that method's calibrated evidence floor
+    (qa/evidence_floors.json, or floors={method: floor}) are dropped first; if
+    none remain the result is insufficient_evidence and no provider is called.
+    No global threshold is ever applied. provider and env exist for tests.
     Never raises for provider problems; retrieval results stay usable.
     """
     try:
@@ -401,6 +470,11 @@ def answer_question(question, passages, history=None, *, provider=None, env=None
             raise ProviderError("invalid_input", "history is not supported yet (#18)")
         if not passages:
             return _result("insufficient_evidence", NO_PASSAGES_MESSAGE, [])
+        passages, dropped = apply_floor(passages, method,
+                                        load_floors() if floors is None else floors)
+        if not passages:
+            logger.info("answer_question: %d passage(s) below %s floor", len(dropped), method)
+            return _result("insufficient_evidence", BELOW_FLOOR_MESSAGE, [])
 
         settings = load_settings(env)
         client = provider or HttpProvider(env=env)
