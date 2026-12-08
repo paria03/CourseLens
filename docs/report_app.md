@@ -432,3 +432,12 @@ remain supported answers, unsupported controls must refuse, and displayed
 claims/citations require review. Preserve all earlier failed runs unchanged.
 Runner: `qa/runs/v9_regression_20261208/reproduce.py`. These remain exposed
 regressions; Angelina and Krishna must review before merge/freeze.
+
+
+V9 at `da4e1f4` completed all 30 planned attempts, but all 15 Sonnet calls
+returned HTTP 400 because its API requires `thinking=between_tools` instead
+of `disabled`. Drafts were safely withheld, but this is a configuration failure,
+not successful grounding; formula controls were errors. All evidence is in
+[the V9 run](../qa/runs/v9_regression_20261208/README.md). No benchmark retries
+or extra repetitions were made. Separate configuration-only probes established
+the required setting before planning the next semantic test.

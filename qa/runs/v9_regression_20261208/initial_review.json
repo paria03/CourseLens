@@ -1,0 +1,7 @@
+{
+  "assessment": "Configuration failure, not a semantic pass.",
+  "release_gate_passed": false,
+  "provider_attempts": 30,
+  "provider_errors": 15,
+  "reason": "All 15 Sonnet checks rejected thinking=disabled with HTTP 400. No checked answers were shown; all 3 unsupported controls refused. Do not count error responses as successful bad-draft rejection."
+}
