@@ -84,8 +84,8 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v3-2026-12-08` (pending live validation).
-(`qa/prompts.py`; bump it whenever prompt wording changes). Calls use the
+uses `qa-v3-2026-12-08` (pending live validation; see `qa/prompts.py` and
+bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
 `qa.answering.describe_configuration()` returns the effective settings for run
@@ -184,3 +184,32 @@ These cases have already been exposed. New runs are regression evidence,
 not a fresh held-out QA accuracy estimate. Live retesting is pending local
 provider configuration; no new provider results are claimed here. A prompt
 instruction alone cannot guarantee semantic support for future answers.
+
+
+### Predetermined live regression plan
+
+Recorded before any v3 live call, following Angelina's review proposal:
+
+- Three independent runs of the same four-turn TF-IDF top-3 guidance demo.
+  Each starts with fresh context and contains three answer calls: topic
+  selection, the Naive Bayes smoothing follow-up and the language-model
+  smoothing topic switch. The broad clarification itself makes no API call.
+- Three QA02 supported-formula controls and three QA04 unsupported controls,
+  using their frozen fixed passages, without retrieval or floor filtering.
+- Exactly **15 planned provider calls** in this order per repetition:
+  conversation selection, follow-up, topic switch, QA02, QA04. No application
+  retries or extra runs selected after looking at outcomes; preserve every
+  attempted call, including errors and failed answers.
+- Haiku `claude-haiku-5-5`, thinking disabled, max_tokens 1500, timeout 30s,
+  prompt `qa-v3-2026-12-08`. Corpus, TF-IDF top-k, floors and historical
+  recordings stay unchanged. Record the clean tested revision and exact
+  provider-visible evidence, raw text replies, result statuses and sources.
+- Judge every claim and its actual eligible citations. Correct statuses alone
+  do not establish support. Check that formula answers compute 35% with both
+  source pages and that unsupported questions are not answered.
+
+The v3 wording was developed **after seeing the exposed failures**, including
+“can break the classifier.” These runs assess those regressions and possible
+over-refusal; they cannot establish generalization or held-out QA accuracy.
+Krishna's independent claim-support assessment remains required before the
+release owner treats the grounding gate as resolved.
