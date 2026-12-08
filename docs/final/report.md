@@ -152,9 +152,13 @@ None of the models was trained or fine-tuned on our questions.
    "not covered" check stops dense retrievers from offering NLP topics for
    off-course subjects. After a choice, retrieval is restricted to that topic.
    Short dependent follow-ups ("How is it smoothed?") are re-searched with the
-   anchor question and topic; the session keeps only IDs and the topic, never
-   answer text, so every answer comes from freshly retrieved passages and the
-   QA call stays stateless. Context resets after three follow-ups, a topic
+   anchor question and topic. Follow-up state (`SessionContext`) holds the
+   corpus identity, method, anchor question, topic, follow-up count and last
+   source IDs, and the app keeps the last answer in Streamlit session state
+   for display. That state is not sent to the model: `answer_text()` turns
+   the follow-up into a self-contained question, and the QA call receives
+   only that question and freshly retrieved passages (`history` stays
+   `None`), so earlier answers are never used as evidence. Context resets after three follow-ups, a topic
    switch, a method or corpus change, or "Start over".
 
 # 7. Results
