@@ -403,3 +403,10 @@ Same order and settings: Haiku 5.5, thinking disabled, max_tokens 1500,
 timeout 30s; clean revision, no retries or extra repetitions. Preserve all
 V3–V7 artifacts. Runner: `qa/runs/v8_regression_20261208/reproduce.py`.
 Owner and independent support reviews remain required before release.
+
+
+V8 live run at `2012403`: 30 calls, no provider errors; all three formula
+controls answered, selections/follow-ups answered 3/3 each, unsupported controls
+refused 3/3. One topic-switch draft was withheld; the additional causal replay was incorrectly accepted. However, the checker accepted the exact recorded classifier-break
+draft. Only one of three bad-draft replays was withheld, so acceptance still fails.
+[Full V8 evidence](../qa/runs/v8_regression_20261208/README.md) remains preserved.
