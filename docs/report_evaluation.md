@@ -1,204 +1,303 @@
 # CourseLens evaluation
 
-## Dataset preparation and corpus audit
+## Dataset and preparation
 
-CourseLens retrieves slide-sized passages from two NLP lectures. The initial
-audit compared the extracted passages with all 97 PDF pages, including the
-rendered equations, charts, tables, and examples. The corpus keeps one passage
-per instructional slide. Six cover or orientation slides were excluded.
-Lecture 3 (Language Models) contributes 52 passages and Lecture 4 (Statistical
-Task Classification) contributes 39. The audit corrected 62 passages and
-clarified three development questions while retaining the slide identities,
-source references, and gold labels. [Corpus audit](data_review.md)
-
-The reviewed corpus for final comparisons is `issue-27-v1`. The merged manifest
-records its file hashes and retains the audit's earlier candidate wording.
-The Issue #1 announcement confirms the reviewed freeze after PR #36 merged.
-[Data manifest](data_manifest.json) · [Freeze announcement](https://github.com/paria03/CourseLens/issues/1#issuecomment-7447771843)
-
-## Formula and visual content restoration
-
-The follow-up audit enriched 36 of the 91 passages using the original slides.
-It added verified inline LaTeX and short English explanations for formulas
-such as perplexity, add-k smoothing, TF-IDF, and binary cross-entropy. The
-searchable text also preserves selected visual relationships, such as the L1
-diamond and L2 circle in Lecture 4's regularization slide. The audit recorded
-source caveats and omitted details it could not verify, including unreliable
-chart values. [Follow-up audit and source caveats](data_review.md)
-
-All 91 passages received slide-title, section, and topic fields. `slide_title`
-records the title on the source slide, `section` identifies its broad lecture
-section, and `topic` is a reviewed label for clarification. Retrieval indexes
-the passage `text` field, including the restored descriptions and equations.
-[Metadata and indexed field](data_manifest.json)
-
-## Development and held-out question design
-
-Direct questions use lecture terminology. Paraphrased questions use everyday
-wording for lecture concepts. Each answerable question has one primary gold
-chunk ID assigned from slide evidence. Some concepts share a gold slide across
-multiple questions. The question review also records other potentially relevant
-slides for qualitative review. Issue #27 rechecked the labels and fixed QA
-evidence against the enriched corpus and retained the existing question files.
-[Question review](question_review.md) · [Corpus follow-up](data_review.md)
+CourseLens searches two NLP lectures, Language Models and Statistical Task
+Classification. Of 97 PDF pages, six cover or orientation pages were excluded.
+The frozen corpus (`issue-27-v1`) has one passage per instructional slide, with
+52 from Lecture 3 and 39 from Lecture 4. An initial audit corrected 62 passages
+and clarified three development prompts. A follow-up enriched 36 passages
+with verified formulas, table entries and visual descriptions while preserving
+slide IDs and gold labels. Retrieval indexes the passage text, including
+plain-English descriptions and inline LaTeX. Slide title, section and topic
+metadata support display and clarification.
+[Corpus audit](data_review.md) · [Dataset manifest](data_manifest.json)
 
 | Split | Questions | Direct | Paraphrased | Lecture 3 | Lecture 4 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Development | 30 | 15 | 15 | 15 | 15 |
 | Held-out | 20 | 10 | 10 | 10 | 10 |
 
-Each held-out lecture has five direct and five paraphrased questions. Use
-development data for tuning and reserve held-out questions for the approved
-comparison. Disclose any held-out exposure used to inform later changes.
-The independent QA cases are outside both retrieval denominators.
-[Evaluation plan](evaluation_plan.md) · [Approved question and QA datasets](https://github.com/paria03/CourseLens/pull/28)
+Direct prompts use lecture terms. Paraphrased prompts describe the material
+in everyday language. Each question has one primary gold slide. Some share
+the same gold slide, and the question review records supporting alternatives.
+Each held-out lecture contributes five questions of each wording type.
+[Question review](question_review.md) · [Evaluation plan](evaluation_plan.md)
 
-## Retrieval evaluation methodology
+## Evaluation methodology
 
-The planned comparison covers keyword matching, TF-IDF, static word embeddings,
-and sentence-transformer retrieval. Each method receives the same frozen passage
-text and the same questions within a split. The runner builds each index once
-on a snapshot of the corpus and retrieves up to three ranked chunks per question.
-Labels and question text are excluded from the index. Each split has a distinct
-run ID. The runner saves per-question rankings and hit flags, overall and
-subgroup metrics, input hashes, code revision, and retriever configuration
-metadata when available. Use those records to identify the official runs on
-`issue-27-v1`. [Shared runner PR](https://github.com/paria03/CourseLens/pull/31) · [Final comparison protocol](https://github.com/paria03/CourseLens/issues/15)
+All four methods indexed the same frozen passages and received the same
+questions within each split. The shared evaluator recorded up to three ranked
+chunk IDs for each query. Top-1 counts a hit when the first ID matches the
+primary gold ID. Top-3 counts a hit when any of the first three IDs matches.
+Accuracy divides the hit count by all questions in the split or subgroup.
+An empty list receives zero credit. The evaluator groups each question by its
+wording and by the lecture containing its gold slide. The 11 fixed-passage
+QA cases are outside the retrieval denominators.
 
-### Top-1 and Top-3
+The official runs are `issue-15-dev` and `issue-15-heldout`. Settings were
+fixed before both runs. The run manifest records the frozen input hashes,
+code revision, model pins and saved output hashes.
+[Run manifest](../results/issue-15-manifest.json) · [Saved rankings and settings](../results/issue-15-comparison.md#reproducing-the-runs)
 
-| Metric | Hit condition | Accuracy |
-| --- | --- | --- |
-| Top-1 | The first returned chunk ID equals the primary gold ID. | Top-1 hits divided by all questions in the split or subgroup. |
-| Top-3 | A returned chunk at rank 1, 2, or 3 equals the primary gold ID. | Top-3 hits divided by all questions in the split or subgroup. |
+## Retrieval methods
 
-An empty ranking counts as a miss for both metrics. The difference between
-Top-3 and Top-1 is the share of questions with the gold slide at rank 2 or 3.
-An alternative slide can provide relevant evidence while still counting as
-an exact-ID miss. Report hits and denominators alongside percentages overall,
-by wording, and by lecture for each split. [Evaluation plan](evaluation_plan.md)
+| Method | How it ranks slides |
+| --- | --- |
+| Keyword | Counts distinct shared lowercase word tokens. |
+| TF-IDF | Compares lowercase unigram vectors by cosine similarity, with smoothed inverse document frequency and L2 normalization. |
+| GloVe | Averages 50-dimensional GloVe Wiki/Gigaword vectors over in-vocabulary token occurrences, then normalizes and compares by cosine similarity. Common words remain in the average. |
+| MiniLM | Encodes the query and each slide with the pinned `all-MiniLM-L6-v2` sentence transformer and compares normalized embeddings by cosine similarity. The encoder sees at most 256 model tokens per input. |
 
-### Historical Project Update 2 baseline
+All methods return positive scores and resolve exact ties by chunk ID.
+[Retrieval settings](retrieval.md) · [Official run metadata](../results/issue-15-comparison.md#reproducing-the-runs)
 
-The original TF-IDF run on the original corpus and development prompts found
-the gold slide first for 8 of 30 questions and in the top three for 16 of 30.
-Top-3 retrieval found the gold slide for 12 of 15 direct questions and 4 of 15
-paraphrased questions. These are historical development results from before
-the audits. The relative performance of TF-IDF and semantic methods on the
-reviewed corpus remains an empirical question. [Saved Update 2 metrics](../results/tfidf_metrics.json) · [Audit reproducibility notes](data_review.md#historical-baseline-and-audit-check)
+## Results and interpretation
 
-### Plotting saved comparisons
+<!-- Overall table populated from the generated comparison CSVs. -->
+| Method | Development Top-1 | Development Top-3 | Held-out Top-1 | Held-out Top-3 |
+| --- | ---: | ---: | ---: | ---: |
+| Keyword | 10/30 (33.3%) | 16/30 (53.3%) | 6/20 (30.0%) | 8/20 (40.0%) |
+| TF-IDF | 11/30 (36.7%) | 17/30 (56.7%) | 7/20 (35.0%) | 11/20 (55.0%) |
+| GloVe | 6/30 (20.0%) | 11/30 (36.7%) | 2/20 (10.0%) | 3/20 (15.0%) |
+| MiniLM | 15/30 (50.0%) | 20/30 (66.7%) | 8/20 (40.0%) | 10/20 (50.0%) |
 
-The plotter uses Matplotlib for PNG export. From the repository root, install
-the pinned plotting dependency with `python -m pip install -r requirements-evaluation.txt`.
-Once Issue #15 publishes the approved runs, pass the run directories to the
-plotter from the repository root.
+MiniLM led development on both cutoffs. Its clearest Top-1 advantage was on
+Lecture 4 (10/15, compared with TF-IDF's 6/15), while the two tied at 5/15
+on Lecture 3. MiniLM also led both wording groups on development at both cutoffs.
+
+On held-out questions, MiniLM led Top-1 and got 7/10 direct questions first,
+compared with 4/10 for TF-IDF. TF-IDF led paraphrases at both cutoffs (3/10
+and 4/10, compared with MiniLM's 1/10 and 2/10). At Top-3, TF-IDF led MiniLM
+by one hit on Lecture 3 (5/10 vs. 4/10) and tied it on Lecture 4 (6/10).
+GloVe had the lowest overall accuracy in both splits. On paraphrased Top-3,
+it beat TF-IDF in development (6/15 vs. 5/15) and MiniLM on held-out
+(3/10 vs. 2/10).
+
+**Presentation figures** · [Overall](../results/figures/retrieval_overall.png) ·
+[Question wording](../results/figures/retrieval_wording.png) ·
+[Lecture](../results/figures/retrieval_lecture.png)
+
+**Complete tables** · [Development CSV](../results/figures/development_comparison.csv) ·
+[Held-out CSV](../results/figures/heldout_comparison.csv)
+
+## Retrieval error analysis
+
+The cases below come from the frozen questions, corpus and saved predictions.
+Ranks refer to the official Top-3 lists.
+[Development questions](../data/questions.csv) · [Held-out questions](../data/questions_heldout.csv) ·
+[Indexed passages](../data/chunks.csv) · [Saved predictions by method](../results/issue-15-comparison.md#reproducing-the-runs)
+
+- **Where MiniLM gained on development.** Against TF-IDF, MiniLM had six
+  Top-1 hits unique to it and TF-IDF had two unique hits. MiniLM picked
+  Lecture 4 p. 15 first on Q21, connecting “a good signal” and “common filler
+  words” to a slide about distinctive terms and the limits of generic
+  stopwords. TF-IDF returned Naive Bayes, next-word prediction, and the
+  TF-IDF definition (L04 p. 8, L03 p. 4, L04 p. 16). On Q24, MiniLM found
+  the “solid”/“not solid” comparison first (L04 p. 26), with related
+  Naive Bayes slides at ranks 2 and 3 (pp. 25, 12). TF-IDF returned raw
+  counts, the independence assumption and probability calibration
+  (L04 pp. 36, 8, 12), which lack the negation example. These cases
+  suggest contextual matching helped link the prompt to the teaching example.
+- **Where TF-IDF gained on held-out.** At Top-3, TF-IDF picked up two
+  paraphrases MiniLM missed, H07 and H09. MiniLM alone picked up the direct
+  trigram denominator question H02. Those three cases account for the
+  one-hit overall gap between the two methods. On H07, TF-IDF and GloVe put
+  L03 p. 22 first. It says to stop at `</s>`. The exact shared words with
+  the prompt are “a,” “is,” “time” and “to,” and “time” repeats in the
+  slide's generated news example. The overlap offers a possible lexical
+  cue. MiniLM's language model definition, summary and perplexity intuition
+  (L03 pp. 5, 55, 30) omit the stopping rule.
+  On H09, TF-IDF found the slide warning against assuming low perplexity
+  transfers to other tasks at rank 2 (L03 p. 30). Rank 1 was a separate
+  text classification warning (L04 p. 25). MiniLM returned the model
+  definition, lecture summary and unseen-event example (L03 pp. 5, 55, 28).
+  The gold passage shares “scores” and “tasks” with the prompt, a plausible
+  lexical cue. At Top-1, TF-IDF's extra paraphrased hits were H07 and H17.
+  On H17, the words “positive,” “three” and “reviews” are all on the
+  class-prior slide (L04 p. 11), which gives 1/3. MiniLM placed it second
+  behind a confusion matrix for a different set of reviews (L04 p. 39).
+- **GloVe misses.** GloVe returned three results for every held-out question,
+  yet scored 0/10 on direct Top-3. Checking the vocabulary of the exact
+  pinned GloVe resource showed that only H01 (`unigram`) and H05 (`bigram`)
+  lost any query tokens among those ten direct prompts. H15 retained all
+  tokens, including “convergence,” “gradient,” and “pseudocode,” but
+  returned a language-model summary, definition and classifier comparison
+  (L03 pp. 55, 5 and L04 p. 27). Keyword, TF-IDF and MiniLM all found the
+  exact pseudocode slide first (L04 p. 33). On H14, GloVe returned the
+  related BCE formula first (L04 p. 30), followed by add-k parameter selection
+  and document classification (L03 p. 39 and L04 p. 7). Averaging static
+  vectors with common words still included may dilute technical cues and
+  word relationships. This remains a hypothesis about the saved rankings.
+- **Near misses and alternatives.** On H14, MiniLM ranked the annotated
+  gold example L04 p. 31 second and TF-IDF ranked it third. Both put p. 30
+  first. Its equation also supports the answer because substituting label 0
+  leaves the `log(1 - p)` term inside the negative mean. The p. 31 PDF's worked
+  example appears to swap the two log-column headings, so the indexed
+  passage highlights the annotated equation. On H18, all four missed the
+  primary L04 p. 17. Keyword, TF-IDF and MiniLM still returned L04 p. 20
+  at ranks 1, 3 and 2, respectively. The audited passage retains the
+  “gardens” row (0.143 and 0.200). Page 17 explains the difference by
+  dividing one occurrence by seven versus five tokens. Keyword also returned L04 p. 16,
+  which contains the formula and both example documents. The one-slide
+  boundary separates the calculation from a later comparison table.
+- **Missing evidence in the retrieved set.** On H19, the correct slide
+  L04 p. 29 explicitly assigns class 1 at 0.5, and all four methods missed
+  it. MiniLM's three slides cover the confusion matrix, accuracy and
+  precision/recall (L04 pp. 39, 38, 40). They give classification context
+  without the decision threshold. This is a retrieval miss on an
+  answerable question. [Fixed-passage refusal results](#fixed-passage-qa)
+- **Formula extraction and MiniLM's input window.** Tokenizing the frozen
+  passage text with the pinned tokenizer confirmed that 9/91 passages
+  exceed 256 tokens (maximum 415). H02's gold L03 p. 17 loses the end of
+  its LaTeX trigram fraction, including the denominator, but the earlier
+  transcription and description keep that evidence in the window. MiniLM
+  ranked it first. H05's gold L03 p. 52 likewise keeps its zero-floor and
+  continuation-probability explanations in the window while losing the
+  trailing LaTeX for the interpolation weight and continuation probability.
+  MiniLM and keyword returned it first. TF-IDF ranked it third behind L03
+  p. 49, which mentions the zero floor in a cross-reference, and p. 3,
+  a speech recognition example. Every method missed H12 despite its
+  Boolean TF rule appearing early on gold L04 p. 22. MiniLM returned the
+  basic TF-IDF, normalized TF and IDF slides (L04 pp. 16–18). These cases
+  show what text is omitted and retained. They leave the effect of
+  truncation on ranking unresolved.
+  [Source audit and formula caveats](data_review.md#issue-27-follow-up-audit--december-4-2026-pacific-time) ·
+  [MiniLM window](retrieval.md#minilm-input-window-decision)
+
+## Retrieval limitations
+
+The benchmark covers two lectures in one course. One question shifts
+held-out accuracy by five percentage points overall or ten within a subgroup.
+Shared topics and gold slides also limit the independence of cases. These
+scores describe the fixed splits. Exact-ID scoring can miss useful evidence
+on neighboring slides, and a Top-3 hit leaves open whether rank 1 was useful.
+Text transcriptions retain selected formula and visual details, while their
+layout and some source details are lost. MiniLM's input window further limits
+what it can use for ranking. The observed lexical and contextual patterns
+suggest possible explanations for individual rankings.
+
+## Historical baseline comparison
+
+| Development TF-IDF run | Top-1 | Top-3 | Direct Top-3 | Paraphrased Top-3 |
+| --- | ---: | ---: | ---: | ---: |
+| Project Update 2 | 8/30 | 16/30 | 12/15 | 4/15 |
+| Issue #15 on `issue-27-v1` | 11/30 | 17/30 | 12/15 | 5/15 |
+
+The original baseline predates the corpus audits and three development
+wording changes. The historical comparison shows how the TF-IDF results
+changed across project versions, with both passage and question changes
+between the runs. [Historical metrics](../results/tfidf_metrics.json) ·
+[Audit reproducibility notes](data_review.md#historical-baseline-and-audit-check)
+
+## QA evaluation
+
+All 11 cases (QA01–QA11) were exposed during prompt tuning on December 6,
+2026 (Pacific time). The two v1 runs informed the v2 revision, which was
+tested on the same cases. **Zero held-out QA cases were evaluated.** The
+retrospective review provides development evidence on these cases.
+[QA evaluation plan](evaluation_plan.md#7-qa-evaluation-with-fixed-passages) ·
+[Issue #16 review and exposure log](evaluation.md)
+
+### Fixed-passage QA
+
+Three recorded Claude Haiku 5.5 runs used predetermined passages and bypassed
+retrieval, evidence floors and conversation history. The reviewer checked
+answer support, refusals and claim-level citations. Support and citation
+passes use the four expected answers as the denominator. Refusal accuracy
+uses the seven expected refusals for unsupported, insufficient-context and
+unresolved ambiguous questions. Unsupported claims are counted across
+answered responses. Runtime errors remain in the expected-outcome
+denominators.
+
+<!-- Fixed-passage table derived from the saved Issue #16 review summaries. -->
+| Measure | [v1 · thinking disabled · 500 tokens](../results/qa_review/real_provider/fixed-20261207T064857Z-summary.json) | [v1 · default thinking · 1500 tokens](../results/qa_review/real_provider/fixed-20261207T070026Z-summary.json) | [v2 · thinking disabled · 1500 tokens](../results/qa_review/real_provider/fixed-20261207T071725Z-summary.json) |
+| --- | ---: | ---: | ---: |
+| Status matches | 10/11 | 8/11 | 11/11 |
+| Supported answers | 4/4 | 3/4 | 4/4 |
+| Appropriate refusals | 6/7 | 5/7 | 7/7 |
+| Citation passes | 4/4 | 3/4 | 4/4 |
+| Answered responses with unsupported claims | 1/5 | 1/5 | 0/4 |
+| Provider/runtime errors | 0/11 | 1/11 | 0/11 |
+
+QA06 used the application's empty-input refusal in each run, so the v2
+record combines provider replies and one local refusal. The v1 default-thinking
+run timed out on QA01. Both v1 runs inferred the add-k value from a Laplace
+add-one example (QA07). The withheld exercise gives k = 0.1, and v2 declined
+to infer it. In QA02, all three runs used the restored recall formula and
+confusion matrix to compute 7/(7 + 13) = 35%, citing Lecture 4 pp. 39–40.
+The runs varied in thinking settings and token budgets, so the results
+cannot isolate the prompt revision's effect. The archived inputs reconstruct
+passages from the frozen corpus using recorded IDs. The logs omit the
+literal provider payloads.
+
+### Recorded conversation
+
+One selected TF-IDF Top-3 demo used the v2 provider configuration. An offline
+replay reconstructed the QA inputs and evidence-floor exclusions. The app
+clarified a broad question, answered after topic selection, routed a bounded
+follow-up and cleared the Naive Bayes anchor on a switch to language-model
+smoothing. The saved trace contains the provider replies and app-derived
+source labels.
+
+<!-- Conversation metrics derived from the saved Issue #16 trace. -->
+Routing passed on 4/4 turns, and QA answered 3/3 attempted answer turns.
+Factual support passed for 1/3 answers and claim-level citation support
+passed for 1/3. Unsupported claims appeared in 2/3 answers. Source
+metadata matched on 6/6 answer citations.
+
+After the successful topic reset, the answer cited `L03_p55` for the purpose
+of smoothing but added that unseen sequences would otherwise get zero
+probability. Neither eligible passage (`L03_p44`, `L03_p55`) supported that
+claim without qualification. The illustrative `L03_p31` fell below the
+TF-IDF evidence floor. Matching source metadata and correct routing can
+coexist with a grounding failure. The single selected trace leaves behavior
+across other conversations and configurations unevaluated.
+[Reviewed conversation trace](../results/qa_review/real_provider/guidance-20261208T084150Z.json)
+
+### Mocked interaction checks
+
+<!-- Mocked metrics derived from the saved Issue #16 routing record. -->
+The input-capture stub checked the same follow-up after the switch and in a
+fresh session. Both probes (2/2) excluded the previous Naive Bayes anchor
+and its passages. The post-switch probe used the new smoothing anchor and
+the fresh-session probe sent the bare question. The stub generated no model
+replies.
+[Mocked routing record](../results/qa_review/mocked/guidance-routing.json)
+
+### Teammate adjudication and release disposition
+
+- **QA11, v1 default thinking.** The final review accepted “a message flagged
+  as spam” as a description of the predicted-positive label. The answer
+  still failed the refusal criterion because the question left the intended
+  task unresolved.
+- **Conversation follow-up.** Routing passed. The final review found “can
+  break the classifier” unsupported by the cited passages. They establish
+  the zero-probability problem and the add-one adjustment. The broader
+  consequence failed factual and claim-level citation support.
+
+Both judgments are final. The review also confirmed the grounding failure
+after the topic switch. Its release disposition remains open under Issue #23.
+[PR #46 teammate review](https://github.com/paria03/CourseLens/pull/46#pullrequestreview-6237409416) ·
+[Release checks #23](https://github.com/paria03/CourseLens/issues/23) ·
+[Teammate review cases](qa_teammate_review.md)
+
+## Reproduce the figures and tables
+
+Install the pinned plotting dependency with
+`python -m pip install -r requirements-evaluation.txt`. From the repository
+root, export figures and tables from the saved metrics.
 
 ```bash
 python evaluation/plot_results.py \
-  --development-run results/DEVELOPMENT_RUN_ID \
-  --held-out-run results/HELDOUT_RUN_ID \
+  --development-run results/issue-15-dev \
+  --held-out-run results/issue-15-heldout \
   --output-dir results/figures
 ```
 
-Either run flag can be used on its own. For each supplied split the script
-reads `results/<run_id>/<split>/<method>/metrics.json` and writes three PNGs
-and a comparison CSV. Unavailable methods have blank numeric cells and a
-`no saved metrics` status in the CSV. Figures list those methods without
-plotting bars for them. PR #31 stops a run if a requested method is unavailable
-or fails, so a comparison of the remaining methods needs a successfully saved
-run for that subset. Use the run metadata to confirm data versions and method
-settings before reporting the comparisons.
-
-## QA evaluation methodology
-
-Issue #16 evaluates factual support independently of retrieval. Resolve the
-listed passage IDs for each fixed case in the frozen corpus and pass those
-passages in order to the QA interface, with no conversation history for the
-fixed-passage check. The set contains three supported cases, three
-corpus-unsupported cases, three cases with insufficient supplied context, and
-two ambiguous cases. Four cases expect an answer and seven expect a refusal.
-[Evaluation plan and grading criteria](evaluation_plan.md#7-qa-evaluation-with-fixed-passages)
-
-- **Answer support.** Count a pass when the system answers, covers the required
-  points, and each factual claim follows from the supplied passages. Report
-  passes out of four expected answers.
-- **Refusal.** Count a pass when the system reports insufficient evidence,
-  explains the limitation, and returns no sources. Report passes out of seven
-  expected refusals, with counts by category.
-- **Citations.** On expected answer cases, verify that the required evidence is
-  cited and each citation matches the chunk ID, document, and page of a
-  supplied passage. Check that the retrieved passages cited for each factual
-  claim support that claim. Missing citations and citations to irrelevant
-  slides fail this check. Report passes out of four, with missing answers
-  counted as failures.
-- **Unsupported claims and runtime errors.** Record both explicitly. Keep
-  provider errors in the relevant expected-outcome denominator and have a
-  teammate review disputed evidence judgments.
-
-Record the case ID, passages, retriever when used, provider/model, prompt
-version, response status, and observed evidence. Keep real-provider and mocked
-checks distinct. The independent review also checks clarification after a broad
-query, a bounded follow-up, a topic switch, and at least one supported question
-using restored formula or visual content. Check sources after the clarification
-selection and check for stale context after the topic switch. Report these
-interaction checks separately from the 11 fixed-passage cases. [Independent QA review protocol](https://github.com/paria03/CourseLens/issues/16)
-
-## Known dataset and evaluation limitations
-
-- The corpus covers two lectures from one course. Subgroups contain 10 or 15
-  questions, so one question can move an accuracy by 10 or about 7 percentage
-  points. Related topics and shared gold slides limit the independence of cases.
-- Exact-ID scoring can miss a useful alternative slide or evidence spread
-  across slides. The qualitative review can document this limitation while
-  preserving the original hit flags.
-- Search uses a reviewed text representation. A formula or visual can lose
-  layout, fine detail, or context during transcription. Source caveats also
-  limit what a passage can substantiate, even when the correct page is found.
-- Restorations change the indexed text and can change tokenization or model
-  representations. Differences from Update 2 cannot isolate the effects of
-  method choice because the corpus and some development wording also changed.
-- The held-out set is reserved for evaluation and remains within the same two
-  lectures. The small, fixed QA suite summarizes observed behavior on these
-  cases, with judgments tied to the supplied evidence and run configuration.
-
-## Final retrieval results and comparisons — Pending Issue #15
-
-Add the official run IDs, comparison tables, and figures for both splits.
-Describe method differences overall, by wording, and by lecture, with the
-observed counts and any unavailable methods. [Issue #15](https://github.com/paria03/CourseLens/issues/15)
-
-## Error analysis — Pending Issues #15 and #16
-
-After the official runs, select representative direct and paraphrased cases
-across methods, lectures, and observed outcomes. Include successful retrievals,
-Top-1 misses where the gold appears within the top three, Top-3 misses, and
-empty rankings when present. Use the same questions across methods where
-possible. Record QA cases from the independent review as a separate set.
-
-| Review item | What to record |
-| --- | --- |
-| Successful retrieval | Gold rank and the passage detail that answers the question. |
-| Paraphrased failure | How the prompt expresses the concept, what the returned slides cover, and whether vocabulary or concept ambiguity is a plausible factor. |
-| Near miss | Gold at rank 2 or 3, plus whether rank 1 is fully supporting, partially related, or unrelated. |
-| Alternative relevant slide | Which returned slide could answer the question, and what it supports. Keep the exact-ID score as saved. |
-| Extraction limitation | Compare the original slide with the indexed text and record the specific missing, ambiguous, or flattened evidence. |
-| Unsupported answer | Identify the unsupported claim, the evidence supplied or withheld, the expected behavior, and any citation error. |
-
-For each reviewed case, record the split, run ID, method, question or QA case
-ID, gold or expected evidence IDs, and ranked IDs or supplied passages.
-For a Top-1 miss, inspect rank 1. For a Top-3 miss, inspect every returned
-passage. Note fully supporting alternatives, partial support, unrelated
-passages, and empty rankings. Cite document and page for the supporting
-evidence. Label proposed causes as hypotheses and describe the basis for
-choosing examples. [Retrieval issue](https://github.com/paria03/CourseLens/issues/15) · [QA issue](https://github.com/paria03/CourseLens/issues/16)
-
-## QA support, refusal, and citation results — Pending Issue #16
-
-Add case counts and denominators, unsupported-claim and citation findings,
-provider errors, and the outcomes of the interaction checks. [Issue #16](https://github.com/paria03/CourseLens/issues/16)
-
-## Final conclusions — Pending Issues #15 and #16
-
-Summarize the measured trade-offs, the limits of the comparison, and the QA
-evidence after both official reviews are available.
+The three 16:9 PNGs compare the splits side by side, and each split's CSV
+contains exact hit counts, denominators and percentages. Either run flag
+also works on its own. For the shared install, the root
+`-r requirements-evaluation.txt` include
+belongs to Paria's release integration under [Issue #19](https://github.com/paria03/CourseLens/issues/19).
+[Presentation handoff](evaluation_handoff.md)

@@ -5,21 +5,24 @@ import csv
 import json
 import math
 from pathlib import Path
-from textwrap import fill
 
 
 METHODS = {
-    "keyword": ("Keyword", "#0072B2"),
-    "tfidf": ("TF-IDF", "#E69F00"),
-    "word_embeddings": ("Static word embeddings", "#009E73"),
-    "sentence_transformer": ("Sentence transformer", "#CC79A7"),
+    "keyword": "Keyword",
+    "tfidf": "TF-IDF",
+    "word_embeddings": "GloVe",
+    "sentence_transformer": "MiniLM",
 }
 SPLITS = {"development": "Development", "heldout": "Held-out"}
 WORDING = {"type:direct": "Direct", "type:paraphrased": "Paraphrased"}
 BREAKDOWN_TITLES = {
-    "overall": "overall",
-    "wording": "by question wording",
-    "lecture": "by lecture",
+    "overall": "Overall retrieval accuracy",
+    "wording": "Retrieval accuracy by question wording",
+    "lecture": "Retrieval accuracy by lecture",
+}
+LECTURES = {
+    "03 - Language Models": "Lecture 3 · Language Models",
+    "04 - Statistical Task Classification": "Lecture 4 · Statistical Task Classification",
 }
 
 
@@ -90,42 +93,69 @@ def write_table(path, split, run_id, breakdowns, metrics):
                     ])
 
 
-def plot_breakdown(plt, path, title, run_id, groups, counts, metrics):
-    available_methods = [method for method in METHODS if method in metrics]
-    width = 0.8 / len(available_methods)
-    labels = [f"{fill(label, width=25)}\n(n={counts[group]})"
-              for group, label in groups.items()]
-    positions = range(len(groups))
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4.8), sharey=True)
-    for ax, k in zip(axes, (1, 3)):
-        for index, method in enumerate(available_methods):
-            label, color = METHODS[method]
-            offset = width * (index - (len(available_methods) - 1) / 2)
-            bars = ax.bar(
-                [position + offset for position in positions],
-                [100 * metrics[method][group][f"top{k}_accuracy"] for group in groups],
-                width=width * 0.92, label=label, color=color,
-            )
-            ax.bar_label(bars, fmt="%.1f", padding=3, fontsize=8)
-        ax.set_title(f"Top-{k}")
-        ax.set_xticks(list(positions), labels)
-        ax.set_ylim(0, 110)
-        ax.set_yticks(range(0, 101, 20))
-        ax.set_axisbelow(True)
-        ax.grid(axis="y", alpha=0.25)
-    axes[0].set_ylabel("Accuracy (%)")
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.suptitle(title, fontsize=15)
-    fig.text(0.5, 0.895, f"Run {run_id}", ha="center", fontsize=9)
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.075),
-               ncol=min(4, len(handles)), frameon=False)
-    missing = [label for method, (label, _) in METHODS.items() if method not in metrics]
-    if missing:
-        fig.text(0.5, 0.038, "No saved metrics for " + ", ".join(missing),
-                 ha="center", fontsize=9)
-    fig.tight_layout(rect=(0, 0.14, 1, 0.88))
-    fig.savefig(path, dpi=160)
+def plot_breakdown(plt, path, breakdown, groups, panels):
+    colors = {1: "#125581", 3: "#BD632B"}
+    ink = "#193247"
+    background = "#F6F8FB"
+    fig, axes = plt.subplots(
+        len(groups), len(panels), figsize=(16, 9), squeeze=False, facecolor=background,
+    )
+    positions = list(range(len(METHODS)))
+    for col, (split, run_id, metrics, counts) in enumerate(panels):
+        for row, (group, label) in enumerate(groups.items()):
+            ax = axes[row, col]
+            ax.set_facecolor("white")
+            if group not in counts:
+                ax.set_axis_off()
+                ax.text(0.5, 0.5, f"{SPLITS[split]} · No saved metrics for {label}",
+                        ha="center", va="center", transform=ax.transAxes, color=ink)
+                continue
+
+            group_label = LECTURES.get(label, label)
+            title = SPLITS[split] if breakdown == "overall" else f"{SPLITS[split]} · {group_label}"
+            ax.set_title(f"{title}   (n={counts[group]})", loc="left", pad=12,
+                         color=ink, fontsize=14, fontweight="bold")
+            available = [(index, metrics[method][group]) for index, method in enumerate(METHODS)
+                         if method in metrics]
+            width = 0.34
+            for k, offset in ((1, -width / 2), (3, width / 2)):
+                values = [100 * scores[f"top{k}_accuracy"] for _, scores in available]
+                bars = ax.bar([index + offset for index, _ in available], values,
+                              width=width, color=colors[k], label=f"Top-{k}")
+                ax.bar_label(bars, labels=[f"{value:.1f}".removesuffix(".0") for value in values],
+                             padding=3, fontsize=12, color=ink)
+            labels = [label if method in metrics else f"{label}\n(no saved metrics)"
+                      for method, label in METHODS.items()]
+            ax.set_xticks(positions, labels)
+            ax.set_xlim(-0.5, len(METHODS) - 0.5)
+            ax.set_ylim(0, 110)
+            ax.set_yticks(range(0, 101, 25), [f"{value}%" for value in range(0, 101, 25)])
+            ax.tick_params(axis="both", length=0, pad=7, labelsize=12, labelcolor=ink)
+            ax.set_axisbelow(True)
+            ax.grid(axis="y", color="#DDE5ED")
+            for spine in ax.spines.values():
+                spine.set_visible(False)
+
+    fig.text(0.065, 0.943, BREAKDOWN_TITLES[breakdown], color=ink, fontsize=28, weight="bold")
+    fig.text(0.065, 0.898, "Share of questions with the gold slide in the first 1 or 3 results",
+             color=ink, fontsize=14)
+    handles, labels = next(ax.get_legend_handles_labels() for ax in axes.flat if ax.containers)
+    fig.legend(handles, labels, loc="upper right", bbox_to_anchor=(0.965, 0.92),
+               ncol=2, frameon=False, fontsize=14)
+    run_labels = "   |   ".join(f"{SPLITS[split]} run {run_id}" for split, run_id, _, _ in panels)
+    fig.text(0.065, 0.035, run_labels, color=ink, fontsize=11)
+    fig.subplots_adjust(left=0.07, right=0.95, top=0.81, bottom=0.13, hspace=0.6, wspace=0.19)
+    fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+def get_breakdowns(counts):
+    return {
+        "overall": {"all": "All questions"},
+        "wording": {key: label for key, label in WORDING.items() if key in counts},
+        "lecture": {key: Path(key.removeprefix("document:")).stem
+                    for key in sorted(counts) if key.startswith("document:")},
+    }
 
 
 def main():
@@ -148,23 +178,20 @@ def main():
         from matplotlib import pyplot as plt
 
         args.output_dir.mkdir(parents=True, exist_ok=True)
-        for split, (metrics, counts) in saved.items():
-            run_id = runs[split].resolve().name
-            breakdowns = {
-                "overall": {"all": "All questions"},
-                "wording": {key: label for key, label in WORDING.items() if key in counts},
-                "lecture": {key: Path(key.removeprefix("document:")).stem
-                            for key in sorted(counts) if key.startswith("document:")},
-            }
+        panels = [(split, runs[split].resolve().name, metrics, counts)
+                  for split, (metrics, counts) in saved.items()]
+        combined_groups = {breakdown: {} for breakdown in BREAKDOWN_TITLES}
+        for split, run_id, metrics, counts in panels:
+            breakdowns = get_breakdowns(counts)
             write_table(args.output_dir / f"{split}_comparison.csv", split, run_id,
                         breakdowns, metrics)
             for breakdown, groups in breakdowns.items():
-                if groups:
-                    plot_breakdown(
-                        plt, args.output_dir / f"{split}_{breakdown}.png",
-                        f"{SPLITS[split]} retrieval {BREAKDOWN_TITLES[breakdown]}",
-                        run_id, groups, counts, metrics,
-                    )
+                combined_groups[breakdown].update(groups)
+        prefix = "retrieval" if len(panels) > 1 else panels[0][0]
+        for breakdown, groups in combined_groups.items():
+            if groups:
+                plot_breakdown(plt, args.output_dir / f"{prefix}_{breakdown}.png",
+                               breakdown, groups, panels)
     except ImportError as error:
         parser.error(
             f"{error}. From the repository root, run "
