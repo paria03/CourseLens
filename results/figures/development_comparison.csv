@@ -1,0 +1,21 @@
+split,run_id,breakdown,group,method,status,n_questions,top1_hits,top3_hits,top1_percent,top3_percent
+development,issue-15-dev,overall,All questions,keyword,available,30,10,16,33.3,53.3
+development,issue-15-dev,overall,All questions,tfidf,available,30,11,17,36.7,56.7
+development,issue-15-dev,overall,All questions,word_embeddings,available,30,6,11,20.0,36.7
+development,issue-15-dev,overall,All questions,sentence_transformer,available,30,15,20,50.0,66.7
+development,issue-15-dev,wording,Direct,keyword,available,15,7,12,46.7,80.0
+development,issue-15-dev,wording,Direct,tfidf,available,15,7,12,46.7,80.0
+development,issue-15-dev,wording,Direct,word_embeddings,available,15,4,5,26.7,33.3
+development,issue-15-dev,wording,Direct,sentence_transformer,available,15,10,13,66.7,86.7
+development,issue-15-dev,wording,Paraphrased,keyword,available,15,3,4,20.0,26.7
+development,issue-15-dev,wording,Paraphrased,tfidf,available,15,4,5,26.7,33.3
+development,issue-15-dev,wording,Paraphrased,word_embeddings,available,15,2,6,13.3,40.0
+development,issue-15-dev,wording,Paraphrased,sentence_transformer,available,15,5,7,33.3,46.7
+development,issue-15-dev,lecture,03 - Language Models,keyword,available,15,5,7,33.3,46.7
+development,issue-15-dev,lecture,03 - Language Models,tfidf,available,15,5,8,33.3,53.3
+development,issue-15-dev,lecture,03 - Language Models,word_embeddings,available,15,4,5,26.7,33.3
+development,issue-15-dev,lecture,03 - Language Models,sentence_transformer,available,15,5,9,33.3,60.0
+development,issue-15-dev,lecture,04 - Statistical Task Classification,keyword,available,15,5,9,33.3,60.0
+development,issue-15-dev,lecture,04 - Statistical Task Classification,tfidf,available,15,6,9,40.0,60.0
+development,issue-15-dev,lecture,04 - Statistical Task Classification,word_embeddings,available,15,2,6,13.3,40.0
+development,issue-15-dev,lecture,04 - Statistical Task Classification,sentence_transformer,available,15,10,11,66.7,73.3

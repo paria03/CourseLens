@@ -1,0 +1,21 @@
+split,run_id,breakdown,group,method,status,n_questions,top1_hits,top3_hits,top1_percent,top3_percent
+heldout,issue-15-heldout,overall,All questions,keyword,available,20,6,8,30.0,40.0
+heldout,issue-15-heldout,overall,All questions,tfidf,available,20,7,11,35.0,55.0
+heldout,issue-15-heldout,overall,All questions,word_embeddings,available,20,2,3,10.0,15.0
+heldout,issue-15-heldout,overall,All questions,sentence_transformer,available,20,8,10,40.0,50.0
+heldout,issue-15-heldout,wording,Direct,keyword,available,10,4,6,40.0,60.0
+heldout,issue-15-heldout,wording,Direct,tfidf,available,10,4,7,40.0,70.0
+heldout,issue-15-heldout,wording,Direct,word_embeddings,available,10,0,0,0.0,0.0
+heldout,issue-15-heldout,wording,Direct,sentence_transformer,available,10,7,8,70.0,80.0
+heldout,issue-15-heldout,wording,Paraphrased,keyword,available,10,2,2,20.0,20.0
+heldout,issue-15-heldout,wording,Paraphrased,tfidf,available,10,3,4,30.0,40.0
+heldout,issue-15-heldout,wording,Paraphrased,word_embeddings,available,10,2,3,20.0,30.0
+heldout,issue-15-heldout,wording,Paraphrased,sentence_transformer,available,10,1,2,10.0,20.0
+heldout,issue-15-heldout,lecture,03 - Language Models,keyword,available,10,3,4,30.0,40.0
+heldout,issue-15-heldout,lecture,03 - Language Models,tfidf,available,10,3,5,30.0,50.0
+heldout,issue-15-heldout,lecture,03 - Language Models,word_embeddings,available,10,1,1,10.0,10.0
+heldout,issue-15-heldout,lecture,03 - Language Models,sentence_transformer,available,10,4,4,40.0,40.0
+heldout,issue-15-heldout,lecture,04 - Statistical Task Classification,keyword,available,10,3,4,30.0,40.0
+heldout,issue-15-heldout,lecture,04 - Statistical Task Classification,tfidf,available,10,4,6,40.0,60.0
+heldout,issue-15-heldout,lecture,04 - Statistical Task Classification,word_embeddings,available,10,1,2,10.0,20.0
+heldout,issue-15-heldout,lecture,04 - Statistical Task Classification,sentence_transformer,available,10,4,6,40.0,60.0
