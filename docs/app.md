@@ -221,8 +221,16 @@ corpus, retrievers or QA module.
 **When a question counts as broad.** A generic request ("Can you explain X?",
 "Tell me about X", "What is X?", or a bare "X?") whose subject has at most two
 content words. The subject alone is searched with the selected method (top 10).
-If those results span at least three reviewed `topic` values (#27), the app
-asks the student to pick one instead of answering. Specific questions
+Only results whose passage text, slide title or topic mentions the subject
+count (whole word or a shared six-letter stem, so "probabilities" matches
+"probability"). If those results span at least three reviewed `topic` values
+(#27), the app asks the student to pick one instead of answering.
+
+**Relevance check.** Dense retrievers always return nearest neighbours, so
+without this check "Can you explain photosynthesis?" would be offered NLP
+topics. A broad subject that no passage mentions gets status `not_covered`:
+the app says the lectures do not cover it, offers no topics and keeps no
+context. Specific questions
 ("Why do we use smoothing?") are searched directly. A corpus without a `topic`
 column switches clarification off.
 
@@ -248,28 +256,50 @@ unrestricted. Every answer therefore comes from newly retrieved passages, and
 `answer_question` stays stateless (`history=None`). For the grounded answer, `app.answer_text()` makes a follow-up self-contained, e.g. `Can you give an example? (Follow-up to: "Can you explain probability?"; topic: Probability and unigrams)`; earlier answers are never sent.
 
 **When context is cleared:** a corpus change, a method change, a self-contained
-new question (topic switch), more than three follow-ups, or "Start over". The
+new question (topic switch), more than three follow-ups, or "Start over". A
+short question in follow-up form that names a new lecture subject ("And
+perplexity?" after a probability topic) is also a topic switch: if any of its
+content words is mentioned somewhere in the corpus but not in the current
+topic's passages (or, with no topic, the last sources), the topic is not
+inherited. Generic words ("example", "difference", "formula") and words the
+corpus never mentions do not trigger a switch.
+
+**Question sent for the answer.** After a topic choice the answer question is
+`<question> (Topic chosen by the student: <topic>)`, so the model does not
+refuse it as ambiguous between topics. The
 UI says why. Context lives in `st.session_state`, so browser sessions never
 share it. Nothing is written to disk.
 
 ### Reproducible example (TF-IDF, top-k 3, current `data/chunks.csv`)
 
-1. "Can you explain probability?" → clarification. Offered topics:
-   - Probability and unigrams (L03_p13, L03_p08, L03_p11, L03_p12)
-   - Markov assumption and n-gram estimates (L03_p16)
-   - Naive Bayes classification (L04_p12, L04_p08)
-   - Unseen events and perplexity (L03_p27)
-2. Pick "Probability and unigrams" → query
-   `Can you explain probability? Probability and unigrams` →
-   L03_p13 (03 - Language Models.pdf p.13), L03_p08 (p.8), L03_p12 (p.12).
-3. Follow-up "Can you give an example?" → query
-   `Can you give an example? probability Probability and unigrams` →
-   L03_p08, L03_p13, L03_p12.
-4. "Why do we use smoothing?" → topic switch, context cleared →
-   L03_p44, L03_p55, L03_p31.
+The calibrated evidence floors (#11) are unchanged. This example was chosen
+because its passages clear them, so each answer step reaches the model.
+TF-IDF's floor is 0.163.
 
-Keyword gives the same first option and flow (checked in
-`tests/test_qa_followups.py::RealCorpusExampleTests`). Press "Get grounded answer" at steps 2–4 to get the answer for that turn, built from those passages.
+1. "Can you explain naive Bayes?" → clarification. Offered topics:
+   - Naive Bayes classification (L04_p08, L04_p12, L04_p13, L04_p09)
+   - Classifier comparison (L04_p25, L04_p27, L04_p26)
+   - Language classification and Bayes rule (L03_p25)
+   - Classifier features (L04_p36)
+2. Pick "Naive Bayes classification" → query
+   `Can you explain naive Bayes? Naive Bayes classification` →
+   L04_p08 (04 - Statistical Task Classification.pdf p.8, 0.276),
+   L04_p12 (p.12, 0.267), L04_p13 (p.13, 0.196). All three clear the floor.
+3. Follow-up "Can you give an example?" → query
+   `Can you give an example? naive bayes Naive Bayes classification` →
+   L04_p08 (0.284), L04_p12 (0.274), L04_p13 (0.219).
+4. "Why do we use smoothing?" → topic switch, context cleared →
+   L03_p44 (0.170), L03_p55 (0.165), L03_p31 (0.111).
+
+Keyword gives the same first option and also clears its floor at steps 2–3
+(checked in `tests/test_qa_followups.py::RealCorpusExampleTests`). Press "Get
+grounded answer" at steps 2–4 to get the answer for that turn, built from
+those passages.
+
+Not every broad subject clears the floors after narrowing. For example,
+"Can you explain probability?" → "Probability and unigrams" scores 0.126 with
+TF-IDF, so the answer step correctly reports insufficient evidence. The topic
+choice and sources still work, but don't use it as a demo answer.
 
 ### Recording the example for evaluation and the demo (#16, #21, #22)
 
@@ -279,12 +309,14 @@ python -m qa.query_guidance --method keyword
 python -m qa.query_guidance --answers           # also grounded answers (needs .env)
 ```
 
-This runs the four turns above (broad → selection of the first offered topic →
-"Can you give an example?" → "Why do we use smoothing?") and writes
+This runs the four turns above (broad "Can you explain naive Bayes?" →
+selection of the first offered topic → "Can you give an example?" →
+"Why do we use smoothing?") and writes
 `qa/runs/guidance_<method>_<UTC timestamp>.json`. Each turn records the
 question, status, mode, the exact retrieval query, the offered topics with their
 sources, the selected topic, any reset reason and the ranked
-`chunk_id`/document/page/score of every passage. With `--answers` it also stores
+`chunk_id`/document/page/score of every passage and how many of them clear the
+method's evidence floor (`passages_above_floor`). With `--answers` it also stores
 the self-contained question sent to `answer_question` and the full result. The
 file also has the corpus SHA-256, git revision and `git_dirty`, the #18 limits
 and, with answers, the provider configuration (never an API key). Record from a

@@ -97,8 +97,34 @@ def load_catalog(chunks_path):
             entry = {name: (row.get(name) or "").strip() for name in METADATA_FIELDS}
             entry["document"] = row["document"]
             entry["page"] = int(row["page"])
+            # Words of the passage and its labels, for relevance checks only.
+            entry["words"] = frozenset(_WORD.findall(" ".join(
+                [row.get("text") or "", entry["slide_title"], entry["topic"]]).lower()))
             catalog[row["chunk_id"]] = entry
         return catalog
+
+
+# Words that ask for more about the current topic rather than naming a new one.
+FOLLOWUP_GENERIC = frozenset("""
+example examples detail details different difference differ mean work works computed
+compute calculated calculate used use step steps again another case cases formula
+""".split())
+# Prefix length used to match related word forms (probability/probabilities).
+STEM_LENGTH = 6
+
+
+def _mentions(term, words):
+    """True if term, or a word sharing its first STEM_LENGTH letters, is in words."""
+    if term in words:
+        return True
+    stem = term[:STEM_LENGTH]
+    return len(term) >= STEM_LENGTH and any(word.startswith(stem) for word in words)
+
+
+def corpus_mentions(term, catalog, chunk_ids=None):
+    """True if term appears in the text, slide title or topic of any given chunk."""
+    ids = catalog if chunk_ids is None else chunk_ids
+    return any(_mentions(term, catalog[i]["words"]) for i in ids if i in catalog)
 
 
 def broad_subject(question):
@@ -124,10 +150,16 @@ def clarification_options(question, results, catalog):
     """
     if not catalog or broad_subject(question) is None:
         return None
+    subject_terms = broad_subject(question).split()
     options = {}
     for result in results[:BROAD_DEPTH]:
         entry = catalog.get(result["chunk_id"])
         if not entry or not entry["topic"]:
+            continue
+        # Relevance check: only passages that mention the subject can suggest a
+        # topic. Dense retrievers always return neighbours, even for subjects
+        # the lectures never cover ("photosynthesis").
+        if not any(_mentions(term, entry.get("words", ())) for term in subject_terms):
             continue
         option = options.setdefault(entry["topic"], {
             "topic": entry["topic"],
@@ -234,6 +266,29 @@ def plan_turn(context, question, corpus, method):
     return "new", question.strip(), None, reason
 
 
+def introduces_new_subject(question, context, catalog):
+    """True if a short follow-up names a lecture subject outside the current context.
+
+    "And perplexity?" after a question about probability looks like a
+    follow-up, but it names a subject the lectures cover elsewhere and the
+    current topic's passages never mention, so it must not inherit that topic.
+    Words the corpus never mentions (typos, filler) do not count.
+    """
+    if not catalog:
+        return False
+    if context.topic:
+        scope = topic_chunk_ids(catalog, context.topic)
+    else:
+        scope = set(context.last_source_ids)
+    anchor = set(content_terms(context.anchor_question))
+    for term in content_terms(question):
+        if term in FOLLOWUP_GENERIC or term in anchor:
+            continue
+        if corpus_mentions(term, catalog) and not corpus_mentions(term, catalog, scope):
+            return True
+    return False
+
+
 def dominant_topic(results, catalog):
     """Topic of the best-ranked result, used as the follow-up topic."""
     for result in results:
@@ -265,6 +320,9 @@ def run_turn(question, *, method, corpus, catalog, search, top_k, context=None,
                        corpus, method, None)
 
     kind, query, followup_context, reset_reason = plan_turn(context, question, corpus, method)
+    if kind == "followup" and introduces_new_subject(question, context, catalog):
+        kind, query, followup_context = "new", question.strip(), None
+        reset_reason = "New topic: earlier context was cleared."
 
     if kind == "followup":
         allowed = topic_chunk_ids(catalog, followup_context.topic) if followup_context.topic else None
@@ -287,6 +345,12 @@ def run_turn(question, *, method, corpus, catalog, search, top_k, context=None,
         # do not decide which topics are offered.
         probe = search(subject, BROAD_DEPTH)
         options = clarification_options(question, probe["results"], catalog) if probe["status"] == "ok" else None
+        if not any(corpus_mentions(term, catalog) for term in subject.split()):
+            return {"status": "not_covered", "results": [], "mode": "new", "query": subject,
+                    "context": None, "reset_reason": reset_reason, "followups_left": 0,
+                    "message": f"The lectures do not mention \"{subject}\", so there are no "
+                               "lecture topics to choose from. Ask about a subject from the "
+                               "listed lectures."}
         if options:
             return {"status": "clarify", "results": [], "options": options, "mode": "new",
                     "query": subject, "context": None, "reset_reason": reset_reason,
@@ -319,8 +383,10 @@ def _finish(response, question, query, mode, topic, corpus, method, reset_reason
 
 DEMO_SCRIPT = (
     # (label, question, how the turn is run)
-    ("broad", "Can you explain probability?", "new"),
-    ("selection", "Can you explain probability?", "select_first"),
+    # Chosen because, with TF-IDF and keyword, the selected topic's passages
+    # clear the calibrated evidence floors (checked in the record and tests).
+    ("broad", "Can you explain naive Bayes?", "new"),
+    ("selection", "Can you explain naive Bayes?", "select_first"),
     ("followup", "Can you give an example?", "context"),
     ("topic_switch", "Why do we use smoothing?", "context"),
 )
@@ -338,6 +404,9 @@ def record_demo(method="tfidf", top_k=3, answers=False, out_dir=None, env=None):
     import subprocess
 
     import app  # imported here: app imports this module
+    from qa.evidence import apply_floor, load_floors
+
+    floors = load_floors()
 
     if answers and env is None:
         from qa.record_grounding import load_dotenv
@@ -361,6 +430,9 @@ def record_demo(method="tfidf", top_k=3, answers=False, out_dir=None, env=None):
             "options": response.get("options"),
             "results": [{k: r[k] for k in ("rank", "chunk_id", "document", "page", "score")}
                         for r in response.get("results", [])],
+            # How many passages the #11 evidence floor would keep (unchanged floors).
+            "passages_above_floor": len(apply_floor(
+                app.passages_for_answer(response.get("results", [])), method, floors)[0]),
         }
         if answers and response["status"] == "ok":
             answer_question_text = app.answer_text(question, response)
@@ -407,7 +479,7 @@ def main(argv=None):
     for turn in record["turns"]:
         ids = ", ".join(r["chunk_id"] for r in turn["results"]) or "-"
         topics = "; ".join(o["topic"] for o in turn["options"] or [])
-        line = f"{turn['label']:>12}: {turn['status']:<8} {ids}"
+        line = f"{turn['label']:>12}: {turn['status']:<8} {ids} (above floor: {turn['passages_above_floor']})"
         if topics:
             line += f"  options: {topics}"
         if turn.get("answer"):

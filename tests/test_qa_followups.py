@@ -11,6 +11,7 @@ import unittest
 
 import app
 from qa import query_guidance as qg
+from qa.evidence import apply_floor, load_floors
 
 FIELDS = ["chunk_id", "text", "document", "page", "slide_title", "section", "topic"]
 FIXTURE = [
@@ -160,6 +161,61 @@ class FixtureFlowTests(unittest.TestCase):
         self.assertIsNone(missing["context"])
 
 
+class RelevanceAndStaleContextTests(unittest.TestCase):
+    """Review findings on #18: relevance before clarifying, and stale topics."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "fixture_chunks.csv"
+        write_corpus(self.path, FIXTURE)
+        self.catalog = qg.load_catalog(self.path)
+
+    def dense_search(self, query, depth):
+        # Like a dense retriever: always returns every passage with a score,
+        # whether or not it shares any word with the query.
+        results = [{"rank": rank, "chunk_id": row[0], "document": row[2], "page": int(row[3]),
+                    "score": 0.9 - rank / 100, "text": row[1]}
+                   for rank, row in enumerate(FIXTURE, start=1)][:depth]
+        return {"status": "ok", "message": "", "results": results}
+
+    def turn(self, question, **kwargs):
+        return qg.run_turn(question, method="dense", corpus=("c", "h"), catalog=self.catalog,
+                           search=self.dense_search, top_k=2, **kwargs)
+
+    def test_unrelated_subject_is_not_clarified_with_dense_neighbours(self):
+        response = self.turn("Can you explain photosynthesis?")
+        self.assertEqual(response["status"], "not_covered")
+        self.assertNotIn("options", response)
+
+    def test_options_only_come_from_passages_naming_the_subject(self):
+        response = self.turn("Can you explain probability?")
+        self.assertEqual(response["status"], "clarify")
+        for option in response["options"]:
+            for source in option["sources"]:
+                self.assertTrue(qg.corpus_mentions("probability", self.catalog, [source["chunk_id"]]))
+        offered = {source["chunk_id"] for option in response["options"] for source in option["sources"]}
+        self.assertNotIn("S2", offered)  # add-k passage never mentions probability
+        self.assertNotIn("E1", offered)
+
+    def test_stem_matching(self):
+        words = frozenset({"probabilities", "smoothed"})
+        self.assertTrue(qg._mentions("probability", words))
+        self.assertTrue(qg._mentions("smoothing", words))
+        self.assertFalse(qg._mentions("photosynthesis", words))
+
+    def test_new_subject_resets_but_generic_followup_keeps_topic(self):
+        context = self.turn("Can you explain probability?", selected_topic="Smoothing")["context"]
+        switch = self.turn("And perplexity?", context=context)
+        self.assertEqual(switch["mode"], "new")
+        self.assertIn("New topic", switch["reset_reason"])
+        self.assertEqual(switch["query"], "And perplexity?")  # no inherited topic
+        keep = self.turn("Can you give another example?", context=context)
+        self.assertEqual(keep["mode"], "followup")
+        typo = self.turn("And zzqx?", context=context)  # unknown word: not a new lecture subject
+        self.assertEqual(typo["mode"], "followup")
+
+
 class AnswerTextTests(unittest.TestCase):
     def test_followup_question_is_self_contained(self):
         context = qg.SessionContext(corpus=("c", "h"), method="tfidf",
@@ -171,26 +227,54 @@ class AnswerTextTests(unittest.TestCase):
                          'topic: Probability and unigrams)')
         self.assertEqual(app.answer_text("Why do we use smoothing?", {"mode": "new", "context": context}),
                          "Why do we use smoothing?")
+        self.assertEqual(app.answer_text("Can you explain probability?", {"mode": "selection", "context": context}),
+                         "Can you explain probability? (Topic chosen by the student: Probability and unigrams)")
 
 
 class RealCorpusExampleTests(unittest.TestCase):
     """The reproducible demo example recorded in docs/app.md."""
 
-    def test_probability_example(self):
+    def test_naive_bayes_example_clears_evidence_floors(self):
+        floors = load_floors()
+        question = "Can you explain naive Bayes?"
         for method in ("keyword", "tfidf"):
             with self.subTest(method=method):
-                broad = app.guided_turn("Can you explain probability?", method, 3)
+                broad = app.guided_turn(question, method, 3)
                 self.assertEqual(broad["status"], "clarify")
-                self.assertEqual(broad["options"][0]["topic"], "Probability and unigrams")
-                chosen = app.guided_turn("Can you explain probability?", method, 3,
-                                         selected_topic="Probability and unigrams")
+                self.assertEqual(broad["options"][0]["topic"], "Naive Bayes classification")
+                chosen = app.guided_turn(question, method, 3, selected_topic="Naive Bayes classification")
                 self.assertEqual(chosen["status"], "ok")
-                self.assertTrue(all(r["chunk_id"].startswith("L03_p") for r in chosen["results"]))
+                self.assertTrue(all(r["chunk_id"].startswith("L04_p") for r in chosen["results"]))
+                # Calibrated floors are unchanged; the demo passages must clear them.
+                kept, _ = apply_floor(app.passages_for_answer(chosen["results"]), method, floors)
+                self.assertGreaterEqual(len(kept), 2)
+                self.assertIn("Topic chosen by the student: Naive Bayes classification",
+                              app.answer_text(question, chosen))
                 follow = app.guided_turn("Can you give an example?", method, 3, context=chosen["context"])
                 self.assertEqual(follow["mode"], "followup")
+                kept, _ = apply_floor(app.passages_for_answer(follow["results"]), method, floors)
+                self.assertGreaterEqual(len(kept), 2)
                 switch = app.guided_turn("Why do we use smoothing?", method, 3, context=follow["context"])
                 self.assertEqual(switch["mode"], "new")
                 self.assertIsNotNone(switch["reset_reason"])
+
+    def test_new_subject_in_followup_form_resets_context(self):
+        for method in ("keyword", "tfidf"):
+            with self.subTest(method=method):
+                chosen = app.guided_turn("Can you explain probability?", method, 3,
+                                         selected_topic="Probability and unigrams")
+                switch = app.guided_turn("And perplexity?", method, 3, context=chosen["context"])
+                self.assertEqual(switch["mode"], "new")
+                self.assertIn("New topic", switch["reset_reason"])
+                self.assertNotIn("Probability and unigrams", switch["query"])
+
+    def test_unrelated_broad_question_gets_no_topics(self):
+        for method in ("keyword", "tfidf"):
+            with self.subTest(method=method):
+                response = app.guided_turn("Can you explain photosynthesis?", method, 3)
+                self.assertEqual(response["status"], "not_covered")
+                self.assertEqual(response["results"], [])
+                self.assertIsNone(response["context"])
 
 
 class HeadlessUiTests(unittest.TestCase):

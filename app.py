@@ -215,7 +215,7 @@ def answer_text(question, response):
     """Question sent to answer_question for this turn.
 
     A follow-up ("Can you give an example?") is made self-contained by naming
-    the anchor question and topic. No earlier answer is sent: answers are
+    the anchor question and topic; a topic selection names the chosen topic. No earlier answer is sent: answers are
     grounded only in this turn's retrieved passages, and history stays None.
     """
     question = question.strip()
@@ -223,6 +223,10 @@ def answer_text(question, response):
     if response.get("mode") == "followup" and context is not None:
         topic = f"; topic: {context.topic}" if context.topic else ""
         return f'{question} (Follow-up to: "{context.anchor_question}"{topic})'
+    if response.get("mode") == "selection" and context is not None and context.topic:
+        # The student chose this topic, so the model should not treat the
+        # question as ambiguous between topics.
+        return f"{question} (Topic chosen by the student: {context.topic})"
     return question
 
 
