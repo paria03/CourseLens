@@ -170,5 +170,101 @@ class StreamlitRenderTest(unittest.TestCase):
         self.assertEqual([element.value for element in at.text], passages)
 
 
+class GroundedAnswerTests(unittest.TestCase):
+    """Issue #14: the answer step uses the shown passages and the searched method."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.path = Path(self.folder.name) / "fixture_chunks.csv"
+        write_fixture(self.path, [
+            ["F1", "smoothing handles unseen words", "fixture-a.pdf", "1", "Add-one", "", "Smoothing"],
+            ["F2", "naive bayes classification of spam", "fixture-b.pdf", "2", "", "", ""],
+        ], extra_fields=("slide_title", "section", "topic"))
+        app._RETRIEVER_CACHE.clear()
+
+    def test_passages_keep_score_and_metadata(self):
+        results = app.run_search("smoothing", "tfidf", 3, self.path)["results"]
+        passages = app.passages_for_answer(results)
+        self.assertEqual(passages[0]["chunk_id"], "F1")
+        self.assertEqual(passages[0]["slide_title"], "Add-one")
+        self.assertEqual(passages[0]["topic"], "Smoothing")
+        self.assertNotIn("section", passages[0])
+        self.assertIsInstance(passages[0]["score"], float)
+
+    def test_answer_uses_searched_method_and_shown_passages(self):
+        results = app.run_search("smoothing", "tfidf", 3, self.path)["results"]
+        calls = []
+
+        def fake(question, passages, method=None, env=None):
+            calls.append((question, [p["chunk_id"] for p in passages], method))
+            return {"status": "answered", "answer": "x", "sources": [], "error_type": None}
+
+        app.run_answer("  smoothing  ", "tfidf", results, answerer=fake, env={})
+        self.assertEqual(calls, [("smoothing", [r["chunk_id"] for r in results], "tfidf")])
+
+    def test_real_qa_states_without_provider(self):
+        # No passages -> insufficient; unconfigured provider -> error, never a fallback.
+        empty = app.run_answer("smoothing", "tfidf", [], env={})
+        self.assertEqual((empty["status"], empty["error_type"]), ("insufficient_evidence", None))
+        results = app.run_search("smoothing", "tfidf", 3, self.path)["results"]
+        unconfigured = app.run_answer("smoothing", "tfidf", results, env={})
+        self.assertEqual((unconfigured["status"], unconfigured["error_type"]), ("error", "configuration"))
+        no_key = app.run_answer("smoothing", "tfidf", results, env={
+            "COURSELENS_LLM_PROVIDER": "anthropic", "COURSELENS_LLM_MODEL": "m"})
+        self.assertEqual(no_key["error_type"], "missing_credentials")
+
+
+class AnswerRenderTest(unittest.TestCase):
+    """Every answer status renders, and the evidence stays visible under it."""
+
+    RESULTS = {
+        "answered": {"status": "answered", "answer": "Smoothing $moves$ mass.",
+                     "sources": [{"chunk_id": "F1", "document": "fixture.pdf", "page": 1}],
+                     "error_type": None},
+        "insufficient_evidence": {"status": "insufficient_evidence", "answer": "Not covered.",
+                                  "sources": [], "error_type": None},
+        "error": {"status": "error", "answer": "No API key.", "sources": [],
+                  "error_type": "missing_credentials"},
+    }
+
+    def test_each_status_renders_with_evidence(self):
+        try:
+            from streamlit.testing.v1 import AppTest
+        except ImportError:
+            self.skipTest("streamlit not installed")
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(setattr, app, "DEFAULT_CHUNKS", app.DEFAULT_CHUNKS)
+        self.addCleanup(setattr, app, "answer_question", app.answer_question)
+        path = Path(folder.name) / "fixture_chunks.csv"
+        write_fixture(path, [["F1", "smoothing handles unseen words", "fixture.pdf", "1"]])
+
+        def script(chunks_path, result):
+            import app as module
+            module.DEFAULT_CHUNKS = __import__("pathlib").Path(chunks_path)
+            module.answer_question = lambda *args, **kwargs: result
+            module.main()
+
+        for status, result in self.RESULTS.items():
+            with self.subTest(status):
+                at = AppTest.from_function(script, args=(str(path), result), default_timeout=60)
+                at.run()
+                at.text_input[0].input("smoothing")
+                at.button[0].click().run()  # search
+                self.assertFalse(at.exception)
+                answer_button = [b for b in at.button if b.label == "Get grounded answer"][0]
+                answer_button.click().run()
+                self.assertFalse(at.exception)
+                shown = {"answered": at.success, "insufficient_evidence": at.warning,
+                         "error": at.error}[status]
+                self.assertEqual(len(shown), 1)
+                self.assertIn(app.ANSWER_STATUS_LABELS[status], shown[0].value)
+                self.assertEqual([t.value for t in at.text], ["smoothing handles unseen words"])
+                if status == "answered":
+                    self.assertTrue(any("fixture.pdf, page 1" in m.value.replace("\\", "")
+                                        for m in at.markdown))
+
+
 if __name__ == "__main__":
     unittest.main()

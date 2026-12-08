@@ -2,6 +2,11 @@
 
 Run with:  streamlit run app.py
 
+Students pick a retrieval method, search, inspect the ranked passages and can
+then ask for a grounded answer built only from those passages (issue #14). The
+answer step uses qa.answer_question with the same method, so that method's
+evidence floor applies; it never re-searches or switches method.
+
 The search logic below is plain Python so it can be tested without Streamlit.
 Only main() imports Streamlit. The app never edits retrieval code or data, and it
 only offers methods that retrieval.available_methods() reports as implemented.
@@ -12,6 +17,8 @@ import hashlib
 import re
 from pathlib import Path
 
+from qa.answering import answer_question, describe_configuration
+from qa.record_grounding import load_dotenv
 from retrieval import available_methods, build_retriever
 
 PROJECT_FOLDER = Path(__file__).resolve().parent
@@ -83,6 +90,10 @@ def format_match(rank, match):
             value = value.strip()
         if value:
             metadata.append((label, str(value)))
+    # Raw #27 fields are kept (not only the display labels) so they reach the QA
+    # step and later clarification/follow-up work (#18) unchanged.
+    source_metadata = {field: str(match[field]).strip() for field, _ in OPTIONAL_METADATA_FIELDS
+                       if isinstance(match.get(field), str) and match[field].strip()}
     return {
         "rank": rank,
         "chunk_id": match["chunk_id"],
@@ -91,6 +102,7 @@ def format_match(rank, match):
         "score": float(match["score"]),
         "text": match["text"],
         "metadata": metadata,
+        "source_metadata": source_metadata,
     }
 
 
@@ -122,12 +134,60 @@ def run_search(question, method, top_k=DEFAULT_TOP_K, chunks_path=None, retrieve
     return {"status": "ok", "message": f"{len(results)} passage(s) found.", "results": results}
 
 
+def passages_for_answer(results):
+    """Turn displayed search results into answer_question passages.
+
+    Keeps the score (for the per-method evidence floor) and any #27 metadata.
+    Only chunk_id, document, page and text are sent to the model.
+    """
+    return [
+        {"chunk_id": r["chunk_id"], "document": r["document"], "page": r["page"],
+         "text": r["text"], "score": r["score"], **r.get("source_metadata", {})}
+        for r in results
+    ]
+
+
+def run_answer(question, method, results, answerer=None, env=None):
+    """Grounded answer from exactly the passages already shown for this search.
+
+    Returns answer_question's dict ({"status", "answer", "sources", "error_type"}).
+    The method is the one that produced the results, never the current
+    selector value, so a later selector change cannot silently switch methods.
+    """
+    answerer = answerer or answer_question  # looked up at call time so tests can patch it
+    return answerer(question.strip(), passages_for_answer(results), method=method, env=env)
+
+
+ANSWER_STATUS_LABELS = {
+    "answered": "Answered from the lecture passages",
+    "insufficient_evidence": "Not enough evidence in the retrieved passages",
+    "error": "Answer unavailable",
+}
+
+
+def render_answer(st, result):
+    label = ANSWER_STATUS_LABELS.get(result["status"], result["status"])
+    text = escape_markdown(result["answer"])
+    if result["status"] == "answered":
+        st.success(f"**{label}**\n\n{text}")
+        st.markdown("**Sources**")
+        st.markdown("\n".join(
+            f"- {escape_markdown(s['document'])}, page {s['page']} (chunk `{s['chunk_id']}`)"
+            for s in result["sources"]))
+    elif result["status"] == "insufficient_evidence":
+        st.warning(f"**{label}**\n\n{text}")
+    else:
+        st.error(f"**{label}**\n\n{text}")
+        st.caption(f"Error type: `{result['error_type']}`. The passages below are unaffected.")
+
+
 def main():
     import streamlit as st
 
     st.set_page_config(page_title="CourseLens", layout="centered")
     st.title("CourseLens")
-    st.caption("Search lecture passages. Results are retrieved slides, not generated answers.")
+    st.caption("Search lecture passages, then optionally ask for an answer grounded in them.")
+    env = load_dotenv(PROJECT_FOLDER / ".env")
 
     # Streamlit re-executes this script on every interaction, so the module-level
     # cache would be reset; st.cache_resource keeps one index per corpus/config.
@@ -160,12 +220,17 @@ def main():
         top_k = st.slider("Number of passages (top-k)", 1, MAX_TOP_K, DEFAULT_TOP_K)
         submitted = st.form_submit_button("Search")
 
-    if not submitted:
+    if submitted:
+        with st.spinner("Searching..."):
+            response = run_search(question, method, top_k, retriever_getter=ui_get_retriever)
+        # A new search replaces the old one and discards any answer for it.
+        st.session_state["last_search"] = {"question": question, "method": method, "response": response}
+        st.session_state.pop("last_answer", None)
+
+    search = st.session_state.get("last_search")
+    if search is None:
         return
-
-    with st.spinner("Searching..."):
-        response = run_search(question, method, top_k, retriever_getter=ui_get_retriever)
-
+    response, searched_method = search["response"], search["method"]
     status = response["status"]
     if status == "error":
         st.error(response["message"])
@@ -174,12 +239,27 @@ def main():
         st.info(response["message"])
         return
 
-    st.caption(f"{response['message']} Scores are {METHOD_LABELS.get(method, method)} similarity "
+    label = METHOD_LABELS.get(searched_method, searched_method)
+    st.markdown(f"**Question:** {escape_markdown(search['question'].strip())} · **Method:** {label}")
+
+    config = describe_configuration(env)
+    if not config["configured"]:
+        st.caption("Grounded answers are not configured (see .env.example); search still works.")
+    if st.button("Get grounded answer", help="Answer using only the passages below."):
+        with st.spinner("Generating a grounded answer..."):
+            st.session_state["last_answer"] = run_answer(search["question"], searched_method,
+                                                    response["results"], env=env)
+    if "last_answer" in st.session_state:
+        render_answer(st, st.session_state["last_answer"])
+
+    # Evidence stays visible whatever the answer status.
+    st.subheader("Retrieved passages")
+    st.caption(f"{response['message']} Scores are {label} similarity "
                "values, not answer confidence, and are not comparable across methods.")
     for result in response["results"]:
-        st.subheader(f"{result['rank']}. {result['document']}, page {result['page']}")
+        st.markdown(f"**{result['rank']}. {escape_markdown(result['document'])}, page {result['page']}**")
         details = [f"Chunk `{result['chunk_id']}`", f"score {result['score']:.3f}"]
-        details += [f"{label}: {escape_markdown(value)}" for label, value in result["metadata"]]
+        details += [f"{label_}: {escape_markdown(value)}" for label_, value in result["metadata"]]
         st.caption(" · ".join(details))
         # st.text does no Markdown or HTML parsing, so passage text (LaTeX,
         # indentation, line breaks) is shown exactly as stored in the corpus.

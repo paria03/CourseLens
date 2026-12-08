@@ -47,14 +47,60 @@ Streamlit prints a local URL (normally http://localhost:8501).
   `document`, `page`) and other invalid data are detected by the retriever when
   it builds the index, on the first search, and shown as a search error.
 
-Not in scope here: clarification /
-follow-up controls, which are owned by issue #18.
+### Grounded answers in the UI (#14)
+
+After a search, **Get grounded answer** sends exactly the passages shown to
+`qa.answer_question`, with the method that produced them (so that method's
+evidence floor applies). It never re-searches, and changing the method selector
+afterwards does not change the method used: run a new search for that. A new
+search clears the previous answer.
+
+- **Answered** (green): the answer plus each source's document, page and chunk ID.
+- **Not enough evidence** (yellow): the explanation; no sources are shown.
+- **Answer unavailable** (red): the error message and `error_type` (for example
+  `missing_credentials`, `configuration`, `timeout`, `ungrounded_citation`).
+- The retrieved passages stay visible below the answer in every state.
+- Provider settings come from the environment or `.env` (see `.env.example`).
+  When they are missing the UI says so; search keeps working and no other
+  method or model is substituted.
+- Optional #27 fields (`slide_title`, `section`, `topic`) are passed through to
+  the answer step unchanged for #18. Only `chunk_id`, `document`, `page` and
+  `text` are sent to the model.
+
+Not in scope here: clarification / follow-up controls, which are owned by issue #18.
+
+## Demo
+
+```bash
+source .venv/bin/activate
+cp .env.example .env               # then set ANTHROPIC_API_KEY
+python -m qa.smoke_app             # real search per method + supported/unsupported QA
+streamlit run app.py
+```
+
+In the UI: pick a method, ask *For 'I rain' in the toy corpus, what probabilities
+does the worked Laplace example report before and after smoothing?*, press
+**Search**, then **Get grounded answer** (expect an answer citing `L03_p35`).
+Then ask *What perplexity did the lecture report for GPT-2 on WikiText-103?*
+(expect "Not enough evidence").
+
+`qa.smoke_app` searches one real query with every implemented method, then runs
+QA01 (supported) and QA04 (unsupported) through search and answer for every
+method. It passes when every search returns sourced passages, QA01 is answered
+by at least one method, QA04 is never answered, and no provider errors occur.
+It writes `qa/runs/smoke_app_<UTC timestamp>.json` (no API key). Use
+`--no-answers` to check search only.
 
 ## Tests
 
 ```bash
 python -m unittest tests.test_app_smoke -v
 ```
+
+`GroundedAnswerTests` and `AnswerRenderTest` cover #14: passages and metadata
+passed to the answer step, the searched method being used, real
+insufficient/configuration/missing-key states, and each answer status rendering
+with the evidence still visible (the provider is replaced by fixed results).
 
 The smoke tests use the search functions directly with small temporary
 fixture corpora (clearly separate from the real data) plus one check against the
