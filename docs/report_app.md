@@ -376,3 +376,10 @@ formula controls must remain answered and supported, unsupported controls must
 refuse, and every displayed answer must be reviewed. Runner:
 `qa/runs/v7_regression_20261208/reproduce.py`. Independent owner/support reviews
 remain required before merging or freezing.
+
+
+V7 live run at `26699bd`: 29 calls, no provider errors; all three formula
+controls answered, selections/follow-ups answered 3/3 each, unsupported controls
+refused 3/3. All topic-switch drafts were shown; causal/gloss expansions need scrutiny. However, the checker accepted the exact recorded classifier-break
+draft. Only one of two bad-draft replays was withheld, so acceptance still fails.
+[Full V7 evidence](../qa/runs/v7_regression_20261208/README.md) remains preserved.
