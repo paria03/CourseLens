@@ -93,7 +93,9 @@ NO_SOURCES_MESSAGE = ("The model gave an answer without citing any lecture passa
                       "is not shown. The retrieved passages may not cover this question.")
 
 # Chunk-id-shaped tokens (e.g. L03_p15) written inside the answer text.
-_INLINE_CHUNK_ID = re.compile(r"\bL\d{1,3}_p\d{1,4}\b", re.IGNORECASE)
+# Anything shaped like a lecture chunk ID: "L" + digits + "_" + a suffix, so
+# real IDs (L03_p15) and invented ones (L00_admin, L99_x1) are both caught.
+_INLINE_CHUNK_ID = re.compile(r"\bL\d{1,3}_[A-Za-z0-9]+\b", re.IGNORECASE)
 
 # Anthropic content block types that may be named in truncation diagnostics.
 # Anything else is logged as "other" so provider-controlled text never reaches logs.
@@ -277,8 +279,10 @@ def _extract_text(provider, body):
             raise _shape_error()
         if data.get("stop_reason") == "max_tokens":
             # Only block types and sizes are reported, never model text (#11).
-            kinds = ",".join(b.get("type") if b.get("type") in _KNOWN_BLOCK_TYPES else "other"
-                             for b in blocks) or "none"
+            kinds = ",".join(
+                b["type"] if isinstance(b.get("type"), str) and b["type"] in _KNOWN_BLOCK_TYPES
+                else "other"
+                for b in blocks) or "none"
             usage = data.get("usage")
             tokens = usage.get("output_tokens") if isinstance(usage, dict) else None
             if isinstance(tokens, bool) or not isinstance(tokens, int):

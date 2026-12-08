@@ -98,6 +98,12 @@ def build_cases():
 KEY_VARIABLES = ("ANTHROPIC_API_KEY", "OPENAI_API_KEY")
 
 
+def configured_secrets(env):
+    """Every nonempty configured API key, longest first so overlapping keys are fully replaced."""
+    return sorted({env[k].strip() for k in KEY_VARIABLES if env.get(k, "").strip()},
+                  key=len, reverse=True)
+
+
 def redact(value, secrets):
     """Replace every configured key inside strings, lists and dicts."""
     if isinstance(value, str):
@@ -143,7 +149,7 @@ def main(argv=None):
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     counts = {"cases": 0, "status_match": 0, "errors": 0}
-    secrets = [env[k].strip() for k in KEY_VARIABLES if len(env.get(k, "").strip()) >= 8]
+    secrets = configured_secrets(env)
     provider = RecordingProvider(env)
     with open(out, "w", encoding="utf-8") as handle:
         for case in build_cases():
