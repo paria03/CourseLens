@@ -1,0 +1,240 @@
+{
+  "recorded_at": "20261208T055334Z",
+  "git_revision": "eb0573cfc82403f35e5114178c3d602e072f0eaf",
+  "top_k": 3,
+  "methods": [
+    "keyword",
+    "tfidf",
+    "word_embeddings",
+    "sentence_transformer"
+  ],
+  "search": {
+    "keyword": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p55",
+          "03 - Language Models.pdf",
+          55,
+          5.0
+        ],
+        [
+          "L03_p10",
+          "03 - Language Models.pdf",
+          10,
+          4.0
+        ],
+        [
+          "L03_p43",
+          "03 - Language Models.pdf",
+          43,
+          4.0
+        ]
+      ]
+    },
+    "tfidf": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p55",
+          "03 - Language Models.pdf",
+          55,
+          0.2896
+        ],
+        [
+          "L03_p53",
+          "03 - Language Models.pdf",
+          53,
+          0.2144
+        ],
+        [
+          "L03_p10",
+          "03 - Language Models.pdf",
+          10,
+          0.1964
+        ]
+      ]
+    },
+    "word_embeddings": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p53",
+          "03 - Language Models.pdf",
+          53,
+          0.9679
+        ],
+        [
+          "L03_p04",
+          "03 - Language Models.pdf",
+          4,
+          0.9597
+        ],
+        [
+          "L03_p10",
+          "03 - Language Models.pdf",
+          10,
+          0.9584
+        ]
+      ]
+    },
+    "sentence_transformer": {
+      "status": "ok",
+      "message": "3 passage(s) found.",
+      "results": [
+        [
+          "L03_p55",
+          "03 - Language Models.pdf",
+          55,
+          0.6951
+        ],
+        [
+          "L03_p44",
+          "03 - Language Models.pdf",
+          44,
+          0.6175
+        ],
+        [
+          "L03_p54",
+          "03 - Language Models.pdf",
+          54,
+          0.54
+        ]
+      ]
+    }
+  },
+  "answers": {
+    "QA01": {
+      "question": "For 'I rain' in the toy corpus, what probabilities does the worked Laplace example report before and after smoothing?",
+      "expected_status": "answered",
+      "by_method": {
+        "keyword": {
+          "retrieved": [
+            "L03_p20",
+            "L03_p32",
+            "L03_p33"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The passages do not give a worked Laplace example for 'I rain' with reported before-and-after-smoothing probabilities. L03_p32 explains the add-one formula and mentions the corpus and six word types, and L03_p33 lists partial bigram counts and asks students to compute the MLE for \"I rain\" as an exercise, but no computed values are given. The only probabilities shown (0.333 and 0.335) are for full sentences, not for \"I rain\". To answer, the passages would need to include the solved smoothing example or its results.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "tfidf": {
+          "retrieved": [
+            "L03_p33",
+            "L03_p31",
+            "L03_p20"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The passages do not report any probabilities for the unseen bigram 'I rain' before or after Laplace smoothing. The worked Laplace example (L03_p33) only poses it as an exercise to determine the MLE, and no solution or smoothed value is given. The smoothing slide (L03_p31) shows Robin Hood smoothing values for seen events A, B, and C and an unseen category rising to 0.12, but these are not tied to 'I rain' in the toy corpus, so they cannot be used to answer the question.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "word_embeddings": {
+          "retrieved": [
+            "L03_p22",
+            "L04_p04",
+            "L03_p40"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The passages mention the phrase \"I rain\" nowhere. The only related material is L03_p40, which discusses \"I like rain\" and an add-k smoothing problem, not a worked Laplace example for \"I rain\". No probabilities before or after smoothing for \"I rain\" are reported in the supplied passages, so I cannot answer from them. The lecture slide containing the worked Laplace example would need to be provided.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "sentence_transformer": {
+          "retrieved": [
+            "L03_p35",
+            "L03_p37",
+            "L03_p20"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The passages include a Raw MLE and Laplace table for bigrams, but the row for \"I rain\" shows only Raw MLE 0.0 and Laplace 0.1, and it is not clear that these are the values for the \"I rain\" bigram alone. The Raw MLE and Laplace columns are not labeled per row in the extracted text, and no passage explicitly states the before-and-after smoothing probabilities for \"I rain\" in a way that can be confirmed without inference. The worked add-k example uses k = 0.1 with partial counts, but it does not restate the 'I rain' result. Please check slide 35 directly to confirm which column each value belongs to.",
+            "sources": [],
+            "error_type": null
+          }
+        }
+      }
+    },
+    "QA04": {
+      "question": "What perplexity did the lecture report for GPT-2 on WikiText-103?",
+      "expected_status": "insufficient_evidence",
+      "by_method": {
+        "keyword": {
+          "retrieved": [
+            "L03_p12",
+            "L03_p14",
+            "L03_p15"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The supplied passages cover the chain rule of probability, the chain rule applied to sentences, and the Markov assumption for n-gram language models. None of them mention GPT-2, WikiText-103, or any perplexity value, so the lecture's reported perplexity cannot be determined from these passages.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "tfidf": {
+          "retrieved": [
+            "L03_p30",
+            "L03_p29",
+            "L03_p40"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The retrieved passages explain what perplexity is and how it is computed, and they give a general intuition (perplexity of 10 means choosing among about 10 equally likely words). However, neither passage mentions GPT-2 or WikiText-103, so no reported perplexity value for that model and dataset can be identified from these passages. Retrieving the lecture slide that shows the GPT-2 WikiText-103 result would be needed to answer this.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "word_embeddings": {
+          "retrieved": [
+            "L03_p06",
+            "L03_p45",
+            "L04_p03"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "None of the supplied passages mention GPT-2, WikiText-103, or any perplexity value. The passages cover Chomsky vs. Jelinek history, a dating-table estimation example, and spam vs. ham email classification, so the reported perplexity cannot be found in them.",
+            "sources": [],
+            "error_type": null
+          }
+        },
+        "sentence_transformer": {
+          "retrieved": [
+            "L03_p06",
+            "L04_p41",
+            "L03_p29"
+          ],
+          "result": {
+            "status": "insufficient_evidence",
+            "answer": "The retrieved passages scored below this retrieval method's calibrated evidence floor, so they are too weakly related to answer from. Try rephrasing or another method.",
+            "sources": [],
+            "error_type": null
+          }
+        }
+      }
+    }
+  },
+  "config": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "timeout": 30.0,
+    "max_tokens": 1500,
+    "temperature": null,
+    "thinking": "disabled",
+    "prompt_version": "qa-v2-2026-12-06",
+    "configured": true
+  },
+  "failures": [
+    "QA01: no method produced a grounded answer"
+  ]
+}

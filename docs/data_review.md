@@ -120,16 +120,15 @@ or label metadata changed. The original exact-ID scoring rule is unchanged.
 
 ## Freeze and reproducibility
 
-The Issue #4 manifest originally identified `issue-4-v1` as a local freeze
-candidate. The current [manifest](data_manifest.json) preserves that version
-and its hashes as history, and records the proposed Issue #27 version.
+The current [manifest](data_manifest.json) preserves the historical
+`issue-4-v1` version and hashes and records the frozen `issue-27-v1` version.
 The development and corpus CSVs retain their original CRLF record endings.
 Recompute with `shasum -a 256 data/chunks.csv data/questions.csv` and validate
 with `python -m unittest discover -s tests -v`.
 
 Issue #4 was approved and merged in PR #26, and the `issue-4-v1` freeze
 was [announced in issue #1](https://github.com/paria03/CourseLens/issues/1#issuecomment-7395850404)
-on December 3. The Issue #27 revision is not yet approved or announced.
+on December 3. See the Issue #27 freeze below.
 Changes require coordination, a new version and hashes, a rebuilt index,
 and reruns of every affected method. Krishna owns the corpus and label files.
 
@@ -176,7 +175,7 @@ The two supplied PDFs match the original SHA-256 fingerprints and page counts.
 Compared the existing 91 passages against the corresponding source pages,
 including the rendered equations, diagrams, tables and actual titles. The six
 cover/orientation exclusions remain unchanged. The earlier Issue #4 audit is
-retained above; the new `issue-27-v1` candidate builds on it. No gold labels,
+retained above, and `issue-27-v1` builds on it. No gold labels,
 question wording, QA cases, chunk IDs, page/document fields or historical
 benchmark outputs were changed. No retrieval results were used to choose edits.
 
@@ -285,26 +284,37 @@ primary p17 gold is unchanged. The p31 warning confirms the historical H14
 caveat. The QA07 add-k value, QA08 circular constraint, and QA09 feature pairing
 remain absent from their respective supplied passage sets; QA10/QA11 still
 have their intended context distinction. No held-out retrieval or QA generation
-was run. Issue #5's datasets were approved and merged in PR #28; any older
-pending-review language in the historical question review refers to that earlier
-checkpoint.
+was run. Issue #5's datasets were approved and merged in PR #28. The historical
+question review records that earlier checkpoint.
 
 The manifest records the 91 chunks, 30 development questions, 20 held-out
 questions and 11 fixed QA cases, and all raw-byte hashes. Only the corpus hash
 changes from the preceding dataset version; the three question/case files are
-byte-identical. `issue-27-v1` remains a candidate pending Paria/Angelina review,
-retrieval compatibility confirmation, merge and announcement in #1. Do not run
-#15 official comparisons against it until the team confirms the freeze. After
-approval, record the actual review/merge status; announce the finalized hashes
-and record the announcement link only after posting it. Rebuild each retriever
-and any corpus-derived cache against the finalized corpus. Keep model weight
+byte-identical. Paria [approved PR #36](https://github.com/paria03/CourseLens/pull/36#pullrequestreview-6202247437)
+after reviewing `48afb263952f62a7b4fe4ed5b641644408ee4440`. PR #36 merged
+into `main` on December 5, 2026, at
+`55287b587e9cf3f2318e5c6a45bfec5b5eab7637`. The `issue-27-v1` freeze was
+[announced in issue #1](https://github.com/paria03/CourseLens/issues/1#issuecomment-7447771843).
+
+Paria checked the changed formulas and metadata for consistency with the
+prior audit and did not independently repeat the full 97-page visual audit.
+The local lecture PDFs available to Paria had different SHA-256 hashes from
+the exact source copies recorded in the manifest. Those exact copies were
+unavailable during review, so page-for-page source provenance relies on the
+documented author audit.
+
+Final retrieval compatibility sign-off under
+[#13](https://github.com/paria03/CourseLens/issues/13) remains pending.
+Official #15 comparisons use the frozen corpus after that sign-off.
+Rebuild each retriever and any corpus-derived cache against the finalized
+corpus. Keep model weight
 caches separate from corpus indexes; the pinned pretrained weights do not need
 redownloading merely because the corpus changes. Preserve historical runs and
 record the corpus/question version for new runs.
 
 Validation command: `python -B -m unittest discover -s tests -p 'test_evaluation_corpus.py' -v`.
 
-Local verification of this candidate: six corpus audit tests passed. In a
+During the author audit, six corpus audit tests passed. In a
 separate integration copy of PR #34 (`95b4e700b0619156c5c53c5110f5e17700a258ed`)
 with PR #31 (`3d5f2311bd39a9d9ecce4f80d174210a4af812d9`), the full combined
 suite passed 77 tests using `python -B -m unittest discover -s tests -v`.
@@ -315,6 +325,10 @@ retriever using small synthetic vectors built both old and new CSVs. Six
 functional queries confirmed exact score/ranking invariance when only metadata
 was added, and results from the enriched corpus returned the three fields.
 Legacy TF-IDF search/adapter equivalence passed in the regression suite.
-Full pretrained-model and sentence-transformer checks remain for #13 on the
-reviewed corpus; this is preliminary integration evidence, not final #13
-sign-off or an official #15 evaluation.
+Paria's PR #36 review also verified that the keyword, TF-IDF, pretrained GloVe
+and pinned MiniLM retrievers could build and search the enriched corpus. The
+review flagged that PR #35's 256-token MiniLM input limit truncates
+nine enriched passages (L03 p17, p29, p38, p48, p49, p52 and L04 p16, p22,
+p31). Their full lengths range from 260 to 415 model tokens. Record the
+input-window decision before final comparisons. If the setting changes,
+invalidate affected caches and rerun the affected methods.
