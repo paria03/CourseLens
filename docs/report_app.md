@@ -84,7 +84,7 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v3-2026-12-08` (pending live validation; see `qa/prompts.py` and
+uses `qa-v4-2026-12-08` (pending live validation; see `qa/prompts.py` and
 bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -247,3 +247,25 @@ these counts do not estimate held-out QA accuracy or establish generalization.
 Original v1/v2 recordings and their final judgments remain unchanged. Keep
 PR #49 draft and #48/#23 open; this prompt-only change is not yet a successful
 release fix.
+
+
+### V4 candidate and predetermined retest
+
+V3 still added an unsupported explanation in one topic-switch answer. V4
+(`qa-v4-2026-12-08`) therefore asks for a short quotation or close restatement
+of supplied wording, without expanding technical terms into unstated
+definitions, causes or consequences. Its clause check also covers explanatory
+asides inside an otherwise supported sentence. Calculations from supplied
+rules and values remain allowed. This is a general prompt change developed
+after seeing exposed failures; it does not guarantee grounding.
+
+Before any V4 call, fix the same 15-call plan: three fresh-context TF-IDF top-3
+conversations (selection, follow-up, topic switch), each followed by QA02 and
+QA04. Haiku 5.5, thinking disabled, max_tokens 1500, timeout 30s. Preserve
+every attempt, with no application retries or additional repetitions after
+seeing results. Corpus, retrieval, floors and response schema stay unchanged.
+Run from a clean committed revision using
+`qa/runs/v4_regression_20261208/reproduce.py`; save outputs outside the
+checkout until complete. Judge claims and citations, including the formula
+and refusal controls. Preserve all V3 evidence. Independent Krishna review
+and Angelina's QA-owner review remain required before release.
