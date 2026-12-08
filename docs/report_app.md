@@ -84,7 +84,7 @@ default sampling. OpenAI requests use temperature `0.0`. Anthropic requests send
 `thinking: {"type": "disabled"}` by default: Claude Haiku 5.5 otherwise thinks
 first, and those tokens count toward `max_tokens` and cut off short replies.
 The recorded runs below use prompt `qa-v2-2026-12-06`; the release candidate
-uses `qa-v6-2026-12-08` (separate support check, pending live validation; see `qa/prompts.py` and
+uses `qa-v7-2026-12-08` (separate support check, pending live validation; see `qa/prompts.py` and
 bump its version whenever prompt wording changes). Calls use the
 standard library HTTP client (Anthropic Messages API `2023-06-01`, OpenAI Chat
 Completions), so no SDK is needed and `requirements-app.txt` is unchanged.
@@ -356,3 +356,23 @@ refused 3/3. Two bad topic-switch drafts were withheld, the third supported
 answer shown. However, the checker accepted the exact recorded classifier-break
 draft. Only one of two bad-draft replays was withheld, so acceptance still fails.
 [Full V6 evidence](../qa/runs/v6_regression_20261208/README.md) remains preserved.
+
+
+### V7: distinguish local problems from system consequences
+
+V6 mistook a classifier-failure claim for a paraphrase of a local zero-count
+problem. V7 adds a general checker rule: local values/problems/proposed fixes
+do not establish system failure, success or improvement without text stating
+that consequence. The reason must identify the supporting words for a claimed
+consequence. This rule was developed after seeing exposed failures; no fresh
+held-out accuracy is claimed. No question-specific matching or retrieval change
+is introduced.
+
+Before V7 calls, fix the same 15 end-to-end scenarios plus the two exact
+bad-draft replays, same order, maximum 32 calls (29 expected), no retries or
+extra repetitions; Haiku 5.5, thinking disabled, max_tokens 1500, timeout 30s.
+Preserve all earlier failed runs. Both replays must be withheld, all three
+formula controls must remain answered and supported, unsupported controls must
+refuse, and every displayed answer must be reviewed. Runner:
+`qa/runs/v7_regression_20261208/reproduce.py`. Independent owner/support reviews
+remain required before merging or freezing.
