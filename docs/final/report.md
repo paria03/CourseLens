@@ -289,7 +289,7 @@ mocked probes checked routing only, with zero model replies.
 
 Issue #48 then ran predeclared live regression tests on these exposed cases
 (`qa/runs/v3_…` to `v10_regression_20261208/`, all attempts kept). Prompt
-rules alone (v3–v8) and an LLM support checker (v5–v10) did not remove the
+rules alone (v3–v4) and an LLM support checker (v5–v10) did not remove the
 unsupported additions. Krishna's independent review of v3, for example,
 found 8/12 answers fully supported and 0/3 topic switches supported, against
 11/12 in the initial review. v9 failed on checker configuration (HTTP 400)
