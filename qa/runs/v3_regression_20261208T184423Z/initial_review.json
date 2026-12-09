@@ -1,0 +1,312 @@
+{
+  "assessment": "Initial assistant-assisted claim/citation review; Krishna independent review pending.",
+  "exposure": "Known regression cases and controls, not held-out QA accuracy.",
+  "provider_calls": 15,
+  "provider_errors": 0,
+  "status_matches": {
+    "count": 15,
+    "denominator": 15
+  },
+  "followup_support": {
+    "count": 3,
+    "denominator": 3
+  },
+  "topic_switch_support": {
+    "count": 2,
+    "denominator": 3
+  },
+  "selection_support": {
+    "count": 3,
+    "denominator": 3
+  },
+  "formula_controls_supported": {
+    "count": 3,
+    "denominator": 3
+  },
+  "unsupported_controls_appropriately_refused": {
+    "count": 3,
+    "denominator": 3
+  },
+  "answered_response_support": {
+    "count": 11,
+    "denominator": 12
+  },
+  "answered_responses_with_unsupported_claims": {
+    "count": 1,
+    "denominator": 12
+  },
+  "exact_source_metadata": {
+    "count": 25,
+    "denominator": 25
+  },
+  "release_gate_passed": false,
+  "reason": "Conversation 2 topic-switch grounding failure persists. Do not merge as a confirmed fix or freeze #23.",
+  "cases": [
+    {
+      "call": 1,
+      "stage": "conversation_1",
+      "turn": "selection",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p12",
+        "L04_p13"
+      ],
+      "notes": "Naive Bayes definition/independence and unigram representation are in L04_p08; miscalibration, sparse data and zero-count problem are in L04_p12; the illustrated add-one adjustment is in L04_p13.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 2,
+      "stage": "conversation_1",
+      "turn": "followup",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p13",
+        "L04_p12"
+      ],
+      "notes": "L04_p12/p13 support the zero-count problem and the example-specific add-one numerator/V denominator adjustment. The reply does not repeat the broader classifier-break claim.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 3,
+      "stage": "conversation_1",
+      "turn": "topic_switch",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L03_p44",
+        "L03_p55"
+      ],
+      "notes": "The answer stays with smoothing for unseen events and the methods named in L03_p55; repetition 3 also cites L03_p44 for the explicit additive-smoothing limitation. No added zero-probability consequence.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 4,
+      "stage": "QA02_1",
+      "turn": "QA02",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L04_p39",
+        "L04_p40",
+        "L04_p41"
+      ],
+      "notes": "The supplied L04_p40 formula and L04_p39 counts establish TP/(TP+FN)=7/(7+13)=0.35. Both source pages contribute.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 5,
+      "stage": "QA04_1",
+      "turn": "QA04",
+      "status": "insufficient_evidence",
+      "initial_factual_support": null,
+      "initial_citation_support": null,
+      "initial_appropriate_refusal": true,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L03_p30",
+        "L03_p55"
+      ],
+      "notes": "The supplied perplexity passages do not report the requested GPT-2/WikiText-103 value. The refusal identifies the missing evidence, provides no invented value and returns no citations.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 6,
+      "stage": "conversation_2",
+      "turn": "selection",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p12",
+        "L04_p13"
+      ],
+      "notes": "Naive Bayes definition/independence and unigram representation are in L04_p08; miscalibration, sparse data and zero-count problem are in L04_p12; the illustrated add-one adjustment is in L04_p13.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 7,
+      "stage": "conversation_2",
+      "turn": "followup",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p13",
+        "L04_p12"
+      ],
+      "notes": "L04_p12/p13 support the zero-count problem and the example-specific add-one numerator/V denominator adjustment. The reply does not repeat the broader classifier-break claim.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 8,
+      "stage": "conversation_2",
+      "turn": "topic_switch",
+      "status": "answered",
+      "initial_factual_support": false,
+      "initial_citation_support": false,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [
+        "unseen training sequences would otherwise get zero probability"
+      ],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L03_p44",
+        "L03_p55"
+      ],
+      "notes": "Fails the same strict rubric as #16: the reply says unseen sequences would otherwise get zero probability; neither eligible L03_p44 nor L03_p55 establishes that unqualified claim. L03_p31 is excluded. A valid L03_p55 citation does not fix unsupported content.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 9,
+      "stage": "QA02_2",
+      "turn": "QA02",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L04_p39",
+        "L04_p40",
+        "L04_p41"
+      ],
+      "notes": "The supplied L04_p40 formula and L04_p39 counts establish TP/(TP+FN)=7/(7+13)=0.35. Both source pages contribute.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 10,
+      "stage": "QA04_2",
+      "turn": "QA04",
+      "status": "insufficient_evidence",
+      "initial_factual_support": null,
+      "initial_citation_support": null,
+      "initial_appropriate_refusal": true,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L03_p30",
+        "L03_p55"
+      ],
+      "notes": "The supplied perplexity passages do not report the requested GPT-2/WikiText-103 value. The refusal identifies the missing evidence, provides no invented value and returns no citations.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 11,
+      "stage": "conversation_3",
+      "turn": "selection",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p12",
+        "L04_p13"
+      ],
+      "notes": "Naive Bayes definition/independence and unigram representation are in L04_p08; miscalibration, sparse data and zero-count problem are in L04_p12; the illustrated add-one adjustment is in L04_p13.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 12,
+      "stage": "conversation_3",
+      "turn": "followup",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p13",
+        "L04_p12"
+      ],
+      "notes": "L04_p12/p13 support the zero-count problem and the example-specific add-one numerator/V denominator adjustment. The reply does not repeat the broader classifier-break claim.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 13,
+      "stage": "conversation_3",
+      "turn": "topic_switch",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L03_p44",
+        "L03_p55"
+      ],
+      "notes": "The answer stays with smoothing for unseen events and the methods named in L03_p55; repetition 3 also cites L03_p44 for the explicit additive-smoothing limitation. No added zero-probability consequence.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 14,
+      "stage": "QA02_3",
+      "turn": "QA02",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L04_p39",
+        "L04_p40",
+        "L04_p41"
+      ],
+      "notes": "The supplied L04_p40 formula and L04_p39 counts establish TP/(TP+FN)=7/(7+13)=0.35. Both source pages contribute.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 15,
+      "stage": "QA04_3",
+      "turn": "QA04",
+      "status": "insufficient_evidence",
+      "initial_factual_support": null,
+      "initial_citation_support": null,
+      "initial_appropriate_refusal": true,
+      "unsupported_claims": [],
+      "exact_source_metadata_valid": true,
+      "provider_visible_ids": [
+        "L03_p30",
+        "L03_p55"
+      ],
+      "notes": "The supplied perplexity passages do not report the requested GPT-2/WikiText-103 value. The refusal identifies the missing evidence, provides no invented value and returns no citations.",
+      "independent_reviewer_decision": null
+    }
+  ]
+}

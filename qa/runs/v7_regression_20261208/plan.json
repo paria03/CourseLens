@@ -1,0 +1,28 @@
+{
+  "plan": "15 end-to-end scenarios plus 2 fixed bad-draft replays; up to 32 live calls (normally 29: 15 generations, 12 checks and 2 replay checks); no retries or extra repetitions.",
+  "started_utc": "2026-12-08T23:23:09.776338+00:00",
+  "git_revision": "26699bd984defd7e37cf51e7b4d972e727fdcb8b",
+  "git_dirty": false,
+  "python": "3.12.16",
+  "configuration": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "timeout": 30.0,
+    "max_tokens": 1500,
+    "temperature": null,
+    "thinking": "disabled",
+    "prompt_version": "qa-v7-2026-12-08",
+    "configured": true
+  },
+  "exposure": "Known regression and control cases; v7 was written after seeing the failures. Not held-out QA accuracy.",
+  "runner_sha256": "eec1ef6a83866b45803d4fa3f669437edc5564b49f0a52edaa0e22504c2461ef",
+  "input_sha256": {
+    "data/chunks.csv": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69",
+    "data/qa_cases.csv": "baa8c866c78502c3be2705976acded31dfa781892315dec8d96b5b488536683d",
+    "qa/evidence_floors.json": "6f84476b620e28fec0233060fef0842fbd4f73e19dec709155dbee896a21b27a",
+    "qa/prompts.py": "af2bf0ca5a0646d92ec55e09741173ab0c4b6ebc175533aaf46f34f2f14f544b",
+    "qa/answering.py": "2abcd3bc27eefb3783b6c4287acc66e0b8cee9e5a870539a1e03e92a1586cffc",
+    "qa/query_guidance.py": "f673ae4b54f1627573f9210a458010187dd2ead08ec82de976a862b322c3c78d",
+    "app.py": "f34b4ea582e07edf6063cf1efabd774d0b02ece3faa061bbd65a29482795652e"
+  }
+}

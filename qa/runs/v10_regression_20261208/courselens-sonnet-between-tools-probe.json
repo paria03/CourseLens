@@ -1,0 +1,42 @@
+{
+  "purpose": "One configuration-only probe of required between_tools setting, not benchmark evidence.",
+  "model": "claude-sonnet-5-5",
+  "thinking": "between_tools",
+  "prompt": "Reply OK.",
+  "result": {
+    "status": 200,
+    "body": {
+      "model": "claude-sonnet-5-5",
+      "id": "msg_011Chq8VGYUoRN6eaP97xcTw",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "OK.\n\nIs there something I can help you with?"
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 20,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 16,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "diagnostics": null
+    }
+  }
+}

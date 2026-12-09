@@ -52,6 +52,10 @@ class FakeProvider:
         self.calls.append(user)
         if self.error:
             raise self.error
+        from qa.prompts import SUPPORT_CHECK_PROMPT
+        if system == SUPPORT_CHECK_PROMPT:
+            payload = json.loads(user[user.index("{"):])
+            return json.dumps({"status": "answered", "quotes": payload["passages"], "calculation": None})
         return self.reply
 
 
