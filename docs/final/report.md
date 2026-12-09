@@ -30,8 +30,9 @@ zero probabilities. Plain keyword search misses that kind of match.
 
 CourseLens is a study assistant for course materials. A student types a
 natural-language question; the system returns the lecture slides most likely
-to answer it, with document and page, and can optionally build a short answer
-from those slides, made of verified slide passages and checked arithmetic. The design works for any set of lecture slides;
+to answer it, with document and page. It can also answer by displaying the
+full corpus passages selected as evidence for the question, with any
+arithmetic computed locally. The design works for any set of lecture slides;
 for this project we limited it to two modules of one course.
 
 **Scope.** Two CS 467 lecture PDFs: *03 – Language Models* (55 pages) and
@@ -380,8 +381,10 @@ changed formulas, so page-level provenance relies on the author audit; and
 the reviewer's local PDFs had different hashes from the audited copies.
 
 **Clarification of broad queries.** Implemented in #18 (Section 6, step 5)
-on top of the 26 editorial `topic` labels added in `issue-27-v1`; the QA layer
-also refuses questions its passages leave ambiguous (case QA11).
+on top of the 26 editorial `topic` labels added in `issue-27-v1`. In the
+historical v2 fixed-passage evaluation, the QA layer also refused a question
+its passages left ambiguous (case QA11); the final v11 fixed-passage controls
+were QA02 and QA04 only.
 Remaining limits: broad and follow-up detection are rule-based, so unusual
 phrasings are searched as ordinary questions; topics are editorial labels, not
 slide headings; some narrowed topics fall below the evidence floor and
