@@ -48,18 +48,32 @@ All four retrievers are implemented: `keyword`, `tfidf`, `word_embeddings` and
 `sentence_transformer`. The app reads its method list from the shared API.
 This is a local prototype; it is not a deployed service.
 
-After searching, **Get grounded answer** uses the displayed evidence and its
-original retrieval method. Configure a provider below to generate an answer.
-Missing credentials or provider errors leave the retrieved passages visible.
+After searching, **Get grounded answer** builds an answer from the retrieved
+passages that pass the selected method's evidence floor:
+
+1. Haiku drafts an answer and cites passages. The draft is never displayed.
+2. Sonnet selects evidence from those cited passages. Code checks that each
+   selected quotation is actually present in its source.
+3. The app displays each selected source passage in full, once, keeping
+   example conditions and caveats attached. It labels the reviewed material
+   as including team transcriptions and notes.
+4. When a calculation is supported, code checks the quoted rule and numeric
+   values and computes the result using basic arithmetic.
+
+Answers therefore contain reviewed course passages and computed results,
+rather than model-written explanations. Configure the provider below to use
+this feature. Missing credentials or provider errors leave search results
+visible; an unverified draft is never shown.
 
 Broad questions can offer corpus-backed topic choices before answering.
 Limited follow-ups use a bounded session-local anchor and fresh retrieval;
 new topics, method/corpus changes and **Start over** clear stale context.
 For a recorded example, use TF-IDF, ask `Can you explain naive Bayes?`, select
 `Naive Bayes classification`, then ask `How is it smoothed?`.
-The routing works, but the recorded follow-up and topic-switch answers contain
-unsupported claims; see the limitations below. This is a functional example,
-not a guarantee of answer support. See [app behavior](docs/app.md),
+Earlier free-text versions added unsupported claims in this conversation.
+The merged fix in [PR #49](https://github.com/paria03/CourseLens/pull/49)
+uses checked full passages instead. The corrected saved cases passed
+independent review; see the evaluation limits below. See [app behavior](docs/app.md),
 [demo cases](docs/demo_cases.md) and [independent QA review](docs/evaluation.md).
 
 ## Pretrained models and caches
@@ -97,22 +111,35 @@ ignored. Never paste a real key into source code or committed outputs.
 ```text
 COURSELENS_LLM_PROVIDER=anthropic
 COURSELENS_LLM_MODEL=claude-haiku-5-5
+COURSELENS_LLM_THINKING=disabled
+COURSELENS_LLM_CHECK_MODEL=claude-sonnet-5-5
+COURSELENS_LLM_CHECK_THINKING=between_tools
 ANTHROPIC_API_KEY=<your local key>
 COURSELENS_LLM_TIMEOUT=30
-COURSELENS_LLM_MAX_TOKENS=500
+COURSELENS_LLM_MAX_TOKENS=1500
 ```
 
-The current prompt is `qa-v2-2026-12-06`. Anthropic thinking defaults to
-`disabled`; the recorded QA development run used a 1,500-token budget, while
-the code default is 500. Record effective settings for any new run.
+The current prompt is `qa-v11-2026-12-08`. The example uses the 1,500-token
+budget from the recorded regression run; the code default remains 500.
+The timeout and token budget apply to each call. Answered questions normally
+use two calls, adding provider cost and latency.
+
+For Anthropic, the draft defaults to thinking `disabled`; the exact selector
+ID `claude-sonnet-5-5` defaults to `between_tools`. Other selector model IDs
+need an explicit compatible thinking setting. For OpenAI, configure an
+OpenAI model and key; the selector defaults to that answer model unless
+overridden. Set checker options for the selected provider rather than
+retaining Anthropic model names. The recorded release checks use Anthropic.
+Record both models and their effective settings for any new run.
 Environment variables take precedence over `.env` in the integrated app. The
 standalone QA API reads the supplied environment or shell variables; it does
 not load `.env` itself. For configuration, error types and recorded development
 outputs, see [the QA report](docs/report_app.md).
 
 The API returns `answered`, `insufficient_evidence` or `error`, with validated
-source IDs/document/pages. Citation validity alone does not establish factual
-support. No general-knowledge or web fallback is used. Real calls consume
+source IDs/document/pages. Invalid evidence or calculations produce an error;
+insufficient-evidence replies use a fixed local message. Exact copying does
+not establish relevance or correct variable-to-value mapping. No general-knowledge or web fallback is used. Real calls consume
 provider usage; the routine tests below use mocked replies.
 
 ## Retrieval from Python or the command line
@@ -197,21 +224,41 @@ bytes. They are not the final frozen-corpus comparison.
 ## Scope and release status
 
 The corpus covers `03 - Language Models.pdf` and
-`04 - Statistical Task Classification.pdf`. Small samples and one exact gold
-chunk per question limit what the measured scores establish. Semantic methods
-do not win every metric. Nine passages exceed MiniLM's 256-token window; full
-original text remains in returned matches. Formula/table transcription can
-still make an answer hard to support; QA01 is an intermittent demo case in #43.
+`04 - Statistical Task Classification.pdf`. All four retrieval methods and
+the app are implemented. A clean checkout of merged code `740bd38` passed
+262 tests, all-four-method actual-model search/evaluator smoke checks, and
+updated answer/refusal/error UI checks. The latter use mocked providers;
+software checks do not establish model accuracy.
 
-The implemented clarification/follow-up routing and independent QA assessment
-are documented separately. In the recorded TF-IDF conversation, routing passed
-4/4 turns but only 1/3 answers passed factual and claim-level citation review;
-2/3 contained unsupported claims. The 11 fixed-passage QA cases were exposed
-during prompt tuning; their results are development evidence, not held-out QA
-accuracy. The grounding failures still need a release decision under #23.
+Small samples and one exact gold chunk per question limit the measured
+retrieval scores. Semantic methods do not win every metric. Nine passages
+exceed MiniLM's 256-token window; full text remains available for display.
 
-Setup verification under #19 does not approve final release (#23). Final
-materials, rehearsal, provider access on the demo machine and submission
-remain separate team work. See [the release checklist](docs/release_checklist.md),
+Grounding issue #48 is resolved by merged #49. Keep these QA results distinct:
+
+- The historical v2 conversation had correct routing (4/4) but only 1/3
+  fully supported answers.
+- The v11 live experiment retained 30 provider calls across 18 exposed
+  scenarios. Independent review initially found 12/15 answers fully supported
+  because three excerpts lost their example qualifications.
+- The corrected renderer displays full source passages. Independent review
+  accepted 15/15 supported answers and 3/3 appropriate refusals in an offline
+  replay of the saved scenarios. No new provider calls were made for that
+  replay; it is not a new live or held-out QA evaluation.
+
+See [the retained live evidence](qa/runs/v11_regression_20261208/README.md),
+[context correction and replay](qa/runs/v11_context_replay/README.md), and
+[the QA report](docs/report_app.md). The final design was not rerun on all
+11 fixed-passage QA cases; earlier QA results remain historical evidence.
+
+Answers are conservative source passages rather than explanatory prose.
+Reviewed text includes team annotations; source transcription and passage
+selection can still be imperfect. Code checks numeric presence, not the
+meaning of each variable binding. Calculations support only basic arithmetic.
+These limits remain even when quotations and source references validate.
+
+The final submission is **not frozen**. Final report review, slides/script,
+team rehearsal, demo-machine checks and submission remain separate work.
+See [the release checklist](docs/release_checklist.md),
 [verified final requirements](docs/final_requirements.md) and
 [collaboration/file ownership](CONTRIBUTING.md).
