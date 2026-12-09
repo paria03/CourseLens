@@ -94,9 +94,12 @@ def build_evidence_answer(data, passages):
             raise ValueError("Unknown quotation source")
         if not isinstance(text, str) or not text.strip() or text not in by_id[chunk_id]["text"]:
             raise ValueError("Quotation is not present in the evidence")
-        parts.append('“' + text + '”')
         if chunk_id not in source_ids:
             source_ids.append(chunk_id)
+            # A substring can drop an earlier condition or caveat. Show its
+            # entire supplied passage, once, so that context stays attached.
+            parts.append('“' + by_id[chunk_id]["text"] + '”')
     if data["calculation"] is not None:
         parts.append(_calculation(data["calculation"], quotes))
-    return "\n\n".join(parts), source_ids
+    label = "From the reviewed course material (including team transcriptions and notes):"
+    return label + "\n\n" + "\n\n".join(parts), source_ids

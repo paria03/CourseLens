@@ -71,7 +71,7 @@ class AnswerTests(unittest.TestCase):
     def test_answered_with_validated_sources(self):
         result = self.ask(FakeProvider(reply()))
         self.assertEqual(result["status"], "answered")
-        self.assertEqual(result["answer"], "“" + PASSAGES[0]["text"] + "”")
+        self.assertIn("“" + PASSAGES[0]["text"] + "”", result["answer"])
         self.assertEqual(result["sources"], [
             {"chunk_id": "L03_p15", "document": "03 - Language Models.pdf", "page": 15}])
         self.assertIsNone(result["error_type"])

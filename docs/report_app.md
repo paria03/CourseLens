@@ -528,3 +528,36 @@ need Krishna's assessment; Angelina must review the implementation and the
 change from paraphrases to quoted answers. The PR is ready for review; #48/#23
 remain open until the required reviews and merge. All prior failures remain.
 [Complete V11 evidence, per-scenario assessment and reproduction runner](../qa/runs/v11_regression_20261208/README.md).
+
+
+### Independent V11 review and quotation-context correction
+
+Krishna independently assessed V11 at `e31ab71`: statuses 18/18,
+fully supported answers and citation support 12/15, formula controls 3/3,
+appropriate refusals 3/3, historical additions removed 3/3, and fully supported
+replay answers 2/3. Scenarios 1, 7 and 18 lost the L04_p13 qualification
+"In the slide's Laplace-smoothed Naive Bayes example" when displaying only
+an isolated substring. This independent finding supersedes the initial
+assistant-assisted support judgment; the original outputs and initial review
+remain unchanged. The independent review is preserved with its source URL in
+`qa/runs/v11_context_replay/independent_v11_review.json`.
+
+The correction validates selections as before, then displays each selected
+passage in full, once. This preserves preceding conditions and later caveats
+across sentence boundaries without special cases for a question or chunk ID.
+Answers are longer; the full passage is the conservative context boundary.
+A visible label identifies the material as the reviewed corpus, including
+team transcriptions and notes, rather than exclusively verbatim lecture text.
+Arithmetic still uses the original selected rule/values, not newly expanded
+text. Variable-to-value binding remains a documented limitation.
+
+Invalid evidence intentionally remains `error`/`invalid_response`, distinct
+from an evidence refusal. The default `between_tools` setting applies only
+to the exact checker ID `claude-sonnet-5-5`; other IDs need an explicit setting.
+
+The deterministic renderer is checked by replaying all 18 saved scenarios,
+including Krishna's three flagged cases, without any new provider calls.
+The model prompts/settings and prompt version are unchanged. This is an
+offline context-rendering replay, not a fresh live or held-out QA evaluation.
+Krishna must re-review the corrected outputs, and Angelina must review the
+updated rendering before merge/freeze. No original V11 result is relabelled.

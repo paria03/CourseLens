@@ -49,10 +49,28 @@ class EvidenceAnswerTests(unittest.TestCase):
         provider = ScriptedProvider(draft(), selected())
         result = self.ask(provider)
         self.assertEqual(result["status"], "answered")
-        self.assertEqual(result["answer"], '“' + PASSAGES[0]["text"] + '”')
+        self.assertIn('“' + PASSAGES[0]["text"] + '”', result["answer"])
         self.assertNotIn("zero probability", json.dumps(result))
         self.assertEqual(result["sources"][0]["chunk_id"], "L03_p55")
         self.assertEqual(len(provider.calls), 2)
+
+    def test_shortened_example_keeps_its_qualification_and_caveat(self):
+        text = ("In this slide's example, add 1 to the numerator. "
+                "This is not a validated general estimator.")
+        passage = dict(PASSAGES[0], text=text)
+        quote = {"chunk_id": passage["chunk_id"], "text": "add 1 to the numerator"}
+        result = self.ask(ScriptedProvider(draft(), selected([quote, quote])), [passage])
+        self.assertEqual(result["status"], "answered")
+        self.assertIn('“' + text + '”', result["answer"])
+        self.assertEqual(result["answer"].count(text), 1)
+        self.assertEqual(len(result["sources"]), 1)
+        self.assertIn("team transcriptions and notes", result["answer"])
+
+    def test_a_selected_substring_cannot_hide_negation_in_its_passage(self):
+        passage = dict(PASSAGES[0], text="Do not use this method outside the example.")
+        quote = {"chunk_id": passage["chunk_id"], "text": "use this method"}
+        result = self.ask(ScriptedProvider(draft(), selected([quote])), [passage])
+        self.assertIn('“Do not use this method outside the example.”', result["answer"])
 
     def test_extractor_sees_only_cited_eligible_evidence(self):
         provider = ScriptedProvider(draft(), selected())

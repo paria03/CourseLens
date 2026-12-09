@@ -344,9 +344,13 @@ ordinary question; the student can always type a fuller question.
 
 Haiku drafts an answer, then Sonnet selects relevant quotations from only the
 cited eligible passages. Code checks every quotation against the actual text
-and reconstructs the answer from those checked strings. The original draft
+then displays each selected passage in full, once, so earlier qualifications
+and later caveats cannot be clipped out by an isolated substring. The original draft
 is never displayed, even if a model thinks its added explanation is reasonable.
-Answers therefore read as quoted lecture evidence rather than free paraphrases.
+Answers therefore read as complete passages from the reviewed corpus rather
+than free paraphrases. A visible label explains that this material includes
+team transcriptions and notes, not exclusively verbatim slide wording.
+Answers may be longer to preserve context.
 
 For calculation questions, the selected quotes must contain the rule and
 values. Code checks the complete arithmetic expression against the quoted
@@ -367,3 +371,8 @@ to its answer model unless overridden. Both model names/modes are recorded.
 Two calls add latency and cost. Anthropic selection uses a strict JSON schema;
 local validation remains required. See the
 [provider's structured-output documentation](https://platform.claude.com/docs/en/build-with-claude/structured-outputs).
+
+The automatic `between_tools` default applies only to the exact checker ID
+`claude-sonnet-5-5`. Set `COURSELENS_LLM_CHECK_THINKING` explicitly for other
+model IDs. Invalid quotations/calculations intentionally return
+`error` / `invalid_response`, rather than being labelled an evidence refusal.
