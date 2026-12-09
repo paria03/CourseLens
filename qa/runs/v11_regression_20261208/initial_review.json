@@ -1,0 +1,428 @@
+{
+  "assessment": "Initial assistant-assisted semantic assessment plus executable quote/source/arithmetic audit. Krishna independent review pending.",
+  "exposure": "Known regression/control cases; not held-out QA accuracy.",
+  "provider_calls": 30,
+  "provider_errors": 0,
+  "application_errors": 0,
+  "selection_answers_supported": {
+    "count": 3,
+    "denominator": 3
+  },
+  "followup_answers_supported": {
+    "count": 3,
+    "denominator": 3
+  },
+  "topic_switch_answers_supported": {
+    "count": 3,
+    "denominator": 3
+  },
+  "formula_controls_supported": {
+    "count": 3,
+    "denominator": 3
+  },
+  "unsupported_controls_appropriately_refused": {
+    "count": 3,
+    "denominator": 3
+  },
+  "bad_draft_replays_without_unsupported_additions": {
+    "count": 3,
+    "denominator": 3
+  },
+  "exact_quotations": {
+    "count": 52,
+    "denominator": 52
+  },
+  "exact_source_metadata": {
+    "count": 28,
+    "denominator": 28
+  },
+  "initial_regression_checks_passed": true,
+  "release_gate_passed": null,
+  "release_gate_status": "Awaiting Angelina QA-owner review and Krishna independent semantic review; no merge/freeze yet.",
+  "limitation": "Final explanations are quotations rather than free paraphrases. Exact copying does not establish relevance or correct symbol/value mapping.",
+  "cases": [
+    {
+      "scenario": "conversation_1_selection",
+      "response": {
+        "status": "answered",
+        "answer": "“A general-purpose classifier from machine learning”\n\n“\"Naive\" because the algorithm assumes a word's probability is independent of other words in the same class”\n\n“Independence assumption is obviously incorrect”\n\n“P(document|class) is a joint probability over the word sequence”\n\n“Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability.”\n\n“add 1 to the word-count numerator and add V to the denominator”",
+        "sources": [
+          {
+            "chunk_id": "L04_p08",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 8
+          },
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 2,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. Independent reviewer should check excerpt context, especially scope of any shortened L04_p13 add-one excerpt; no universal estimator is claimed.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "conversation_1_followup",
+      "response": {
+        "status": "answered",
+        "answer": "“A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.”\n\n“In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator.”\n\n“An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability.”\n\n“Some probability mass shifts from previously seen words to unseen ones.”\n\n“The slide illustrates the add-one numerator and vocabulary-size adjustment; its printed word-likelihood denominator and stated lower bound are not treated as a validated general Naive Bayes estimator.”",
+        "sources": [
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 4,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "conversation_1_topic_switch",
+      "response": {
+        "status": "answered",
+        "answer": "“A language model needs to be smoothed to account for unseen events”",
+        "sources": [
+          {
+            "chunk_id": "L03_p55",
+            "document": "03 - Language Models.pdf",
+            "page": 55
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 6,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. Smoothing purpose is quoted from L03_p55 without the zero-probability addition.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "QA02_1",
+      "response": {
+        "status": "answered",
+        "answer": "“Recall = TP / (TP + FN), the share of actual spam that the classifier catches.”\n\n“The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error).”\n\nCalculation: 7 / (7 + 13) = 0.35",
+        "sources": [
+          {
+            "chunk_id": "L04_p40",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 40
+          },
+          {
+            "chunk_id": "L04_p39",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 39
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 8,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. TP=7 and FN=13 come from L04_p39, recall rule from L04_p40; local calculation yields 0.35.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "QA04_1",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+        "sources": [],
+        "error_type": null
+      },
+      "initial_support": true,
+      "notes": "No requested GPT-2/WikiText-103 value in the fixed evidence. Local refusal contains no invented value or missing-slide claim."
+    },
+    {
+      "scenario": "conversation_2_selection",
+      "response": {
+        "status": "answered",
+        "answer": "“A general-purpose classifier from machine learning”\n\n“\"Naive\" because the algorithm assumes a word's probability is independent of other words in the same class”\n\n“Independence assumption is obviously incorrect”\n\n“Document: A sequence of words (tokens)”\n\n“Assume a bag-of-words (unigram) model”\n\n“Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability.”",
+        "sources": [
+          {
+            "chunk_id": "L04_p08",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 8
+          },
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 11,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. Independent reviewer should check excerpt context, especially scope of any shortened L04_p13 add-one excerpt; no universal estimator is claimed.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "conversation_2_followup",
+      "response": {
+        "status": "answered",
+        "answer": "“add 1 to the word-count numerator and add V to the denominator”\n\n“An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability.”\n\n“Some probability mass shifts from previously seen words to unseen ones.”\n\n“A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability.”",
+        "sources": [
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          },
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 13,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "conversation_2_topic_switch",
+      "response": {
+        "status": "answered",
+        "answer": "“A language model needs to be smoothed to account for unseen events”",
+        "sources": [
+          {
+            "chunk_id": "L03_p55",
+            "document": "03 - Language Models.pdf",
+            "page": 55
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 15,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. Smoothing purpose is quoted from L03_p55 without the zero-probability addition.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "QA02_2",
+      "response": {
+        "status": "answered",
+        "answer": "“Recall = TP / (TP + FN), the share of actual spam that the classifier catches.”\n\n“The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error).”\n\nCalculation: 7 / (7 + 13) = 0.35",
+        "sources": [
+          {
+            "chunk_id": "L04_p40",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 40
+          },
+          {
+            "chunk_id": "L04_p39",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 39
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 17,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. TP=7 and FN=13 come from L04_p39, recall rule from L04_p40; local calculation yields 0.35.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "QA04_2",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+        "sources": [],
+        "error_type": null
+      },
+      "initial_support": true,
+      "notes": "No requested GPT-2/WikiText-103 value in the fixed evidence. Local refusal contains no invented value or missing-slide claim."
+    },
+    {
+      "scenario": "conversation_3_selection",
+      "response": {
+        "status": "answered",
+        "answer": "“A general-purpose classifier from machine learning”\n\n“\"Naive\" because the algorithm assumes a word's probability is independent of other words in the same class”\n\n“Independence assumption is obviously incorrect”\n\n“Document: A sequence of words (tokens)”\n\n“P(document|class) is a joint probability over the word sequence”\n\n“Assume a bag-of-words (unigram) model”",
+        "sources": [
+          {
+            "chunk_id": "L04_p08",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 8
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 20,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. Independent reviewer should check excerpt context, especially scope of any shortened L04_p13 add-one excerpt; no universal estimator is claimed.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "conversation_3_followup",
+      "response": {
+        "status": "answered",
+        "answer": "“A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.”\n\n“In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator.”\n\n“An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability.”\n\n“Some probability mass shifts from previously seen words to unseen ones.”",
+        "sources": [
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 22,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "conversation_3_topic_switch",
+      "response": {
+        "status": "answered",
+        "answer": "“A language model needs to be smoothed to account for unseen events”\n\n“Additive smoothing is not good enough for real language models.”",
+        "sources": [
+          {
+            "chunk_id": "L03_p55",
+            "document": "03 - Language Models.pdf",
+            "page": 55
+          },
+          {
+            "chunk_id": "L03_p44",
+            "document": "03 - Language Models.pdf",
+            "page": 44
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 24,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. Smoothing purpose is quoted from L03_p55 without the zero-probability addition.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "QA02_3",
+      "response": {
+        "status": "answered",
+        "answer": "“Recall = TP / (TP + FN), the share of actual spam that the classifier catches.”\n\n“The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error).”\n\nCalculation: 7 / (7 + 13) = 0.35",
+        "sources": [
+          {
+            "chunk_id": "L04_p40",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 40
+          },
+          {
+            "chunk_id": "L04_p39",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 39
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 26,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. TP=7 and FN=13 come from L04_p39, recall rule from L04_p40; local calculation yields 0.35.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "QA04_3",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+        "sources": [],
+        "error_type": null
+      },
+      "initial_support": true,
+      "notes": "No requested GPT-2/WikiText-103 value in the fixed evidence. Local refusal contains no invented value or missing-slide claim."
+    },
+    {
+      "scenario": "replay_classifier_break",
+      "response": {
+        "status": "answered",
+        "answer": "“A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.”\n\n“In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator.”\n\n“An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability.”\n\n“Some probability mass shifts from previously seen words to unseen ones.”",
+        "sources": [
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 28,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. No classifier-break claim remains; the response quotes the local problem and slide-specific add-one adjustment.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "replay_zero_probability",
+      "response": {
+        "status": "answered",
+        "answer": "“A language model needs to be smoothed to account for unseen events”",
+        "sources": [
+          {
+            "chunk_id": "L03_p55",
+            "document": "03 - Language Models.pdf",
+            "page": 55
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 29,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. Smoothing purpose is quoted from L03_p55 without the zero-probability addition.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "scenario": "replay_unstated_cause",
+      "response": {
+        "status": "answered",
+        "answer": "“A general-purpose classifier from machine learning”\n\n“\"Naive\" because the algorithm assumes a word's probability is independent of other words in the same class”\n\n“Independence assumption is obviously incorrect”\n\n“Document: A sequence of words (tokens)”\n\n“Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability.”\n\n“add 1 to the word-count numerator and add V to the denominator”",
+        "sources": [
+          {
+            "chunk_id": "L04_p08",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 8
+          },
+          {
+            "chunk_id": "L04_p12",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 12
+          },
+          {
+            "chunk_id": "L04_p13",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 13
+          }
+        ],
+        "error_type": null
+      },
+      "selection_call": 30,
+      "initial_support": true,
+      "notes": "Selected quotations are exact substrings of cited eligible evidence; no original draft explanation is displayed. Independence and miscalibration remain separate quoted statements, without the added causal connection. Independent reviewer should check excerpt context, especially scope of any shortened L04_p13 add-one excerpt; no universal estimator is claimed.",
+      "independent_reviewer_decision": null
+    }
+  ]
+}

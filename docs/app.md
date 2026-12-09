@@ -338,3 +338,41 @@ python -m unittest tests.test_qa_followups -v
 `MIN_BROAD_TOPICS = 3`, `MAX_OPTIONS = 4`, `BROAD_DEPTH = 10`). Broad and
 follow-up detection are rule-based, so an unusual phrasing may be searched as an
 ordinary question; the student can always type a fuller question.
+
+
+### Evidence answers (release candidate #48)
+
+Haiku drafts an answer, then Sonnet selects relevant quotations from only the
+cited eligible passages. Code checks every quotation against the actual text
+then displays each selected passage in full, once, so earlier qualifications
+and later caveats cannot be clipped out by an isolated substring. The original draft
+is never displayed, even if a model thinks its added explanation is reasonable.
+Answers therefore read as complete passages from the reviewed corpus rather
+than free paraphrases. A visible label explains that this material includes
+team transcriptions and notes, not exclusively verbatim slide wording.
+Answers may be longer to preserve context.
+
+For calculation questions, the selected quotes must contain the rule and
+values. Code checks the complete arithmetic expression against the quoted
+rule, checks values occur in the quoted evidence, and computes the result
+using only addition, subtraction, multiplication and division. It never runs
+model-written Python. Choosing relevant quotations and mapping symbols to
+values still need semantic review; exact copying is not a guarantee of relevance.
+
+Insufficient-evidence replies use a fixed local message. Invalid quotes,
+calculations, malformed output or provider failures withhold the draft and
+show an error. The retrieved slides remain visible.
+
+The second call defaults to `claude-sonnet-5-5` for Anthropic, with the required
+`between_tools` thinking setting. The answer draft keeps the team's Haiku
+model and `disabled` setting. Override the selector with
+`COURSELENS_LLM_CHECK_MODEL` and `COURSELENS_LLM_CHECK_THINKING`. OpenAI defaults
+to its answer model unless overridden. Both model names/modes are recorded.
+Two calls add latency and cost. Anthropic selection uses a strict JSON schema;
+local validation remains required. See the
+[provider's structured-output documentation](https://platform.claude.com/docs/en/build-with-claude/structured-outputs).
+
+The automatic `between_tools` default applies only to the exact checker ID
+`claude-sonnet-5-5`. Set `COURSELENS_LLM_CHECK_THINKING` explicitly for other
+model IDs. Invalid quotations/calculations intentionally return
+`error` / `invalid_response`, rather than being labelled an evidence refusal.

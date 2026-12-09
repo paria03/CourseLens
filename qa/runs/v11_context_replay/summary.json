@@ -1,0 +1,15 @@
+{
+  "mode": "Offline renderer replay of saved V11 selections, not new model outputs.",
+  "revision": "be933ae6240256f9f7e6ce289b0264d9836c6695",
+  "provider_calls": 0,
+  "scenarios": 18,
+  "answered": 15,
+  "refusals": 3,
+  "flagged_contexts_preserved": "3/3",
+  "full_passages_preserved": 28,
+  "formula_results_unchanged": "3/3 = 0.35",
+  "original_artifact_hashes_verified": 11,
+  "renderer_sha256": "c9c6a6f6c105b364fedc022b9414c824d5f35b41dfe91c80d35fa37ba4efa20a",
+  "runner_sha256": "c4b6da5213eb6f8ea583e4f254616d0b92395ecad44782dd4fef83904790c710",
+  "independent_semantic_review": "Pending re-review; do not relabel the original V11 assessment."
+}

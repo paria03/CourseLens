@@ -1,7 +1,8 @@
 """Grounded answers from retrieved passages (issue #10).
 
 answer_question() sends the question and the caller's passages to one LLM
-provider and returns {"status", "answer", "sources", "error_type"}. It never
+provider, selects literal evidence in a separate call, and returns
+{"status", "answer", "sources", "error_type"}. It never
 searches, changes retrieval method or corpus, or falls back to general
 knowledge. Every returned source is checked in code against the supplied
 passages. Provider and model come from environment variables (see
@@ -22,7 +23,9 @@ import urllib.error
 import urllib.request
 
 from qa.evidence import apply_floor, load_floors
-from qa.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_user_message
+from qa.evidence_answer import build_evidence_answer
+from qa.prompts import (PROMPT_VERSION, SYSTEM_PROMPT, SUPPORT_CHECK_PROMPT,
+                        build_user_message, build_support_message, SUPPORT_REPLY_SCHEMA)
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +95,9 @@ BELOW_FLOOR_MESSAGE = ("The retrieved passages scored below this retrieval metho
 NO_SOURCES_MESSAGE = ("The model gave an answer without citing any lecture passage, so it "
                       "is not shown. The retrieved passages may not cover this question.")
 
+UNSUPPORTED_ANSWER_MESSAGE = ("I could not verify an answer against the supplied lecture "
+                              "passages. You can review the retrieved slides below.")
+
 # Chunk-id-shaped tokens (e.g. L03_p15) written inside the answer text.
 # Anything shaped like a lecture chunk ID: "L" + digits + "_" + a suffix, so
 # real IDs (L03_p15) and invented ones (L00_admin, L99_x1) are both caught.
@@ -131,6 +137,10 @@ def load_settings(env=None):
                             "COURSELENS_LLM_PROVIDER must be anthropic or openai")
     if not model:
         raise ProviderError("configuration", "COURSELENS_LLM_MODEL is not set")
+    check_model = env.get("COURSELENS_LLM_CHECK_MODEL",
+                          "claude-sonnet-5-5" if provider == "anthropic" else model).strip()
+    if not check_model:
+        raise ProviderError("configuration", "COURSELENS_LLM_CHECK_MODEL is empty")
     try:
         timeout = float(env.get("COURSELENS_LLM_TIMEOUT", DEFAULT_TIMEOUT_SECONDS))
         max_tokens = int(env.get("COURSELENS_LLM_MAX_TOKENS", DEFAULT_MAX_TOKENS))
@@ -144,9 +154,15 @@ def load_settings(env=None):
     thinking = env.get("COURSELENS_LLM_THINKING", "disabled").strip().lower()
     if thinking not in ("disabled", "default"):
         raise ProviderError("configuration", "COURSELENS_LLM_THINKING must be disabled or default")
+    check_thinking = env.get("COURSELENS_LLM_CHECK_THINKING",
+                             "between_tools" if check_model == "claude-sonnet-5-5" else thinking).strip().lower()
+    if check_thinking not in ("disabled", "default", "between_tools"):
+        raise ProviderError("configuration", "COURSELENS_LLM_CHECK_THINKING is invalid")
     return {
         "provider": provider,
         "model": model,
+        "check_model": check_model,
+        "check_thinking": check_thinking if provider == "anthropic" else None,
         "timeout": timeout,
         "max_tokens": max_tokens,
         # Claude Haiku 5.5 rejects the temperature parameter (HTTP 400), so it
@@ -215,8 +231,10 @@ class HttpProvider:
                 "system": system,
                 "messages": [{"role": "user", "content": user}],
             }
-            if settings.get("thinking") == "disabled":
-                payload["thinking"] = {"type": "disabled"}
+            if settings.get("thinking") in ("disabled", "between_tools"):
+                payload["thinking"] = {"type": settings["thinking"]}
+            if settings.get("response_schema"):
+                payload["output_config"] = {"format": {"type": "json_schema", "schema": settings["response_schema"]}}
             headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
         else:
             payload = {
@@ -453,8 +471,11 @@ def answer_question(question, passages, history=None, *, method=None, floors=Non
                   each one validated against the supplied passages
       error_type  one of ERROR_TYPES when status is "error", else None
 
-    history must be None or empty: follow-up history (#18) needs an agreed
-    schema first.
+    history must be None or empty. The app makes follow-up questions self-contained
+    without sending previous generated answers. Answered drafts need a second
+    provider call for evidence selection; refusals use a fixed local message.
+    Displayed explanations are literal checked quotations, with optional locally
+    calculated arithmetic. The original generated explanation is never returned.
 
     method (optional, #11) names the retrieval method that produced passages.
     When given, passages scoring below that method's calibrated evidence floor
@@ -481,7 +502,30 @@ def answer_question(question, passages, history=None, *, method=None, floors=Non
         reply = client.complete(SYSTEM_PROMPT, build_user_message(question, passages), settings)
         if not isinstance(reply, str):
             raise ProviderError("invalid_response", "reply is not text")
-        return _interpret_reply(_parse_model_json(reply), passages)
+        result = _interpret_reply(_parse_model_json(reply), passages)
+        if result["status"] != "answered":
+            # Do not display model-written refusals: they can invent missing
+            # slides or background facts even when the refusal is appropriate.
+            if result["status"] == "insufficient_evidence":
+                result["answer"] = UNSUPPORTED_ANSWER_MESSAGE
+            return result
+
+        passages_by_id = {p["chunk_id"]: p for p in passages}
+        cited_passages = [passages_by_id[s["chunk_id"]] for s in result["sources"]]
+        check = client.complete(SUPPORT_CHECK_PROMPT,
+                                build_support_message(question, result["answer"], cited_passages),
+                                dict(settings, model=settings["check_model"],
+                                     thinking=settings["check_thinking"], response_schema=SUPPORT_REPLY_SCHEMA))
+        if not isinstance(check, str):
+            raise ProviderError("invalid_response", "support check is not text")
+        try:
+            answer, source_ids = build_evidence_answer(_parse_model_json(check), cited_passages)
+        except (ValueError, SyntaxError, ZeroDivisionError, OverflowError, RecursionError):
+            raise ProviderError("invalid_response", "invalid evidence excerpts or calculation") from None
+        if answer is None:
+            return _result("insufficient_evidence", UNSUPPORTED_ANSWER_MESSAGE, [])
+        by_id = {s["chunk_id"]: s for s in result["sources"]}
+        return _result("answered", answer, [by_id[i] for i in source_ids])
     except ProviderError as error:
         # Log the category only: never the key, prompt, passages or provider body.
         # detail is fixed text written in this module (e.g. "HTTP 400", "empty

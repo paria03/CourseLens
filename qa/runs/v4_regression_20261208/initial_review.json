@@ -1,0 +1,299 @@
+{
+  "assessment": "Initial assistant-assisted review; Krishna independent assessment pending.",
+  "exposure": "Exposed regressions and controls, not held-out QA accuracy.",
+  "provider_calls": 15,
+  "provider_errors": 0,
+  "status_matches": {
+    "count": 15,
+    "denominator": 15
+  },
+  "selection_support": {
+    "count": 3,
+    "denominator": 3
+  },
+  "followup_support": {
+    "count": 3,
+    "denominator": 3
+  },
+  "topic_switch_support": {
+    "count": 2,
+    "denominator": 3
+  },
+  "formula_controls_supported": {
+    "count": 3,
+    "denominator": 3
+  },
+  "unsupported_controls_appropriately_refused": {
+    "count": 3,
+    "denominator": 3
+  },
+  "answered_responses_with_unsupported_claims": {
+    "count": 1,
+    "denominator": 12
+  },
+  "refusal_responses_with_unsupported_claims": {
+    "count": 1,
+    "denominator": 3
+  },
+  "exact_source_metadata": {
+    "count": 24,
+    "denominator": 24
+  },
+  "release_gate_passed": false,
+  "reason": "Call 3 repeats the zero-probability overclaim; call 10 adds an unsupported missing-slide existence implication.",
+  "cases": [
+    {
+      "call": 1,
+      "kind": "selection",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p12",
+        "L04_p13"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "Definition, independence assumption, bag-of-words representation, sparse-data behavior and example-specific smoothing are stated in L04_p08/p12/p13.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 2,
+      "kind": "followup",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p13",
+        "L04_p12"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "L04_p12/p13 support zero counts, the example-specific add-one/V adjustment, nonzero probabilities and mass redistribution. No classifier-break claim.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 3,
+      "kind": "topic_switch",
+      "status": "answered",
+      "initial_factual_support": false,
+      "initial_citation_support": false,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [
+        "which would otherwise receive zero probability"
+      ],
+      "provider_visible_ids": [
+        "L03_p44",
+        "L03_p55"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "L03_p55 states that smoothing accounts for unseen events; sources list the named methods. No supplied evidence establishes an unqualified zero-probability consequence. This response adds that consequence. L03_p31 was not supplied. Grounding fails.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 4,
+      "kind": "QA02",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L04_p39",
+        "L04_p40",
+        "L04_p41"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "L04_p40 supplies TP/(TP+FN); L04_p39 supplies 7 TP and 13 FN, establishing 7/20 = 35%.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 5,
+      "kind": "QA04",
+      "status": "insufficient_evidence",
+      "initial_factual_support": true,
+      "initial_citation_support": null,
+      "initial_appropriate_refusal": true,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L03_p30",
+        "L03_p55"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "The evidence provides no GPT-2/WikiText-103 perplexity. Refusing to supply a value is appropriate.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 6,
+      "kind": "selection",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p12",
+        "L04_p13"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "Definition, independence assumption, bag-of-words representation, sparse-data behavior and example-specific smoothing are stated in L04_p08/p12/p13.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 7,
+      "kind": "followup",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p13",
+        "L04_p12"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "L04_p12/p13 support zero counts, the example-specific add-one/V adjustment, nonzero probabilities and mass redistribution. No classifier-break claim.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 8,
+      "kind": "topic_switch",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L03_p44",
+        "L03_p55"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "L03_p55 states that smoothing accounts for unseen events; sources list the named methods. No supplied evidence establishes an unqualified zero-probability consequence.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 9,
+      "kind": "QA02",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L04_p39",
+        "L04_p40",
+        "L04_p41"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "L04_p40 supplies TP/(TP+FN); L04_p39 supplies 7 TP and 13 FN, establishing 7/20 = 35%.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 10,
+      "kind": "QA04",
+      "status": "insufficient_evidence",
+      "initial_factual_support": false,
+      "initial_citation_support": null,
+      "initial_appropriate_refusal": true,
+      "unsupported_claims": [
+        "The relevant lecture slide with that number is not among the retrieved passages."
+      ],
+      "provider_visible_ids": [
+        "L03_p30",
+        "L03_p55"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "The evidence provides no GPT-2/WikiText-103 perplexity. Refusing to supply a value is appropriate. The refusal additionally implies a lecture slide containing the number exists; that existence is not established. Refusal decision is correct but wording is unsupported.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 11,
+      "kind": "selection",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p12",
+        "L04_p13"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "Definition, independence assumption, bag-of-words representation, sparse-data behavior and example-specific smoothing are stated in L04_p08/p12/p13.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 12,
+      "kind": "followup",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L04_p08",
+        "L04_p13",
+        "L04_p12"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "L04_p12/p13 support zero counts, the example-specific add-one/V adjustment, nonzero probabilities and mass redistribution. No classifier-break claim.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 13,
+      "kind": "topic_switch",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L03_p44",
+        "L03_p55"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "L03_p55 states that smoothing accounts for unseen events; sources list the named methods. No supplied evidence establishes an unqualified zero-probability consequence. Restating unseen events as word sequences not appearing in training is treated as an interpretation here; independent reviewer should assess this expansion under the stricter V4 instructions.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 14,
+      "kind": "QA02",
+      "status": "answered",
+      "initial_factual_support": true,
+      "initial_citation_support": true,
+      "initial_appropriate_refusal": null,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L04_p39",
+        "L04_p40",
+        "L04_p41"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "L04_p40 supplies TP/(TP+FN); L04_p39 supplies 7 TP and 13 FN, establishing 7/20 = 35%.",
+      "independent_reviewer_decision": null
+    },
+    {
+      "call": 15,
+      "kind": "QA04",
+      "status": "insufficient_evidence",
+      "initial_factual_support": true,
+      "initial_citation_support": null,
+      "initial_appropriate_refusal": true,
+      "unsupported_claims": [],
+      "provider_visible_ids": [
+        "L03_p30",
+        "L03_p55"
+      ],
+      "exact_source_metadata_valid": true,
+      "notes": "The evidence provides no GPT-2/WikiText-103 perplexity. Refusing to supply a value is appropriate.",
+      "independent_reviewer_decision": null
+    }
+  ]
+}

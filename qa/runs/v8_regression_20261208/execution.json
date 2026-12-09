@@ -1,0 +1,8 @@
+{
+  "completed_utc": "2026-12-08T23:27:28.508673+00:00",
+  "calls": 30,
+  "maximum_planned_calls": 33,
+  "attempt_groups": 12,
+  "human_review": "pending",
+  "all_attempts_retained": true
+}

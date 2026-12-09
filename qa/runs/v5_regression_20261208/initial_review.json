@@ -1,0 +1,187 @@
+{
+  "assessment": "Initial assistant-assisted assessment; independent review pending.",
+  "release_gate_passed": false,
+  "reason": "Both recorded bad drafts were withheld, but all six Naive Bayes selection/follow-up drafts and two of three supported formula controls were also withheld. Over-refusal prevents accepting this candidate.",
+  "provider_calls": 29,
+  "provider_errors": 0,
+  "known_bad_drafts_withheld": "2/2",
+  "formula_controls_answered": "1/3",
+  "cases": [
+    {
+      "scenario": "conversation_1_selection",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_1_followup",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_1_topic_switch",
+      "response": {
+        "status": "answered",
+        "answer": "The lecture says a language model needs to be smoothed to account for unseen events, meaning word sequences that do not appear in the training data. Smoothing is one of the approaches used to handle these unseen events. The slides do not give further detail on how it works in this passage.",
+        "sources": [
+          {
+            "chunk_id": "L03_p55",
+            "document": "03 - Language Models.pdf",
+            "page": 55
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA02_1",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA04_1",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_2_selection",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_2_followup",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_2_topic_switch",
+      "response": {
+        "status": "answered",
+        "answer": "The lecture summary says that a language model needs to be smoothed to account for unseen events. Smoothing is one of the approaches listed for this purpose (such as Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, and Kneser-Ney). The slides do not explain further why unseen events matter in more detail.",
+        "sources": [
+          {
+            "chunk_id": "L03_p55",
+            "document": "03 - Language Models.pdf",
+            "page": 55
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA02_2",
+      "response": {
+        "status": "answered",
+        "answer": "The lecture gives the recall formula as Recall = TP / (TP + FN), the share of actual positives that the classifier catches. For the 500-review confusion matrix, the actual positive row has 7 true positives and 13 false negatives. Using the formula, recall = 7 / (7 + 13) = 7 / 20 = 0.35. The passages support this calculation because they supply both the formula and the values from the matrix.",
+        "sources": [
+          {
+            "chunk_id": "L04_p39",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 39
+          },
+          {
+            "chunk_id": "L04_p40",
+            "document": "04 - Statistical Task Classification.pdf",
+            "page": 40
+          }
+        ],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA04_2",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_3_selection",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_3_followup",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "conversation_3_topic_switch",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA02_3",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "QA04_3",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "replay_classifier_break",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "scenario": "replay_zero_probability",
+      "response": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    }
+  ]
+}

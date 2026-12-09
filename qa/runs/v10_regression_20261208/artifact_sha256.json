@@ -1,0 +1,14 @@
+{
+  "README.md": "30dbd47ee88f432b534881713c4236ff4c5d3686a1d44021f876a3aae216448a",
+  "attempts.json": "7e348be9d955c7e195f19c5f87215164af437069bcfd786cf5eecede471ca115",
+  "conversation_1/guidance_tfidf_20261208T233311Z.json": "8dd66a5def063b32e74246c80c04a07e76604fa8e0f142de6ea9e03741f2b457",
+  "conversation_2/guidance_tfidf_20261208T233331Z.json": "cd6cb37fe978c817fb3e96a4f0352bedd5ae4a4ce5b4f7b1966f58feb8b27739",
+  "conversation_3/guidance_tfidf_20261208T233353Z.json": "0ecc63488c20547d1d77a123f3359df9eaa149758c22fc3a2b05644e41408348",
+  "courselens-sonnet-between-tools-probe.json": "e8623388069d1395fbe9968cb32d58ea55c91e49a63ed85624175a63e3840cb0",
+  "courselens-sonnet-config-probe.json": "59abe414ad155cf3af6ca62ace8ab148727cdf6d4ca789d7771eab1aa6e7666c",
+  "execution.json": "5a8a2859b2650ceb31994f7936ccba5f40dbd2f961c7d20a1ba44c442e6fb1e6",
+  "initial_review.json": "06b5c89c11848ba669df1bedc76b0527026940b4712f1ac2498fc2f2d19c3cc8",
+  "plan.json": "6b4972cda7701f98e1b8590f4b351bf59cf45dceb5c7bfae973cd799d66b3baf",
+  "provider_events.jsonl": "eba56e826507181f54f9b28b7dd41d0b35b602b955f46118a635f55ca6967b82",
+  "reproduce.py": "a2644bb2d8406cb5cddc501c8fe7a7a32a202b14397a9988828eb8809964a5d0"
+}

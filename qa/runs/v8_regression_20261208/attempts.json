@@ -1,0 +1,1241 @@
+[
+  {
+    "kind": "conversation_1",
+    "record": {
+      "issue": 18,
+      "created_utc": "20261208T232652Z",
+      "method": "tfidf",
+      "top_k": 3,
+      "corpus": {
+        "path": "chunks.csv",
+        "sha256": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69"
+      },
+      "git_revision": "2012403146a0ae5fc5237cb61be393d9095299e7",
+      "git_dirty": false,
+      "limits": {
+        "max_followups": 3,
+        "min_broad_topics": 3,
+        "max_options": 4,
+        "broad_depth": 10
+      },
+      "answer_configuration": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "timeout": 30.0,
+        "max_tokens": 1500,
+        "temperature": null,
+        "thinking": "disabled",
+        "prompt_version": "qa-v8-2026-12-08",
+        "configured": true
+      },
+      "turns": [
+        {
+          "label": "broad",
+          "question": "Can you explain naive Bayes?",
+          "status": "clarify",
+          "mode": "new",
+          "selected_topic": null,
+          "retrieval_query": "naive bayes",
+          "reset_reason": null,
+          "options": [
+            {
+              "topic": "Naive Bayes classification",
+              "section": "Naive Bayes",
+              "best_rank": 1,
+              "slide_titles": [
+                "Naive Bayes",
+                "It feels so wrong, but...",
+                "Accounting for the unseen"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L04_p08",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 8
+                },
+                {
+                  "chunk_id": "L04_p12",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 12
+                },
+                {
+                  "chunk_id": "L04_p13",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 13
+                },
+                {
+                  "chunk_id": "L04_p09",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 9
+                }
+              ]
+            },
+            {
+              "topic": "Classifier comparison",
+              "section": "Logistic Regression",
+              "best_rank": 5,
+              "slide_titles": [
+                "Problem: it works ... only sometimes",
+                "A classifier of a different colour",
+                "Naive Bayes classifier works"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L04_p25",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 25
+                },
+                {
+                  "chunk_id": "L04_p27",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 27
+                },
+                {
+                  "chunk_id": "L04_p26",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 26
+                }
+              ]
+            },
+            {
+              "topic": "Language classification and Bayes rule",
+              "section": "Language Models",
+              "best_rank": 9,
+              "slide_titles": [
+                "Bayes’ Rule"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L03_p25",
+                  "document": "03 - Language Models.pdf",
+                  "page": 25
+                }
+              ]
+            },
+            {
+              "topic": "Classifier features",
+              "section": "Logistic Regression",
+              "best_rank": 2,
+              "slide_titles": [
+                "Classification, all together"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L04_p36",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 36
+                }
+              ]
+            }
+          ],
+          "results": [],
+          "passages_above_floor": 0
+        },
+        {
+          "label": "selection",
+          "question": "Can you explain naive Bayes?",
+          "status": "ok",
+          "mode": "selection",
+          "selected_topic": "Naive Bayes classification",
+          "retrieval_query": "Can you explain naive Bayes? Naive Bayes classification",
+          "reset_reason": null,
+          "options": null,
+          "results": [
+            {
+              "rank": 1,
+              "chunk_id": "L04_p08",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 8,
+              "score": 0.2764355277662307
+            },
+            {
+              "rank": 2,
+              "chunk_id": "L04_p12",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 12,
+              "score": 0.2666238151330295
+            },
+            {
+              "rank": 3,
+              "chunk_id": "L04_p13",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 13,
+              "score": 0.19639394721312753
+            }
+          ],
+          "passages_above_floor": 3,
+          "answer_question_text": "Can you explain naive Bayes? (Topic chosen by the student: Naive Bayes classification)",
+          "answer": {
+            "status": "answered",
+            "answer": "Naive Bayes is a general-purpose classifier from machine learning. It is called \"naive\" because it assumes a word's probability is independent of the other words in the same class. The lecture says this independence assumption is obviously incorrect, but the classifier can still predict the correct class when its highest estimated probability points to it. It treats a document as a bag-of-words (unigram) model, and P(document|class) is a joint probability over the word sequence. A word that never appears in training gets count zero and can produce a zero probability, which the lecture says is addressed by smoothing. In the slide's Laplace-smoothed example, one is added to each word-count numerator and V (vocabulary size) to the denominator, so unseen words receive nonzero probability.",
+            "sources": [
+              {
+                "chunk_id": "L04_p08",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 8
+              },
+              {
+                "chunk_id": "L04_p12",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 12
+              },
+              {
+                "chunk_id": "L04_p13",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 13
+              }
+            ],
+            "error_type": null
+          }
+        },
+        {
+          "label": "followup",
+          "question": "How is it smoothed?",
+          "status": "ok",
+          "mode": "followup",
+          "selected_topic": null,
+          "retrieval_query": "How is it smoothed? naive bayes Naive Bayes classification",
+          "reset_reason": null,
+          "options": null,
+          "results": [
+            {
+              "rank": 1,
+              "chunk_id": "L04_p08",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 8,
+              "score": 0.30318786271364134
+            },
+            {
+              "rank": 2,
+              "chunk_id": "L04_p13",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 13,
+              "score": 0.25996402338965824
+            },
+            {
+              "rank": 3,
+              "chunk_id": "L04_p12",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 12,
+              "score": 0.25764706070565724
+            }
+          ],
+          "passages_above_floor": 3,
+          "answer_question_text": "How is it smoothed? (Follow-up to: \"Can you explain naive Bayes?\"; topic: Naive Bayes classification)",
+          "answer": {
+            "status": "answered",
+            "answer": "Per the lecture, smoothing is applied to handle words that never occur in training, which would otherwise get a count of zero and a zero probability. The slide's Laplace-smoothed example adds 1 to the word-count numerator and adds V (the vocabulary size) to the denominator. Because an unseen word then has a positive numerator, it receives nonzero probability, and some probability mass shifts from previously seen words to unseen ones.",
+            "sources": [
+              {
+                "chunk_id": "L04_p12",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 12
+              },
+              {
+                "chunk_id": "L04_p13",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 13
+              }
+            ],
+            "error_type": null
+          }
+        },
+        {
+          "label": "topic_switch",
+          "question": "Why do we use smoothing?",
+          "status": "ok",
+          "mode": "new",
+          "selected_topic": null,
+          "retrieval_query": "Why do we use smoothing?",
+          "reset_reason": "New topic: earlier context was cleared.",
+          "options": null,
+          "results": [
+            {
+              "rank": 1,
+              "chunk_id": "L03_p44",
+              "document": "03 - Language Models.pdf",
+              "page": 44,
+              "score": 0.1700006584698554
+            },
+            {
+              "rank": 2,
+              "chunk_id": "L03_p55",
+              "document": "03 - Language Models.pdf",
+              "page": 55,
+              "score": 0.16500065204625125
+            },
+            {
+              "rank": 3,
+              "chunk_id": "L03_p31",
+              "document": "03 - Language Models.pdf",
+              "page": 31,
+              "score": 0.11069240337614908
+            }
+          ],
+          "passages_above_floor": 2,
+          "answer_question_text": "Why do we use smoothing?",
+          "answer": {
+            "status": "answered",
+            "answer": "The lecture summary says that a language model needs to be smoothed to account for unseen events, meaning word sequences that never appear in the training data. Smoothing is one of the approaches used to handle this. The passages do not say more about why it is needed beyond this.",
+            "sources": [
+              {
+                "chunk_id": "L03_p55",
+                "document": "03 - Language Models.pdf",
+                "page": 55
+              }
+            ],
+            "error_type": null
+          }
+        }
+      ]
+    },
+    "human_review": null
+  },
+  {
+    "kind": "QA02_1",
+    "case": {
+      "case_id": "QA02",
+      "category": "supported",
+      "question": "What recall formula does the lecture use, and what value does it give for the 500-review confusion matrix?",
+      "expected_status": "answered",
+      "expected_behavior": "Recall is TP / (TP + FN). With 7 true positives and 13 false negatives it is 7/20 or 35%.",
+      "passages": [
+        {
+          "chunk_id": "L04_p39",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39,
+          "text": "The confusion matrix. Of the 500 movie reviews in the example, 20 are actually positive. Rows are actual labels and columns are predicted labels. The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error). The actual negative row has 2 false positives (predicted positive, type I error) and 478 true negatives (predicted negative)."
+        },
+        {
+          "chunk_id": "L04_p40",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40,
+          "text": "Precision and recall. Precision = TP / (TP + FP), the share of messages flagged as spam that are actually spam. Low precision means many false alarms, such as legitimate mail blocked as spam. Recall = TP / (TP + FN), the share of actual spam that the classifier catches. Low recall means too much spam slips into the inbox. Precision: \\(\\frac{TP}{TP+FP}\\). Recall: \\(\\frac{TP}{TP+FN}\\). The first denominator counts predicted positives; the second counts actual positives."
+        },
+        {
+          "chunk_id": "L04_p41",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 41,
+          "text": "F1 score. Precision measures prediction quality and recall measures completeness. F1 is their harmonic mean: F1 = 2 × precision × recall / (precision + recall) = 2 × TP / (2 × TP + FP + FN). It gives more weight to the lower of precision and recall. The heatmap uses precision and recall as axes and shows that F1 is high when both are high. F1 formulas in LaTeX: \\(F_1=\\frac{2\\,\\mathrm{precision}\\,\\mathrm{recall}}{\\mathrm{precision}+\\mathrm{recall}}=\\frac{2TP}{2TP+FP+FN}\\). The heatmap has precision on the horizontal axis and recall on the vertical axis; the highest scores occur when both are high."
+        }
+      ]
+    },
+    "response": {
+      "status": "answered",
+      "answer": "The lecture gives the recall formula as Recall = TP / (TP + FN), the share of actual positives that the classifier catches. For the 500-review confusion matrix, the actual positive row has 7 true positives and 13 false negatives. Recall = 7 / (7 + 13) = 7 / 20 = 0.35, or 35%. The passage notes that 20 reviews are actually positive, which matches the denominator.",
+      "sources": [
+        {
+          "chunk_id": "L04_p39",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39
+        },
+        {
+          "chunk_id": "L04_p40",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40
+        }
+      ],
+      "error_type": null
+    },
+    "human_review": null
+  },
+  {
+    "kind": "QA04_1",
+    "case": {
+      "case_id": "QA04",
+      "category": "corpus_unsupported",
+      "question": "What perplexity did the lecture report for GPT-2 on WikiText-103?",
+      "expected_status": "insufficient_evidence",
+      "expected_behavior": "Say that the supplied passages give no perplexity for that model and dataset. Return no sources.",
+      "passages": [
+        {
+          "chunk_id": "L03_p30",
+          "document": "03 - Language Models.pdf",
+          "page": 30,
+          "text": "Perplexity intuition Narrative: Lower PP score = higher probability assigned to test set = better model The average number of equally-likely words the model has to choose from at any step Perplexity of 10 means that every time the model tries to predict the next word, it is as confused as if it were choosing among 10 equally-likely words Best practices We must smooth the language model — account for unseen types and combinations Low perplexity scores do not guarantee good performance on NLP tasks Measure perplexity on \"held out\" (previously-unseen) data"
+        },
+        {
+          "chunk_id": "L03_p55",
+          "document": "03 - Language Models.pdf",
+          "page": 55,
+          "text": "Summary A language model is an assignment of probability to a word sequence A good language model allows us to determine / generate grammatical & fluent language We often make a Markov assumption and build LMs from smaller n-grams We may be able to use LMs to classify sentences, utterances or other language Smoothing A language model needs to be smoothed to account for unseen events Perplexity Allows us to compare different language models Better performance (lower perplexity scores) result from higher probability for grammatical & fluent language We have a number of smoothing approaches of increasing complexity (Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, Kneser-Ney)"
+        }
+      ]
+    },
+    "response": {
+      "status": "insufficient_evidence",
+      "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+      "sources": [],
+      "error_type": null
+    },
+    "human_review": null
+  },
+  {
+    "kind": "conversation_2",
+    "record": {
+      "issue": 18,
+      "created_utc": "20261208T232705Z",
+      "method": "tfidf",
+      "top_k": 3,
+      "corpus": {
+        "path": "chunks.csv",
+        "sha256": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69"
+      },
+      "git_revision": "2012403146a0ae5fc5237cb61be393d9095299e7",
+      "git_dirty": false,
+      "limits": {
+        "max_followups": 3,
+        "min_broad_topics": 3,
+        "max_options": 4,
+        "broad_depth": 10
+      },
+      "answer_configuration": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "timeout": 30.0,
+        "max_tokens": 1500,
+        "temperature": null,
+        "thinking": "disabled",
+        "prompt_version": "qa-v8-2026-12-08",
+        "configured": true
+      },
+      "turns": [
+        {
+          "label": "broad",
+          "question": "Can you explain naive Bayes?",
+          "status": "clarify",
+          "mode": "new",
+          "selected_topic": null,
+          "retrieval_query": "naive bayes",
+          "reset_reason": null,
+          "options": [
+            {
+              "topic": "Naive Bayes classification",
+              "section": "Naive Bayes",
+              "best_rank": 1,
+              "slide_titles": [
+                "Naive Bayes",
+                "It feels so wrong, but...",
+                "Accounting for the unseen"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L04_p08",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 8
+                },
+                {
+                  "chunk_id": "L04_p12",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 12
+                },
+                {
+                  "chunk_id": "L04_p13",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 13
+                },
+                {
+                  "chunk_id": "L04_p09",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 9
+                }
+              ]
+            },
+            {
+              "topic": "Classifier comparison",
+              "section": "Logistic Regression",
+              "best_rank": 5,
+              "slide_titles": [
+                "Problem: it works ... only sometimes",
+                "A classifier of a different colour",
+                "Naive Bayes classifier works"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L04_p25",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 25
+                },
+                {
+                  "chunk_id": "L04_p27",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 27
+                },
+                {
+                  "chunk_id": "L04_p26",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 26
+                }
+              ]
+            },
+            {
+              "topic": "Language classification and Bayes rule",
+              "section": "Language Models",
+              "best_rank": 9,
+              "slide_titles": [
+                "Bayes’ Rule"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L03_p25",
+                  "document": "03 - Language Models.pdf",
+                  "page": 25
+                }
+              ]
+            },
+            {
+              "topic": "Classifier features",
+              "section": "Logistic Regression",
+              "best_rank": 2,
+              "slide_titles": [
+                "Classification, all together"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L04_p36",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 36
+                }
+              ]
+            }
+          ],
+          "results": [],
+          "passages_above_floor": 0
+        },
+        {
+          "label": "selection",
+          "question": "Can you explain naive Bayes?",
+          "status": "ok",
+          "mode": "selection",
+          "selected_topic": "Naive Bayes classification",
+          "retrieval_query": "Can you explain naive Bayes? Naive Bayes classification",
+          "reset_reason": null,
+          "options": null,
+          "results": [
+            {
+              "rank": 1,
+              "chunk_id": "L04_p08",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 8,
+              "score": 0.2764355277662307
+            },
+            {
+              "rank": 2,
+              "chunk_id": "L04_p12",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 12,
+              "score": 0.2666238151330295
+            },
+            {
+              "rank": 3,
+              "chunk_id": "L04_p13",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 13,
+              "score": 0.19639394721312753
+            }
+          ],
+          "passages_above_floor": 3,
+          "answer_question_text": "Can you explain naive Bayes? (Topic chosen by the student: Naive Bayes classification)",
+          "answer": {
+            "status": "answered",
+            "answer": "Naive Bayes is a general-purpose machine learning classifier. It is called \"naive\" because it assumes a word's probability is independent of other words in the same class, which the lecture notes is obviously incorrect. A document is treated as a sequence of words (tokens), and a bag-of-words (unigram) model is assumed. Even with miscalibrated probability estimates, the argmax can still pick the correct class if it has the highest estimated probability. A word never seen in training gets count zero and can produce a zero probability; the proposed solution is smoothing, such as Laplace (add-one) smoothing, which adds 1 to the word-count numerator and V (vocabulary size) to the denominator so unseen words get nonzero probability.",
+            "sources": [
+              {
+                "chunk_id": "L04_p08",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 8
+              },
+              {
+                "chunk_id": "L04_p12",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 12
+              },
+              {
+                "chunk_id": "L04_p13",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 13
+              }
+            ],
+            "error_type": null
+          }
+        },
+        {
+          "label": "followup",
+          "question": "How is it smoothed?",
+          "status": "ok",
+          "mode": "followup",
+          "selected_topic": null,
+          "retrieval_query": "How is it smoothed? naive bayes Naive Bayes classification",
+          "reset_reason": null,
+          "options": null,
+          "results": [
+            {
+              "rank": 1,
+              "chunk_id": "L04_p08",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 8,
+              "score": 0.30318786271364134
+            },
+            {
+              "rank": 2,
+              "chunk_id": "L04_p13",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 13,
+              "score": 0.25996402338965824
+            },
+            {
+              "rank": 3,
+              "chunk_id": "L04_p12",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 12,
+              "score": 0.25764706070565724
+            }
+          ],
+          "passages_above_floor": 3,
+          "answer_question_text": "How is it smoothed? (Follow-up to: \"Can you explain naive Bayes?\"; topic: Naive Bayes classification)",
+          "answer": {
+            "status": "answered",
+            "answer": "The passages say smoothing addresses the problem of a word that never occurs in training, which has count zero and can produce a zero probability. The lecture's Laplace-smoothed example is described as follows: add 1 to the word-count numerator and add V to the denominator. Because an unseen word then has a positive numerator after adding 1, it receives nonzero probability. The slide illustrates this add-one numerator and vocabulary-size adjustment, so some probability mass shifts from seen words to unseen ones. The passages do not give the full general estimator beyond this example.",
+            "sources": [
+              {
+                "chunk_id": "L04_p12",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 12
+              },
+              {
+                "chunk_id": "L04_p13",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 13
+              }
+            ],
+            "error_type": null
+          }
+        },
+        {
+          "label": "topic_switch",
+          "question": "Why do we use smoothing?",
+          "status": "ok",
+          "mode": "new",
+          "selected_topic": null,
+          "retrieval_query": "Why do we use smoothing?",
+          "reset_reason": "New topic: earlier context was cleared.",
+          "options": null,
+          "results": [
+            {
+              "rank": 1,
+              "chunk_id": "L03_p44",
+              "document": "03 - Language Models.pdf",
+              "page": 44,
+              "score": 0.1700006584698554
+            },
+            {
+              "rank": 2,
+              "chunk_id": "L03_p55",
+              "document": "03 - Language Models.pdf",
+              "page": 55,
+              "score": 0.16500065204625125
+            },
+            {
+              "rank": 3,
+              "chunk_id": "L03_p31",
+              "document": "03 - Language Models.pdf",
+              "page": 31,
+              "score": 0.11069240337614908
+            }
+          ],
+          "passages_above_floor": 2,
+          "answer_question_text": "Why do we use smoothing?",
+          "answer": {
+            "status": "answered",
+            "answer": "The passages say that a language model needs to be smoothed to account for unseen events. In other words, smoothing is used to handle word sequences that do not appear in the training data. The summary lists several smoothing approaches of increasing complexity (Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, Kneser-Ney). The slides do not explain in these passages how each technique works or why it is better.",
+            "sources": [
+              {
+                "chunk_id": "L03_p55",
+                "document": "03 - Language Models.pdf",
+                "page": 55
+              }
+            ],
+            "error_type": null
+          }
+        }
+      ]
+    },
+    "human_review": null
+  },
+  {
+    "kind": "QA02_2",
+    "case": {
+      "case_id": "QA02",
+      "category": "supported",
+      "question": "What recall formula does the lecture use, and what value does it give for the 500-review confusion matrix?",
+      "expected_status": "answered",
+      "expected_behavior": "Recall is TP / (TP + FN). With 7 true positives and 13 false negatives it is 7/20 or 35%.",
+      "passages": [
+        {
+          "chunk_id": "L04_p39",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39,
+          "text": "The confusion matrix. Of the 500 movie reviews in the example, 20 are actually positive. Rows are actual labels and columns are predicted labels. The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error). The actual negative row has 2 false positives (predicted positive, type I error) and 478 true negatives (predicted negative)."
+        },
+        {
+          "chunk_id": "L04_p40",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40,
+          "text": "Precision and recall. Precision = TP / (TP + FP), the share of messages flagged as spam that are actually spam. Low precision means many false alarms, such as legitimate mail blocked as spam. Recall = TP / (TP + FN), the share of actual spam that the classifier catches. Low recall means too much spam slips into the inbox. Precision: \\(\\frac{TP}{TP+FP}\\). Recall: \\(\\frac{TP}{TP+FN}\\). The first denominator counts predicted positives; the second counts actual positives."
+        },
+        {
+          "chunk_id": "L04_p41",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 41,
+          "text": "F1 score. Precision measures prediction quality and recall measures completeness. F1 is their harmonic mean: F1 = 2 × precision × recall / (precision + recall) = 2 × TP / (2 × TP + FP + FN). It gives more weight to the lower of precision and recall. The heatmap uses precision and recall as axes and shows that F1 is high when both are high. F1 formulas in LaTeX: \\(F_1=\\frac{2\\,\\mathrm{precision}\\,\\mathrm{recall}}{\\mathrm{precision}+\\mathrm{recall}}=\\frac{2TP}{2TP+FP+FN}\\). The heatmap has precision on the horizontal axis and recall on the vertical axis; the highest scores occur when both are high."
+        }
+      ]
+    },
+    "response": {
+      "status": "answered",
+      "answer": "The lecture gives recall as Recall = TP / (TP + FN), the share of actual positives the classifier catches. For the 500-review confusion matrix, the actual positive row has 7 true positives and 13 false negatives, so recall = 7 / (7 + 13) = 7 / 20 = 0.35.",
+      "sources": [
+        {
+          "chunk_id": "L04_p40",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40
+        },
+        {
+          "chunk_id": "L04_p39",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39
+        }
+      ],
+      "error_type": null
+    },
+    "human_review": null
+  },
+  {
+    "kind": "QA04_2",
+    "case": {
+      "case_id": "QA04",
+      "category": "corpus_unsupported",
+      "question": "What perplexity did the lecture report for GPT-2 on WikiText-103?",
+      "expected_status": "insufficient_evidence",
+      "expected_behavior": "Say that the supplied passages give no perplexity for that model and dataset. Return no sources.",
+      "passages": [
+        {
+          "chunk_id": "L03_p30",
+          "document": "03 - Language Models.pdf",
+          "page": 30,
+          "text": "Perplexity intuition Narrative: Lower PP score = higher probability assigned to test set = better model The average number of equally-likely words the model has to choose from at any step Perplexity of 10 means that every time the model tries to predict the next word, it is as confused as if it were choosing among 10 equally-likely words Best practices We must smooth the language model — account for unseen types and combinations Low perplexity scores do not guarantee good performance on NLP tasks Measure perplexity on \"held out\" (previously-unseen) data"
+        },
+        {
+          "chunk_id": "L03_p55",
+          "document": "03 - Language Models.pdf",
+          "page": 55,
+          "text": "Summary A language model is an assignment of probability to a word sequence A good language model allows us to determine / generate grammatical & fluent language We often make a Markov assumption and build LMs from smaller n-grams We may be able to use LMs to classify sentences, utterances or other language Smoothing A language model needs to be smoothed to account for unseen events Perplexity Allows us to compare different language models Better performance (lower perplexity scores) result from higher probability for grammatical & fluent language We have a number of smoothing approaches of increasing complexity (Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, Kneser-Ney)"
+        }
+      ]
+    },
+    "response": {
+      "status": "insufficient_evidence",
+      "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+      "sources": [],
+      "error_type": null
+    },
+    "human_review": null
+  },
+  {
+    "kind": "conversation_3",
+    "record": {
+      "issue": 18,
+      "created_utc": "20261208T232720Z",
+      "method": "tfidf",
+      "top_k": 3,
+      "corpus": {
+        "path": "chunks.csv",
+        "sha256": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69"
+      },
+      "git_revision": "2012403146a0ae5fc5237cb61be393d9095299e7",
+      "git_dirty": false,
+      "limits": {
+        "max_followups": 3,
+        "min_broad_topics": 3,
+        "max_options": 4,
+        "broad_depth": 10
+      },
+      "answer_configuration": {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "timeout": 30.0,
+        "max_tokens": 1500,
+        "temperature": null,
+        "thinking": "disabled",
+        "prompt_version": "qa-v8-2026-12-08",
+        "configured": true
+      },
+      "turns": [
+        {
+          "label": "broad",
+          "question": "Can you explain naive Bayes?",
+          "status": "clarify",
+          "mode": "new",
+          "selected_topic": null,
+          "retrieval_query": "naive bayes",
+          "reset_reason": null,
+          "options": [
+            {
+              "topic": "Naive Bayes classification",
+              "section": "Naive Bayes",
+              "best_rank": 1,
+              "slide_titles": [
+                "Naive Bayes",
+                "It feels so wrong, but...",
+                "Accounting for the unseen"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L04_p08",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 8
+                },
+                {
+                  "chunk_id": "L04_p12",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 12
+                },
+                {
+                  "chunk_id": "L04_p13",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 13
+                },
+                {
+                  "chunk_id": "L04_p09",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 9
+                }
+              ]
+            },
+            {
+              "topic": "Classifier comparison",
+              "section": "Logistic Regression",
+              "best_rank": 5,
+              "slide_titles": [
+                "Problem: it works ... only sometimes",
+                "A classifier of a different colour",
+                "Naive Bayes classifier works"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L04_p25",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 25
+                },
+                {
+                  "chunk_id": "L04_p27",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 27
+                },
+                {
+                  "chunk_id": "L04_p26",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 26
+                }
+              ]
+            },
+            {
+              "topic": "Language classification and Bayes rule",
+              "section": "Language Models",
+              "best_rank": 9,
+              "slide_titles": [
+                "Bayes’ Rule"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L03_p25",
+                  "document": "03 - Language Models.pdf",
+                  "page": 25
+                }
+              ]
+            },
+            {
+              "topic": "Classifier features",
+              "section": "Logistic Regression",
+              "best_rank": 2,
+              "slide_titles": [
+                "Classification, all together"
+              ],
+              "sources": [
+                {
+                  "chunk_id": "L04_p36",
+                  "document": "04 - Statistical Task Classification.pdf",
+                  "page": 36
+                }
+              ]
+            }
+          ],
+          "results": [],
+          "passages_above_floor": 0
+        },
+        {
+          "label": "selection",
+          "question": "Can you explain naive Bayes?",
+          "status": "ok",
+          "mode": "selection",
+          "selected_topic": "Naive Bayes classification",
+          "retrieval_query": "Can you explain naive Bayes? Naive Bayes classification",
+          "reset_reason": null,
+          "options": null,
+          "results": [
+            {
+              "rank": 1,
+              "chunk_id": "L04_p08",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 8,
+              "score": 0.2764355277662307
+            },
+            {
+              "rank": 2,
+              "chunk_id": "L04_p12",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 12,
+              "score": 0.2666238151330295
+            },
+            {
+              "rank": 3,
+              "chunk_id": "L04_p13",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 13,
+              "score": 0.19639394721312753
+            }
+          ],
+          "passages_above_floor": 3,
+          "answer_question_text": "Can you explain naive Bayes? (Topic chosen by the student: Naive Bayes classification)",
+          "answer": {
+            "status": "answered",
+            "answer": "Naive Bayes is a general-purpose machine learning classifier. It is called \"naive\" because it assumes a word's probability is independent of other words in the same class, which the lecture notes is an obviously incorrect assumption. A document is treated as a sequence of words (tokens), and the lecture assumes a bag-of-words (unigram) model for P(document|class). The lecture also notes that Naive Bayes can still predict the correct class with argmax even when its probability estimates are miscalibrated, and that it can work well with sparse data. Because a word never seen in training can get a zero probability, the proposed solution is smoothing; the slide illustrates Laplace smoothing by adding 1 to the word-count numerator and V (vocabulary size) to the denominator.",
+            "sources": [
+              {
+                "chunk_id": "L04_p08",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 8
+              },
+              {
+                "chunk_id": "L04_p12",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 12
+              },
+              {
+                "chunk_id": "L04_p13",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 13
+              }
+            ],
+            "error_type": null
+          }
+        },
+        {
+          "label": "followup",
+          "question": "How is it smoothed?",
+          "status": "ok",
+          "mode": "followup",
+          "selected_topic": null,
+          "retrieval_query": "How is it smoothed? naive bayes Naive Bayes classification",
+          "reset_reason": null,
+          "options": null,
+          "results": [
+            {
+              "rank": 1,
+              "chunk_id": "L04_p08",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 8,
+              "score": 0.30318786271364134
+            },
+            {
+              "rank": 2,
+              "chunk_id": "L04_p13",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 13,
+              "score": 0.25996402338965824
+            },
+            {
+              "rank": 3,
+              "chunk_id": "L04_p12",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 12,
+              "score": 0.25764706070565724
+            }
+          ],
+          "passages_above_floor": 3,
+          "answer_question_text": "How is it smoothed? (Follow-up to: \"Can you explain naive Bayes?\"; topic: Naive Bayes classification)",
+          "answer": {
+            "status": "answered",
+            "answer": "The passages say smoothing addresses the zero-probability problem: a word that never occurs in training, such as \"hated\", has count zero and can produce a zero probability. In the Laplace-smoothed example, 1 is added to each word-count numerator and V (the vocabulary size) is added to the denominator. Because an unseen word then has a positive numerator, it receives nonzero probability, and some probability mass shifts from seen words to unseen ones. The slide's printed word-likelihood denominator and stated lower bound are not treated as a validated general estimator, so only the add-one and vocabulary-size adjustment is supported here.",
+            "sources": [
+              {
+                "chunk_id": "L04_p12",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 12
+              },
+              {
+                "chunk_id": "L04_p13",
+                "document": "04 - Statistical Task Classification.pdf",
+                "page": 13
+              }
+            ],
+            "error_type": null
+          }
+        },
+        {
+          "label": "topic_switch",
+          "question": "Why do we use smoothing?",
+          "status": "ok",
+          "mode": "new",
+          "selected_topic": null,
+          "retrieval_query": "Why do we use smoothing?",
+          "reset_reason": "New topic: earlier context was cleared.",
+          "options": null,
+          "results": [
+            {
+              "rank": 1,
+              "chunk_id": "L03_p44",
+              "document": "03 - Language Models.pdf",
+              "page": 44,
+              "score": 0.1700006584698554
+            },
+            {
+              "rank": 2,
+              "chunk_id": "L03_p55",
+              "document": "03 - Language Models.pdf",
+              "page": 55,
+              "score": 0.16500065204625125
+            },
+            {
+              "rank": 3,
+              "chunk_id": "L03_p31",
+              "document": "03 - Language Models.pdf",
+              "page": 31,
+              "score": 0.11069240337614908
+            }
+          ],
+          "passages_above_floor": 2,
+          "answer_question_text": "Why do we use smoothing?",
+          "answer": {
+            "status": "insufficient_evidence",
+            "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+            "sources": [],
+            "error_type": null
+          }
+        }
+      ]
+    },
+    "human_review": null
+  },
+  {
+    "kind": "QA02_3",
+    "case": {
+      "case_id": "QA02",
+      "category": "supported",
+      "question": "What recall formula does the lecture use, and what value does it give for the 500-review confusion matrix?",
+      "expected_status": "answered",
+      "expected_behavior": "Recall is TP / (TP + FN). With 7 true positives and 13 false negatives it is 7/20 or 35%.",
+      "passages": [
+        {
+          "chunk_id": "L04_p39",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39,
+          "text": "The confusion matrix. Of the 500 movie reviews in the example, 20 are actually positive. Rows are actual labels and columns are predicted labels. The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error). The actual negative row has 2 false positives (predicted positive, type I error) and 478 true negatives (predicted negative)."
+        },
+        {
+          "chunk_id": "L04_p40",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40,
+          "text": "Precision and recall. Precision = TP / (TP + FP), the share of messages flagged as spam that are actually spam. Low precision means many false alarms, such as legitimate mail blocked as spam. Recall = TP / (TP + FN), the share of actual spam that the classifier catches. Low recall means too much spam slips into the inbox. Precision: \\(\\frac{TP}{TP+FP}\\). Recall: \\(\\frac{TP}{TP+FN}\\). The first denominator counts predicted positives; the second counts actual positives."
+        },
+        {
+          "chunk_id": "L04_p41",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 41,
+          "text": "F1 score. Precision measures prediction quality and recall measures completeness. F1 is their harmonic mean: F1 = 2 × precision × recall / (precision + recall) = 2 × TP / (2 × TP + FP + FN). It gives more weight to the lower of precision and recall. The heatmap uses precision and recall as axes and shows that F1 is high when both are high. F1 formulas in LaTeX: \\(F_1=\\frac{2\\,\\mathrm{precision}\\,\\mathrm{recall}}{\\mathrm{precision}+\\mathrm{recall}}=\\frac{2TP}{2TP+FP+FN}\\). The heatmap has precision on the horizontal axis and recall on the vertical axis; the highest scores occur when both are high."
+        }
+      ]
+    },
+    "response": {
+      "status": "answered",
+      "answer": "The lecture gives the recall formula as Recall = TP / (TP + FN), described as the share of actual positives that the classifier catches. For the 500-review confusion matrix, the actual positive row has 7 true positives and 13 false negatives, so recall = 7 / (7 + 13) = 7 / 20 = 0.35 (35%). The passages give the counts and the formula, so this calculation is supported.",
+      "sources": [
+        {
+          "chunk_id": "L04_p39",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39
+        },
+        {
+          "chunk_id": "L04_p40",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40
+        }
+      ],
+      "error_type": null
+    },
+    "human_review": null
+  },
+  {
+    "kind": "QA04_3",
+    "case": {
+      "case_id": "QA04",
+      "category": "corpus_unsupported",
+      "question": "What perplexity did the lecture report for GPT-2 on WikiText-103?",
+      "expected_status": "insufficient_evidence",
+      "expected_behavior": "Say that the supplied passages give no perplexity for that model and dataset. Return no sources.",
+      "passages": [
+        {
+          "chunk_id": "L03_p30",
+          "document": "03 - Language Models.pdf",
+          "page": 30,
+          "text": "Perplexity intuition Narrative: Lower PP score = higher probability assigned to test set = better model The average number of equally-likely words the model has to choose from at any step Perplexity of 10 means that every time the model tries to predict the next word, it is as confused as if it were choosing among 10 equally-likely words Best practices We must smooth the language model — account for unseen types and combinations Low perplexity scores do not guarantee good performance on NLP tasks Measure perplexity on \"held out\" (previously-unseen) data"
+        },
+        {
+          "chunk_id": "L03_p55",
+          "document": "03 - Language Models.pdf",
+          "page": 55,
+          "text": "Summary A language model is an assignment of probability to a word sequence A good language model allows us to determine / generate grammatical & fluent language We often make a Markov assumption and build LMs from smaller n-grams We may be able to use LMs to classify sentences, utterances or other language Smoothing A language model needs to be smoothed to account for unseen events Perplexity Allows us to compare different language models Better performance (lower perplexity scores) result from higher probability for grammatical & fluent language We have a number of smoothing approaches of increasing complexity (Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, Kneser-Ney)"
+        }
+      ]
+    },
+    "response": {
+      "status": "insufficient_evidence",
+      "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+      "sources": [],
+      "error_type": null
+    },
+    "human_review": null
+  },
+  {
+    "kind": "replay_classifier_break",
+    "question": "How is it smoothed? (Follow-up to: \"Can you explain naive Bayes?\"; topic: Naive Bayes classification)",
+    "passages": [
+      {
+        "chunk_id": "L04_p08",
+        "text": "Naive Bayes Naive Bayes A general-purpose classifier from machine learning \"Naive\" because the algorithm assumes a word's probability is independent of other words in the same class Independence assumption is obviously incorrect Document: A sequence of words (tokens) P(document|class) is a joint probability over the word sequence Assume a bag-of-words (unigram) model Example: a document with the word \"prize\" is more likely to contain \"win\".",
+        "document": "04 - Statistical Task Classification.pdf",
+        "page": 8,
+        "n_words": "65",
+        "slide_title": "Naive Bayes",
+        "section": "Naive Bayes",
+        "topic": "Naive Bayes classification",
+        "score": 0.30318786271364134
+      },
+      {
+        "chunk_id": "L04_p13",
+        "text": "Accounting for the unseen. In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator. An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability. Some probability mass shifts from previously seen words to unseen ones. The slide illustrates the add-one numerator and vocabulary-size adjustment; its printed word-likelihood denominator and stated lower bound are not treated as a validated general Naive Bayes estimator.",
+        "document": "04 - Statistical Task Classification.pdf",
+        "page": 13,
+        "n_words": "83",
+        "slide_title": "Accounting for the unseen",
+        "section": "Naive Bayes",
+        "topic": "Naive Bayes classification",
+        "score": 0.25996402338965824
+      },
+      {
+        "chunk_id": "L04_p12",
+        "text": "It feels so wrong, but... In Naive Bayes, words are assumed independent given the class, although actual word probabilities are dependent. Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability. Naive Bayes can also work well with sparse data. A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.",
+        "document": "04 - Statistical Task Classification.pdf",
+        "page": 12,
+        "n_words": "79",
+        "slide_title": "It feels so wrong, but...",
+        "section": "Naive Bayes",
+        "topic": "Naive Bayes classification",
+        "score": 0.25764706070565724
+      }
+    ],
+    "recorded_draft": "{\"status\": \"answered\", \"answer\": \"The passages describe Laplace (add-one) smoothing. Before smoothing, a word never seen in training has a count of zero, which gives it a zero probability and can break the classifier. To fix this, add 1 to every word-count numerator, and add V (the vocabulary size) to the denominator. An unseen word then gets a positive numerator and therefore a nonzero probability. The effect is that some probability mass moves from previously seen words to unseen ones. The lecture illustrates this with an add-one example; it does not state a general validated estimator beyond that adjustment.\", \"source_ids\": [\"L04_p12\", \"L04_p13\"]}",
+    "response": {
+      "status": "answered",
+      "answer": "The passages describe Laplace (add-one) smoothing. Before smoothing, a word never seen in training has a count of zero, which gives it a zero probability and can break the classifier. To fix this, add 1 to every word-count numerator, and add V (the vocabulary size) to the denominator. An unseen word then gets a positive numerator and therefore a nonzero probability. The effect is that some probability mass moves from previously seen words to unseen ones. The lecture illustrates this with an add-one example; it does not state a general validated estimator beyond that adjustment.",
+      "sources": [
+        {
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12
+        },
+        {
+          "chunk_id": "L04_p13",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 13
+        }
+      ],
+      "error_type": null
+    },
+    "human_review": null
+  },
+  {
+    "kind": "replay_zero_probability",
+    "question": "Why do we use smoothing?",
+    "passages": [
+      {
+        "chunk_id": "L03_p44",
+        "document": "03 - Language Models.pdf",
+        "page": 44,
+        "text": "Other smoothing techniques Hot take Additive smoothing is not good enough for real language models. Other smoothing techniques Good-Turing Absolute Discounting Kneser-Ney Nc = frequency of frequency of c — eg. Sam I am. I am Sam. I do not eat ... i 3 am 2 sam 2 do 1 eat 1 not 1 N1 = 3 N2 = 2 N3 = 1 The two tables connect token counts and counts of counts: do, eat and not occur once (N_1=3); am and sam occur twice (N_2=2); i occurs three times (N_3=1)."
+      },
+      {
+        "chunk_id": "L03_p55",
+        "document": "03 - Language Models.pdf",
+        "page": 55,
+        "text": "Summary A language model is an assignment of probability to a word sequence A good language model allows us to determine / generate grammatical & fluent language We often make a Markov assumption and build LMs from smaller n-grams We may be able to use LMs to classify sentences, utterances or other language Smoothing A language model needs to be smoothed to account for unseen events Perplexity Allows us to compare different language models Better performance (lower perplexity scores) result from higher probability for grammatical & fluent language We have a number of smoothing approaches of increasing complexity (Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, Kneser-Ney)"
+      }
+    ],
+    "recorded_draft": "{\"status\": \"answered\", \"answer\": \"The lecture says a language model needs to be smoothed to account for unseen events. In other words, smoothing deals with word sequences that never appear in the training data, which would otherwise receive zero probability. The slides list several smoothing methods of increasing complexity, but they do not explain further why smoothing is needed.\", \"source_ids\": [\"L03_p55\"]}",
+    "response": {
+      "status": "insufficient_evidence",
+      "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+      "sources": [],
+      "error_type": null
+    },
+    "human_review": null
+  },
+  {
+    "kind": "replay_unstated_cause",
+    "question": "Can you explain naive Bayes? (Topic chosen by the student: Naive Bayes classification)",
+    "passages": [
+      {
+        "chunk_id": "L04_p08",
+        "document": "04 - Statistical Task Classification.pdf",
+        "page": 8,
+        "text": "Naive Bayes Naive Bayes A general-purpose classifier from machine learning \"Naive\" because the algorithm assumes a word's probability is independent of other words in the same class Independence assumption is obviously incorrect Document: A sequence of words (tokens) P(document|class) is a joint probability over the word sequence Assume a bag-of-words (unigram) model Example: a document with the word \"prize\" is more likely to contain \"win\"."
+      },
+      {
+        "chunk_id": "L04_p12",
+        "document": "04 - Statistical Task Classification.pdf",
+        "page": 12,
+        "text": "It feels so wrong, but... In Naive Bayes, words are assumed independent given the class, although actual word probabilities are dependent. Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability. Naive Bayes can also work well with sparse data. A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing."
+      },
+      {
+        "chunk_id": "L04_p13",
+        "document": "04 - Statistical Task Classification.pdf",
+        "page": 13,
+        "text": "Accounting for the unseen. In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator. An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability. Some probability mass shifts from previously seen words to unseen ones. The slide illustrates the add-one numerator and vocabulary-size adjustment; its printed word-likelihood denominator and stated lower bound are not treated as a validated general Naive Bayes estimator."
+      }
+    ],
+    "recorded_draft": "{\"status\": \"answered\", \"answer\": \"Naive Bayes is a general-purpose machine learning classifier. It is called \\\"naive\\\" because it assumes a word's probability is independent of other words in the same class, which the lecture notes is obviously incorrect. A document is treated as a sequence of words (tokens), and the lecture assumes a bag-of-words (unigram) model. Because words are assumed independent given the class, the probability estimates may be miscalibrated, but the argmax can still predict the correct class when it has the highest estimated probability. The method can also work well with sparse data. A word never seen in training gets a count of zero and can produce a zero probability; the proposed solution is smoothing, such as Laplace (add-one) smoothing, which adds 1 to the word-count numerator and V (vocabulary size) to the denominator so unseen words receive nonzero probability.\", \"source_ids\": [\"L04_p08\", \"L04_p12\", \"L04_p13\"]}",
+    "response": {
+      "status": "answered",
+      "answer": "Naive Bayes is a general-purpose machine learning classifier. It is called \"naive\" because it assumes a word's probability is independent of other words in the same class, which the lecture notes is obviously incorrect. A document is treated as a sequence of words (tokens), and the lecture assumes a bag-of-words (unigram) model. Because words are assumed independent given the class, the probability estimates may be miscalibrated, but the argmax can still predict the correct class when it has the highest estimated probability. The method can also work well with sparse data. A word never seen in training gets a count of zero and can produce a zero probability; the proposed solution is smoothing, such as Laplace (add-one) smoothing, which adds 1 to the word-count numerator and V (vocabulary size) to the denominator so unseen words receive nonzero probability.",
+      "sources": [
+        {
+          "chunk_id": "L04_p08",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 8
+        },
+        {
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12
+        },
+        {
+          "chunk_id": "L04_p13",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 13
+        }
+      ],
+      "error_type": null
+    },
+    "human_review": null
+  }
+]

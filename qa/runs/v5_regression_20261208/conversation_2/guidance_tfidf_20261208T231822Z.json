@@ -1,0 +1,261 @@
+{
+  "issue": 18,
+  "created_utc": "20261208T231822Z",
+  "method": "tfidf",
+  "top_k": 3,
+  "corpus": {
+    "path": "chunks.csv",
+    "sha256": "c7d80bd7864e190c85c0261ac03bd38f32c47fbfe9b03f8c1101f15027e19b69"
+  },
+  "git_revision": "88c5d3cfe8562786d10dea747dfa3de86ab75ccd",
+  "git_dirty": false,
+  "limits": {
+    "max_followups": 3,
+    "min_broad_topics": 3,
+    "max_options": 4,
+    "broad_depth": 10
+  },
+  "answer_configuration": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "timeout": 30.0,
+    "max_tokens": 1500,
+    "temperature": null,
+    "thinking": "disabled",
+    "prompt_version": "qa-v5-2026-12-08",
+    "configured": true
+  },
+  "turns": [
+    {
+      "label": "broad",
+      "question": "Can you explain naive Bayes?",
+      "status": "clarify",
+      "mode": "new",
+      "selected_topic": null,
+      "retrieval_query": "naive bayes",
+      "reset_reason": null,
+      "options": [
+        {
+          "topic": "Naive Bayes classification",
+          "section": "Naive Bayes",
+          "best_rank": 1,
+          "slide_titles": [
+            "Naive Bayes",
+            "It feels so wrong, but...",
+            "Accounting for the unseen"
+          ],
+          "sources": [
+            {
+              "chunk_id": "L04_p08",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 8
+            },
+            {
+              "chunk_id": "L04_p12",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 12
+            },
+            {
+              "chunk_id": "L04_p13",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 13
+            },
+            {
+              "chunk_id": "L04_p09",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 9
+            }
+          ]
+        },
+        {
+          "topic": "Classifier comparison",
+          "section": "Logistic Regression",
+          "best_rank": 5,
+          "slide_titles": [
+            "Problem: it works ... only sometimes",
+            "A classifier of a different colour",
+            "Naive Bayes classifier works"
+          ],
+          "sources": [
+            {
+              "chunk_id": "L04_p25",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 25
+            },
+            {
+              "chunk_id": "L04_p27",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 27
+            },
+            {
+              "chunk_id": "L04_p26",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 26
+            }
+          ]
+        },
+        {
+          "topic": "Language classification and Bayes rule",
+          "section": "Language Models",
+          "best_rank": 9,
+          "slide_titles": [
+            "Bayes’ Rule"
+          ],
+          "sources": [
+            {
+              "chunk_id": "L03_p25",
+              "document": "03 - Language Models.pdf",
+              "page": 25
+            }
+          ]
+        },
+        {
+          "topic": "Classifier features",
+          "section": "Logistic Regression",
+          "best_rank": 2,
+          "slide_titles": [
+            "Classification, all together"
+          ],
+          "sources": [
+            {
+              "chunk_id": "L04_p36",
+              "document": "04 - Statistical Task Classification.pdf",
+              "page": 36
+            }
+          ]
+        }
+      ],
+      "results": [],
+      "passages_above_floor": 0
+    },
+    {
+      "label": "selection",
+      "question": "Can you explain naive Bayes?",
+      "status": "ok",
+      "mode": "selection",
+      "selected_topic": "Naive Bayes classification",
+      "retrieval_query": "Can you explain naive Bayes? Naive Bayes classification",
+      "reset_reason": null,
+      "options": null,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "L04_p08",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 8,
+          "score": 0.2764355277662307
+        },
+        {
+          "rank": 2,
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12,
+          "score": 0.2666238151330295
+        },
+        {
+          "rank": 3,
+          "chunk_id": "L04_p13",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 13,
+          "score": 0.19639394721312753
+        }
+      ],
+      "passages_above_floor": 3,
+      "answer_question_text": "Can you explain naive Bayes? (Topic chosen by the student: Naive Bayes classification)",
+      "answer": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "label": "followup",
+      "question": "How is it smoothed?",
+      "status": "ok",
+      "mode": "followup",
+      "selected_topic": null,
+      "retrieval_query": "How is it smoothed? naive bayes Naive Bayes classification",
+      "reset_reason": null,
+      "options": null,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "L04_p08",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 8,
+          "score": 0.30318786271364134
+        },
+        {
+          "rank": 2,
+          "chunk_id": "L04_p13",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 13,
+          "score": 0.25996402338965824
+        },
+        {
+          "rank": 3,
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12,
+          "score": 0.25764706070565724
+        }
+      ],
+      "passages_above_floor": 3,
+      "answer_question_text": "How is it smoothed? (Follow-up to: \"Can you explain naive Bayes?\"; topic: Naive Bayes classification)",
+      "answer": {
+        "status": "insufficient_evidence",
+        "answer": "The supplied lecture passages do not cover this question in enough detail to give a supported answer.",
+        "sources": [],
+        "error_type": null
+      }
+    },
+    {
+      "label": "topic_switch",
+      "question": "Why do we use smoothing?",
+      "status": "ok",
+      "mode": "new",
+      "selected_topic": null,
+      "retrieval_query": "Why do we use smoothing?",
+      "reset_reason": "New topic: earlier context was cleared.",
+      "options": null,
+      "results": [
+        {
+          "rank": 1,
+          "chunk_id": "L03_p44",
+          "document": "03 - Language Models.pdf",
+          "page": 44,
+          "score": 0.1700006584698554
+        },
+        {
+          "rank": 2,
+          "chunk_id": "L03_p55",
+          "document": "03 - Language Models.pdf",
+          "page": 55,
+          "score": 0.16500065204625125
+        },
+        {
+          "rank": 3,
+          "chunk_id": "L03_p31",
+          "document": "03 - Language Models.pdf",
+          "page": 31,
+          "score": 0.11069240337614908
+        }
+      ],
+      "passages_above_floor": 2,
+      "answer_question_text": "Why do we use smoothing?",
+      "answer": {
+        "status": "answered",
+        "answer": "The lecture summary says that a language model needs to be smoothed to account for unseen events. Smoothing is one of the approaches listed for this purpose (such as Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, and Kneser-Ney). The slides do not explain further why unseen events matter in more detail.",
+        "sources": [
+          {
+            "chunk_id": "L03_p55",
+            "document": "03 - Language Models.pdf",
+            "page": 55
+          }
+        ],
+        "error_type": null
+      }
+    }
+  ]
+}
