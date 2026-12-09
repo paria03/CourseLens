@@ -18,7 +18,8 @@ date: "December 8, 2026"
 **Shared work.** Together we chose the course module and agreed on the
 dataset fields. Paria and Krishna built the question set and the feature
 explanation while Angelina finished the data. As a team we reviewed the
-labels, verified source references and rehearsed the recording.
+labels and verified source references. The final presentation slides, script
+and full-team rehearsal were still pending when this report was written.
 
 # 2. Problem and scope
 
