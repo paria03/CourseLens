@@ -88,97 +88,112 @@ see [app setup/demo](app.md#demo) and record effective model/prompt/settings.
 For plotting, use the README's temporary output directory rather than replacing
 the committed official figures during setup checks.
 
-## Issue #23: release audit — December 8, 2026
+## Issue #23: current release audit
 
-**Not frozen.** The checked baseline is main commit
-`50c0aef7ba25292f4ac34d1eaa2af5c683e6ea72`. This is an audited starting
-revision, not an approved final submission SHA. Do not tag or record it as the
-final release while the gates below remain open.
+**Not frozen.** The audited code baseline is merged main
+`740bd386214a5ea1e34cdec57fa1be7f6d8f73aa` (PR #49). This is a tested
+candidate, not the final submission SHA. PR #50 records this audit only;
+merging an audit cannot waive the remaining material/rehearsal gates.
 
 | Gate | Status and evidence |
 | --- | --- |
-| Retrieval/dependency integration | Pass for this baseline: #19 merged; root install includes all three components. Clean-checkout evidence above reports 241 tests and 81 compatible packages. |
-| Corpus and official comparisons | Pass for baseline identity: frozen issue-27-v1 and all four dataset hashes match; historical baseline artifacts unchanged. Official run metadata identifies its own code/environment. Current installed transitive versions differ as recorded in #19; do not present a new runtime as a rerun of those official results. |
-| Model identities | GloVe checksum and MiniLM full revision remain the pinned resources in the official metadata. Passage-cache identity includes actual settings and dependency versions. |
-| QA review/provenance | Pass for assessment integrity: all 33 fixed-case responses still match source JSONL rows and frozen evidence; all three summaries regenerate exactly. The four-turn replay matches questions, rankings, evidence-floor exclusions and exact sources. These are exposed-case assessments, not held-out QA accuracy. |
-| Grounding release decision | **Blocked on #48.** Paria explicitly chose “fix and retest before freezing.” A candidate v3 prompt is drafted separately; 241 offline tests pass, but live testing still reproduced the topic-switch grounding failure in 1/3 runs. Original v1/v2 recordings and failures remain intact. |
-| Clarification/follow-up routing | Implemented under #18; existing automated tests and replay pass. For the required “Can you explain probability?” example, Keyword → “Probability and unigrams” retains L03_p08/p10/p12 at the unchanged floor (3.0 each). TF-IDF's same selection retains no passages; use an honest insufficient-evidence state there. A live supported probability answer is not yet reverified for the release. |
-| Final report (#20) | **Pending.** No docs/final/ artifact or final-report link is present in main or the issue discussion. Component sections exist: docs/retrieval.md, docs/report_app.md and docs/report_evaluation.md. Angelina owns assembly/exports. |
-| Final slides/script (#21) | **Pending.** No slides/ or final presentation-script artifact/link is available to check against implemented behavior and saved figures. Historical Update 2 material is not final-release evidence. |
-| Rehearsal (#22) | **Pending.** No recorded full-team timing/audio/demo-machine confirmation or backup-demo evidence is available in the issue. Software checks cannot replace the three-person rehearsal. |
-| Public code/access and file hygiene | Repository reports public visibility; anonymous access to the main README returned HTTP 200. Tracked-file/credential-pattern/ignore-rule audit passed without exposing values. Actual Canvas/deliverable links and exports must still be checked at submission. |
+| Required code/data work | #15, #16, #18, #19 and #27 are closed. Frozen issue-27-v1, four dataset hashes and historical baseline hashes match the official manifest. No corpus/scoring changes or new official benchmark runs. |
+| Grounding fix #48 | **Complete and merged in #49.** Both Krishna and Angelina approved exact head `37d1802`; merge `740bd38` includes it. |
+| Independent semantic acceptance | Krishna accepted corrected offline outputs: 18/18 acceptable outcomes, 15/15 supported/cited answers, 3/3 scope fixes, 3/3 formula calculations, 3/3 refusals and 28/28 source references. This is offline renderer replay, not a new live or held-out evaluation. Original V11 independent result remains 12/15; all failures and original judgments are preserved. |
+| QA provenance and software replay | All QA artifact manifests verified; 33 historical fixed-case responses still match original records/frozen evidence and all three summaries regenerate. Original four-turn routing/questions/floors/sources replay correctly. Current renderer replay at the merged code retains all 18 scenarios, 28 full passages, three restored qualifications and three 0.35 calculations, with zero provider calls. |
+| Clean setup/runtime | New Python 3.12.16 environment installed from root requirements at the exact main SHA; 81 packages compatible. 262/262 tests passed; all four actual retrievers and updated answer UI smoke checks passed as detailed below. |
+| Model identity | Same pinned GloVe checksum and MiniLM revision as #19/official manifest; real-model search uses cached weights offline. Current runtime does not replace the official benchmark environment. |
+| Broad probability example | Required route remains in scope: Keyword → Probability and unigrams has three eligible passages; TF-IDF's equivalent selection must honestly report insufficient evidence. Final demo-machine/provider demonstration belongs to #21–22 and is not claimed from software fixtures. |
+| Final report #20 | **Pending.** Exists in unmerged #51, latest checked head `8c6927e391ff54dc3d9383f8c75d1155bc9bdb8e`, not in main. Its editable source now includes the approved full-passage behavior, stored session fields, initial versus independent 12/15 and corrected offline 15/15 findings, with pending markers removed. Final export inspection, required reviews and merge remain pending. Angelina owns these files. |
+| Final slides/script #21 | **Pending.** No final slide/script artifact or link is recorded in this issue or merged repository. Historical Update 2 decks do not satisfy this gate. |
+| Full-team rehearsal #22 | **Pending.** No full-team timing, all-speaker audio/handoffs, intended-machine/provider check or labelled backup evidence is recorded. Automated checks cannot establish these facts. |
+| Access and hygiene | Public repository; anonymous pinned README returned HTTP 200. Tracked-path/pattern/ignore/link checks and actual configured-credential-value scan passed without exposing values. Instructor/TA access to final deliverable links still needs verification when supplied. |
 
-### Grounding fix and live regression gate
+### Accepted grounding evidence and behavior
 
-The focused follow-up is [#48](https://github.com/paria03/CourseLens/issues/48),
-assigned to the QA owner. Paria is preparing a candidate change for Angelina's
-review. The candidate is deliberately separate from this audit, so an audit
-merge cannot silently change model behavior or close the grounding gate.
+- [Merged fix and both approvals](https://github.com/paria03/CourseLens/pull/49).
+- [Original V11 live evidence](../qa/runs/v11_regression_20261208/README.md):
+  30 calls/18 scenarios. Preserve the initial assessment separately from
+  Krishna's original independent 12/15 support judgment.
+- [Context correction and saved outputs](../qa/runs/v11_context_replay/README.md):
+  no new provider calls; the corrected renderer shows each selected supplied
+  passage in full once, retaining example conditions and estimator caveats.
+- [Krishna's corrected independent approval](https://github.com/paria03/CourseLens/pull/49)
+  and Angelina's approval are recorded on exact head `37d1802` in the PR.
 
-At the initial audit, credentials were missing. They were subsequently
-configured locally and all 15 predeclared v3 live regression/control calls
-completed on December 8, 2026, at clean revision `427f2e1`. Initial review
-found the old follow-up claim absent in 3/3 runs, but the topic-switch
-zero-probability overclaim persisted in 1/3. Formula controls passed 3/3,
-unsupported controls refused 3/3, and there were no provider errors.
-[Full test evidence on draft #49](https://github.com/paria03/CourseLens/pull/49)
-is pending Krishna's independent claim review. The release gate remains
-failed; credentials are no longer the blocker. No extra repetitions were
-made after seeing the failure. Keys were neither printed nor committed.
+The rendered material is the reviewed corpus, including team transcriptions
+and notes, not exclusively verbatim slide wording. The model contributes
+selection, not explanatory prose in the final answer. Basic arithmetic is
+computed locally from selected rules/values; numeric presence does not prove
+correct symbol-to-value binding. Two model calls add cost/latency and full
+passages produce longer answers. No general semantic guarantee or held-out
+QA accuracy is claimed. These limitations must appear in the final materials.
 
-Before any live call, fix the model/settings and repetition plan. Retest the
-same TF-IDF top-3 conversation; retain every attempt and the exact QA question,
-ordered eligible text, floor exclusions, prompt/model/configuration, code SHA
-and sources. Judge every factual claim, not merely answered/refused status.
-Also check the supported recall/formula control (QA02) and an unsupported
-control (QA04), so a refusal-everywhere change is not accepted. Repetitions
-and controls remain exposed regression checks, not a clean held-out benchmark.
-Krishna should assess claim support independently. Live results are linked above; no successful correction is claimed in this audit.
+### Checks on the merged candidate
 
-### Final-material cross-check still required
+Checks run from a separate clean checkout, with generated outputs outside it.
+Fresh environment: `/private/tmp/courselens-release-740bd38-venv`, CPython
+3.12.16, installed from root `requirements.txt`. `uv pip check` reports all
+81 packages compatible. Key versions match the #19 runtime table above;
+this is a new environment at the merged candidate SHA, not reuse of the old
+installation or replacement of the official benchmark environment.
 
-Use [the verified requirements](final_requirements.md) as the source, not an
-assumed Update 2 rubric. Before #23 sign-off, check the actual final files for:
+| Current check | Result |
+| --- | --- |
+| Full suite | `python -B -m unittest discover -s tests -q`: **262 passed**, no skips. |
+| Real Streamlit search | Keyword, TF-IDF, checksum-checked GloVe and pinned MiniLM all return exact frozen passage text at top-k 1; empty-query state passes. Model downloads blocked with `HF_HUB_OFFLINE=1`; temporary embedding caches only. |
+| Integrated updated answer UI | Real retrieval → source/floor validation → evidence selection → full-passage rendering passes answered, insufficient-evidence, timeout and missing-credential states. Provider replies are fixtures, with network blocked; original draft is not displayed and passages remain visible. This is software verification, not semantic accuracy. |
+| Synthetic evaluator | All four actual methods pass two-question predictions/hits, grouped metrics, complete metadata and input hashes in a temporary dataset. No official held-out/result files overwritten. |
+| Server startup | Temporary merged-code Streamlit server on loopback passed HTTP 200 / `ok` health check and was stopped afterward. This does not update the user's separately running app or prove the intended demo-machine rehearsal. |
+| Recorded QA replay | All historical fixed-case summaries/provenance and four-turn routing/evidence/source replay pass. Full-context replay from merged main passes all 18 saved scenarios, 28 full passages and three 0.35 calculations; no new model outputs. |
+| Artifact/access/hygiene | All QA artifact manifests, official frozen/historical hashes, tracked paths, ignore rules and README local links pass; configured credential values absent from tracked bytes; anonymous pinned README HTTP 200. |
 
-- All six sections: team, description, background, data/features, algorithms
-  and results; methods and numbers must match saved artifacts.
-- Every teammate speaking; approximately 12 minutes plus 3 minutes of live
-  questions, and the team's approximately 10-minute recording plan.
-- The broad-query selection path, bounded follow-up/topic reset and restored
-  formula/visual example, with exact source pages and honest failure disclosure.
-- Historical TF-IDF figures distinguished from final frozen-corpus comparisons;
-  QA exposed-case status agreement distinguished from support assessment.
-- Correct editable files/exports, working instructor-accessible links, and
-  confirmation of whether the group contract changed. #24 records submission.
+Machine-local verification logs (not final submission deliverables):
+`/private/tmp/release-740bd38-tests.log`,
+`/private/tmp/release-740bd38-models.log`,
+`/private/tmp/release-740bd38-ui.log`,
+`/private/tmp/release-740bd38-evaluator.log`, and
+`/private/tmp/courselens-release-context-740bd38/summary.json`.
+The committed context replay runner and the root test command reproduce the
+core checks. For all-method model search use the documented
+`python -m qa.smoke_app --no-answers --out /tmp/search-smoke.json` after
+installing/caching the pinned resources as described in the app/retrieval docs.
+Provider-generated evidence comes from #49; this release audit makes no new
+paid provider calls.
 
-Once #48, #20, #21 and #22 are complete, synchronize to merged main, rerun the
-checks affected by any fixes, inspect final exports, and record the exact
-approved final code SHA and artifact locations. Only then freeze and close
-#23. This audit does not waive any requirement or reduce project scope.
+### Final-material cross-check
+
+Use [the verified requirements](final_requirements.md), not assumed Update 2
+rules. Before freeze, inspect actual final source files, exports and links for:
+
+- All six sections: team, description, background, data/features, algorithms,
+  results; methods and numbers must match saved artifacts.
+- All teammates speaking: approximately 12 minutes plus 3 minutes live Q&A;
+  the team's recording plan is about 10 minutes.
+- Probability → subtopic/slide-title selection → sourced answer, bounded
+  follow-up/topic reset, and a verified formula/visual example.
+- Historical TF-IDF separated from final frozen-corpus comparisons; initial
+  versus independent QA assessment and live versus offline replay distinguished.
+- Full-passage selection/local arithmetic behavior, authorship note, scope and
+  variable-binding limits; deferred P2 features explicitly identified.
+- Editable source and required exports, accessible instructor/TA links, plus
+  confirmation whether the group contract changed. #24 records submission.
 
 ## Issue #23: final submission checklist
 
-These checks remain separate from environment setup. Complete them with the
-final report/slides and the team before freezing a revision.
+- [x] Required code/data fixes and their owner reviews complete (#15–19, #27, #48).
+- [x] #48 disposition: both owners approved corrected behavior and #49 merged.
+- [x] Frozen datasets, historical artifacts, QA provenance and source identities verified.
+- [x] Public code access and tracked-file/credential checks passed.
+- [x] Clean-checkout installation, tests and integrated smoke checks complete.
+- [ ] Final report #20: updated candidate exists in #51; final export inspection, approval and merge pending.
+- [ ] Final slides/script #21 verified against rubric, implementation and saved results.
+- [ ] Team rehearsal #22 verifies audio/timing/handoffs, intended demo machine,
+  cached models/provider access and labelled backup demo.
+- [ ] Final deliverable links/exports accessible to instructor and TAs, no secrets.
+- [ ] Record the exact approved final commit SHA and artifact locations after
+  all gates pass; no unreviewed edits after freeze. Actual submission is #24.
 
-- [ ] Required PRs, teammate reviews and the final rubric checklist are complete.
-- [ ] Verify clarification and limited follow-ups on the intended demo machine,
-  including stale-context handling on topic/corpus/method changes.
-- [ ] Record release disposition for the two confirmed unsupported claims in
-  the follow-up/topic-switch conversation; installation verification does not
-  resolve them. See the #16 assessment and related #11/#18 behavior.
-- [ ] Frozen corpus/version/hash and model settings match final reported runs;
-  coordinated data changes trigger affected evaluation reruns.
-- [ ] Independent QA support/refusal/citation findings and exposed-case limits
-  are accurately represented in the final materials.
-- [ ] Final figures/report/slides/script match saved results and actual behavior.
-- [ ] Rehearsal checks cached models, provider access, audio, timing, all speakers
-  and a clearly labeled backup demo (#22).
-- [ ] Clean-checkout install and integrated smoke checks pass on release code.
-- [ ] Repository/deliverable links are accessible and exports contain no secrets.
-- [ ] Record final full commit SHA and artifact locations; no unreviewed edits
-  after freeze. Record actual submission confirmation under #24.
-
-Clarification/follow-ups (#18), reviewed corpus work (#27) and final QA/results
-are required release gates. Any scope reduction requires an explicit project
-owner decision and matching changes to final claims.
+#18 and #27 remain required commitments. No scope reduction or waiver is
+inferred from the completed technical checks. Keep #23 open until all final
+materials and rehearsal evidence are available and checked.
