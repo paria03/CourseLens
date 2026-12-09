@@ -14,6 +14,7 @@ only offers methods that retrieval.available_methods() reports as implemented.
 
 import csv
 import hashlib
+from html import escape
 import re
 from pathlib import Path
 
@@ -43,8 +44,8 @@ OPTIONAL_METADATA_FIELDS = (
 METHOD_LABELS = {
     "keyword": "Keyword",
     "tfidf": "TF-IDF",
-    "word_embeddings": "Word embeddings",
-    "sentence_transformer": "Sentence transformer",
+    "word_embeddings": "GloVe · Word embeddings",
+    "sentence_transformer": "MiniLM · Sentence transformer",
 }
 
 # Cache of built retrievers, keyed by method + corpus path + corpus content.
@@ -256,9 +257,10 @@ def render_answer(st, result):
 def main():
     import streamlit as st
 
-    st.set_page_config(page_title="CourseLens", layout="centered")
-    st.title("CourseLens")
-    st.caption("Search lecture passages, then optionally ask for an answer grounded in them.")
+    st.set_page_config(page_title="CourseLens — Your lecture companion", page_icon="📖",
+                       layout="wide")
+    styles = (PROJECT_FOLDER / "ui_styles.css").read_text(encoding="utf-8")
+    st.html(f"<style>{styles}</style>")
     env, env_problem = load_env()
 
     # Streamlit re-executes this script on every interaction, so the module-level
@@ -278,19 +280,50 @@ def main():
         st.error(f"Could not read the lecture corpus: {type(error).__name__}: {error}")
         return
 
-    st.markdown("**Scope:** searches cover only these lectures:")
-    st.markdown("\n".join(f"- {name}" for name in scope))
+    with st.sidebar:
+        st.html('''<div class="brand"><div class="brand-icon">C<span>l</span></div>
+            <div>CourseLens<small>A LITTLE CLARITY FOR YOUR COURSE</small></div></div>''')
+        st.html('<div class="sidebar-label">YOUR LIBRARY</div>')
+        st.caption("Search is limited to these course lectures.")
+        for number, name in enumerate(scope, start=1):
+            title = re.sub(r"^\d+\s*[-–]\s*", "", Path(name).stem)
+            st.html(f'''<div class="lecture"><span class="lecture-number">0{number}</span>
+                <div><strong>{escape(title)}</strong><small>{escape(name)}</small></div></div>''')
+        st.html('<div class="sidebar-label sidebar-gap">A SIMPLE WAY TO STUDY</div>')
+        st.markdown("**1. Ask a question**  \nChoose a search method and find relevant slides.")
+        st.markdown("**2. Follow the evidence**  \nRead the passages and original PDF page references.")
+        st.markdown("**3. Go a little deeper**  \nRequest a grounded answer or ask a short follow-up.")
+        st.divider()
+        st.caption("Grounded answers use the retrieved course material. If it is insufficient, the app will say so.")
+        st.html('<div class="team-credit">MADE BY TEAM KAP<br><strong>Angelina · Krishna · Paria</strong></div>')
+
+    st.html(f'''<div class="hero">
+        <div class="eyebrow"><span></span> YOUR LECTURE COMPANION</div>
+        <h1>Less searching.<br><em>More understanding.</em></h1>
+        <p>Find the right slide, explore an idea, and keep the evidence close.</p>
+        <div class="library-summary"><span><strong>{len(scope):02d}</strong> course lectures</span>
+            <span><strong>{len(methods):02d}</strong> search methods</span>
+            <span class="source-note">Original PDF page references</span></div>
+        </div>''')
 
     if not methods:
         st.error("No retrieval methods are available yet.")
         return
 
     with st.form("search"):
-        question = st.text_input("Question", placeholder="Why do we use smoothing?")
-        method = st.selectbox("Retrieval method", methods,
-                              format_func=lambda m: METHOD_LABELS.get(m, m))
-        top_k = st.slider("Number of passages (top-k)", 1, MAX_TOP_K, DEFAULT_TOP_K)
-        submitted = st.form_submit_button("Search")
+        st.html('<div class="form-heading">What would you like to understand?</div>')
+        question = st.text_input("Question", placeholder="For example, why do we use smoothing?",
+                                 label_visibility="collapsed")
+        left, right = st.columns([1.2, 1], gap="large")
+        with left:
+            method = st.selectbox("Retrieval method", methods,
+                                  format_func=lambda m: METHOD_LABELS.get(m, m),
+                                  help="Keyword counts shared words. TF-IDF weights distinctive words. "
+                                       "GloVe and MiniLM compare text embeddings.")
+        with right:
+            top_k = st.slider("Number of passages (top-k)", 1, MAX_TOP_K, DEFAULT_TOP_K)
+        submitted = st.form_submit_button("Search", type="primary", width="stretch")
+        st.caption("Search first. You can request a grounded answer once you have passages.")
 
     state = st.session_state
     state.setdefault("guidance_context", None)   # bounded follow-up context (#18), this session only
@@ -319,15 +352,17 @@ def main():
                    "Press Search to ask again with this method.")
         return
     if pending:
+        st.subheader("Let's narrow it down")
         st.info(f"\"{escape_markdown(pending['question'])}\" covers several lecture topics. "
                 "Pick one so the answer can focus on it:")
         for index, option in enumerate(pending["options"]):
             pages = ", ".join(f"{s['document']} p.{s['page']}" for s in option["sources"])
-            if st.button(option["topic"], key=f"topic-{index}"):
-                run(pending["question"], selected_topic=option["topic"])
-                st.rerun()
-            st.caption(f"Topic (editorial). Slides: {escape_markdown('; '.join(option['slide_titles']))}"
-                       f" · Sources: {escape_markdown(pages)}")
+            with st.container(border=True, key=f"topic-card-{index}"):
+                if st.button(option["topic"], key=f"topic-{index}", width="stretch"):
+                    run(pending["question"], selected_topic=option["topic"])
+                    st.rerun()
+                st.caption(f"Topic (editorial). Slides: {escape_markdown('; '.join(option['slide_titles']))}"
+                           f" · Sources: {escape_markdown(pages)}")
         if st.button("Search my question as typed", key="topic-none"):
             run(pending["question"], clarify=False)
             st.rerun()
@@ -335,6 +370,11 @@ def main():
 
     search = state.get("last_search")
     if search is None:
+        st.html('''<div class="empty-state"><div class="empty-mark">↗</div>
+            <h3>Start with a question. Find your way in.</h3>
+            <p>Your lecture passages and source references will appear here.</p>
+            <div class="question-ideas"><span>Why do we use smoothing?</span>
+            <span>What is the Markov assumption?</span></div></div>''')
         return
     response, searched_method = search["response"], search["method"]
     if response.get("reset_reason"):
@@ -354,31 +394,39 @@ def main():
     label = METHOD_LABELS.get(searched_method, searched_method)
     st.markdown(f"**Question:** {escape_markdown(search['question'].strip())} · **Method:** {label}")
 
-    if env_problem:
-        st.caption(f"Grounded answers are unavailable: .env could not be read ({env_problem}). "
-                   "Search still works.")
-    elif not describe_configuration(env)["configured"]:
-        st.caption("Grounded answers are not configured (see .env.example); search still works.")
-    if st.button("Get grounded answer", help="Answer using only the passages below."):
-        with st.spinner("Generating a grounded answer..."):
-            st.session_state["last_answer"] = run_answer(answer_text(search["question"], response),
-                                                    searched_method, response["results"], env=env,
-                                                    env_problem=env_problem)
-    if "last_answer" in st.session_state:
-        render_answer(st, st.session_state["last_answer"])
+    with st.container(border=True, key="answer-panel"):
+        st.html('<div class="form-heading">Bring the evidence together</div>')
+        st.caption("Get an answer built from checked course passages, with sources you can follow.")
+        if env_problem:
+            st.caption(f"Grounded answers are unavailable: .env could not be read ({env_problem}). "
+                       "Search still works.")
+        elif not describe_configuration(env)["configured"]:
+            st.caption("Grounded answers are not configured (see .env.example); search still works.")
+        if st.button("Get grounded answer", help="Answer using only the passages below."):
+            with st.spinner("Checking the course evidence..."):
+                st.session_state["last_answer"] = run_answer(answer_text(search["question"], response),
+                                                        searched_method, response["results"], env=env,
+                                                        env_problem=env_problem)
+        if "last_answer" in st.session_state:
+            render_answer(st, st.session_state["last_answer"])
 
     # Evidence stays visible whatever the answer status.
     st.subheader("Retrieved passages")
     st.caption(f"{response['message']} Scores are {label} similarity "
                "values, not answer confidence, and are not comparable across methods.")
     for result in response["results"]:
-        st.markdown(f"**{result['rank']}. {escape_markdown(result['document'])}, page {result['page']}**")
-        details = [f"Chunk `{result['chunk_id']}`", f"score {result['score']:.3f}"]
-        details += [f"{label_}: {escape_markdown(value)}" for label_, value in result["metadata"]]
-        st.caption(" · ".join(details))
-        # st.text does no Markdown or HTML parsing, so passage text (LaTeX,
-        # indentation, line breaks) is shown exactly as stored in the corpus.
-        st.text(result["text"], width="stretch")
+        with st.container(border=True, key=f"passage-{result['rank']}"):
+            st.html(f'''<div class="result-source"><span class="rank">{result['rank']:02d}</span>
+                <span>{escape(result['document'])}</span><span class="page-tag">Page {result['page']}</span></div>''')
+            title = result["source_metadata"].get("slide_title")
+            if title:
+                st.markdown(f"### {escape_markdown(title)}")
+            details = [f"Chunk `{result['chunk_id']}`", f"score {result['score']:.3f}"]
+            details += [f"{label_}: {escape_markdown(value)}" for label_, value in result["metadata"]
+                        if label_ != "Slide title"]
+            st.caption(" · ".join(details))
+            # Keep the original passage literal, including LaTeX and line breaks.
+            st.text(result["text"], width="stretch")
 
     if state.guidance_context is not None:
         st.caption(f"You can ask up to {response.get('followups_left', 0)} short follow-up(s) such as "
