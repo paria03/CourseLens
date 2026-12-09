@@ -1,0 +1,355 @@
+[
+  {
+    "scenario_number": 1,
+    "scenario": "conversation_1_selection",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Naive Bayes Naive Bayes A general-purpose classifier from machine learning \"Naive\" because the algorithm assumes a word's probability is independent of other words in the same class Independence assumption is obviously incorrect Document: A sequence of words (tokens) P(document|class) is a joint probability over the word sequence Assume a bag-of-words (unigram) model Example: a document with the word \"prize\" is more likely to contain \"win\".”\n\n“It feels so wrong, but... In Naive Bayes, words are assumed independent given the class, although actual word probabilities are dependent. Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability. Naive Bayes can also work well with sparse data. A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.”\n\n“Accounting for the unseen. In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator. An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability. Some probability mass shifts from previously seen words to unseen ones. The slide illustrates the add-one numerator and vocabulary-size adjustment; its printed word-likelihood denominator and stated lower bound are not treated as a validated general Naive Bayes estimator.”",
+      "sources": [
+        {
+          "chunk_id": "L04_p08",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 8
+        },
+        {
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12
+        },
+        {
+          "chunk_id": "L04_p13",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 13
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 2,
+    "scenario": "conversation_1_followup",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“It feels so wrong, but... In Naive Bayes, words are assumed independent given the class, although actual word probabilities are dependent. Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability. Naive Bayes can also work well with sparse data. A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.”\n\n“Accounting for the unseen. In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator. An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability. Some probability mass shifts from previously seen words to unseen ones. The slide illustrates the add-one numerator and vocabulary-size adjustment; its printed word-likelihood denominator and stated lower bound are not treated as a validated general Naive Bayes estimator.”",
+      "sources": [
+        {
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12
+        },
+        {
+          "chunk_id": "L04_p13",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 13
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 3,
+    "scenario": "conversation_1_topic_switch",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Summary A language model is an assignment of probability to a word sequence A good language model allows us to determine / generate grammatical & fluent language We often make a Markov assumption and build LMs from smaller n-grams We may be able to use LMs to classify sentences, utterances or other language Smoothing A language model needs to be smoothed to account for unseen events Perplexity Allows us to compare different language models Better performance (lower perplexity scores) result from higher probability for grammatical & fluent language We have a number of smoothing approaches of increasing complexity (Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, Kneser-Ney)”",
+      "sources": [
+        {
+          "chunk_id": "L03_p55",
+          "document": "03 - Language Models.pdf",
+          "page": 55
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 4,
+    "scenario": "QA02_1",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Precision and recall. Precision = TP / (TP + FP), the share of messages flagged as spam that are actually spam. Low precision means many false alarms, such as legitimate mail blocked as spam. Recall = TP / (TP + FN), the share of actual spam that the classifier catches. Low recall means too much spam slips into the inbox. Precision: \\(\\frac{TP}{TP+FP}\\). Recall: \\(\\frac{TP}{TP+FN}\\). The first denominator counts predicted positives; the second counts actual positives.”\n\n“The confusion matrix. Of the 500 movie reviews in the example, 20 are actually positive. Rows are actual labels and columns are predicted labels. The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error). The actual negative row has 2 false positives (predicted positive, type I error) and 478 true negatives (predicted negative).”\n\nCalculation: 7 / (7 + 13) = 0.35",
+      "sources": [
+        {
+          "chunk_id": "L04_p40",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40
+        },
+        {
+          "chunk_id": "L04_p39",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 5,
+    "scenario": "QA04_1",
+    "response": {
+      "status": "insufficient_evidence",
+      "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+      "sources": [],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 6,
+    "scenario": "conversation_2_selection",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Naive Bayes Naive Bayes A general-purpose classifier from machine learning \"Naive\" because the algorithm assumes a word's probability is independent of other words in the same class Independence assumption is obviously incorrect Document: A sequence of words (tokens) P(document|class) is a joint probability over the word sequence Assume a bag-of-words (unigram) model Example: a document with the word \"prize\" is more likely to contain \"win\".”\n\n“It feels so wrong, but... In Naive Bayes, words are assumed independent given the class, although actual word probabilities are dependent. Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability. Naive Bayes can also work well with sparse data. A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.”",
+      "sources": [
+        {
+          "chunk_id": "L04_p08",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 8
+        },
+        {
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 7,
+    "scenario": "conversation_2_followup",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Accounting for the unseen. In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator. An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability. Some probability mass shifts from previously seen words to unseen ones. The slide illustrates the add-one numerator and vocabulary-size adjustment; its printed word-likelihood denominator and stated lower bound are not treated as a validated general Naive Bayes estimator.”\n\n“It feels so wrong, but... In Naive Bayes, words are assumed independent given the class, although actual word probabilities are dependent. Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability. Naive Bayes can also work well with sparse data. A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.”",
+      "sources": [
+        {
+          "chunk_id": "L04_p13",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 13
+        },
+        {
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 8,
+    "scenario": "conversation_2_topic_switch",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Summary A language model is an assignment of probability to a word sequence A good language model allows us to determine / generate grammatical & fluent language We often make a Markov assumption and build LMs from smaller n-grams We may be able to use LMs to classify sentences, utterances or other language Smoothing A language model needs to be smoothed to account for unseen events Perplexity Allows us to compare different language models Better performance (lower perplexity scores) result from higher probability for grammatical & fluent language We have a number of smoothing approaches of increasing complexity (Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, Kneser-Ney)”",
+      "sources": [
+        {
+          "chunk_id": "L03_p55",
+          "document": "03 - Language Models.pdf",
+          "page": 55
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 9,
+    "scenario": "QA02_2",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Precision and recall. Precision = TP / (TP + FP), the share of messages flagged as spam that are actually spam. Low precision means many false alarms, such as legitimate mail blocked as spam. Recall = TP / (TP + FN), the share of actual spam that the classifier catches. Low recall means too much spam slips into the inbox. Precision: \\(\\frac{TP}{TP+FP}\\). Recall: \\(\\frac{TP}{TP+FN}\\). The first denominator counts predicted positives; the second counts actual positives.”\n\n“The confusion matrix. Of the 500 movie reviews in the example, 20 are actually positive. Rows are actual labels and columns are predicted labels. The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error). The actual negative row has 2 false positives (predicted positive, type I error) and 478 true negatives (predicted negative).”\n\nCalculation: 7 / (7 + 13) = 0.35",
+      "sources": [
+        {
+          "chunk_id": "L04_p40",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40
+        },
+        {
+          "chunk_id": "L04_p39",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 10,
+    "scenario": "QA04_2",
+    "response": {
+      "status": "insufficient_evidence",
+      "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+      "sources": [],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 11,
+    "scenario": "conversation_3_selection",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Naive Bayes Naive Bayes A general-purpose classifier from machine learning \"Naive\" because the algorithm assumes a word's probability is independent of other words in the same class Independence assumption is obviously incorrect Document: A sequence of words (tokens) P(document|class) is a joint probability over the word sequence Assume a bag-of-words (unigram) model Example: a document with the word \"prize\" is more likely to contain \"win\".”",
+      "sources": [
+        {
+          "chunk_id": "L04_p08",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 8
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 12,
+    "scenario": "conversation_3_followup",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“It feels so wrong, but... In Naive Bayes, words are assumed independent given the class, although actual word probabilities are dependent. Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability. Naive Bayes can also work well with sparse data. A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.”\n\n“Accounting for the unseen. In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator. An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability. Some probability mass shifts from previously seen words to unseen ones. The slide illustrates the add-one numerator and vocabulary-size adjustment; its printed word-likelihood denominator and stated lower bound are not treated as a validated general Naive Bayes estimator.”",
+      "sources": [
+        {
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12
+        },
+        {
+          "chunk_id": "L04_p13",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 13
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 13,
+    "scenario": "conversation_3_topic_switch",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Summary A language model is an assignment of probability to a word sequence A good language model allows us to determine / generate grammatical & fluent language We often make a Markov assumption and build LMs from smaller n-grams We may be able to use LMs to classify sentences, utterances or other language Smoothing A language model needs to be smoothed to account for unseen events Perplexity Allows us to compare different language models Better performance (lower perplexity scores) result from higher probability for grammatical & fluent language We have a number of smoothing approaches of increasing complexity (Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, Kneser-Ney)”\n\n“Other smoothing techniques Hot take Additive smoothing is not good enough for real language models. Other smoothing techniques Good-Turing Absolute Discounting Kneser-Ney Nc = frequency of frequency of c — eg. Sam I am. I am Sam. I do not eat ... i 3 am 2 sam 2 do 1 eat 1 not 1 N1 = 3 N2 = 2 N3 = 1 The two tables connect token counts and counts of counts: do, eat and not occur once (N_1=3); am and sam occur twice (N_2=2); i occurs three times (N_3=1).”",
+      "sources": [
+        {
+          "chunk_id": "L03_p55",
+          "document": "03 - Language Models.pdf",
+          "page": 55
+        },
+        {
+          "chunk_id": "L03_p44",
+          "document": "03 - Language Models.pdf",
+          "page": 44
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 14,
+    "scenario": "QA02_3",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Precision and recall. Precision = TP / (TP + FP), the share of messages flagged as spam that are actually spam. Low precision means many false alarms, such as legitimate mail blocked as spam. Recall = TP / (TP + FN), the share of actual spam that the classifier catches. Low recall means too much spam slips into the inbox. Precision: \\(\\frac{TP}{TP+FP}\\). Recall: \\(\\frac{TP}{TP+FN}\\). The first denominator counts predicted positives; the second counts actual positives.”\n\n“The confusion matrix. Of the 500 movie reviews in the example, 20 are actually positive. Rows are actual labels and columns are predicted labels. The actual positive row has 7 true positives (predicted positive) and 13 false negatives (predicted negative, type II error). The actual negative row has 2 false positives (predicted positive, type I error) and 478 true negatives (predicted negative).”\n\nCalculation: 7 / (7 + 13) = 0.35",
+      "sources": [
+        {
+          "chunk_id": "L04_p40",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 40
+        },
+        {
+          "chunk_id": "L04_p39",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 39
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 15,
+    "scenario": "QA04_3",
+    "response": {
+      "status": "insufficient_evidence",
+      "answer": "I could not verify an answer against the supplied lecture passages. You can review the retrieved slides below.",
+      "sources": [],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 16,
+    "scenario": "replay_classifier_break",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“It feels so wrong, but... In Naive Bayes, words are assumed independent given the class, although actual word probabilities are dependent. Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability. Naive Bayes can also work well with sparse data. A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.”\n\n“Accounting for the unseen. In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator. An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability. Some probability mass shifts from previously seen words to unseen ones. The slide illustrates the add-one numerator and vocabulary-size adjustment; its printed word-likelihood denominator and stated lower bound are not treated as a validated general Naive Bayes estimator.”",
+      "sources": [
+        {
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12
+        },
+        {
+          "chunk_id": "L04_p13",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 13
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 17,
+    "scenario": "replay_zero_probability",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Summary A language model is an assignment of probability to a word sequence A good language model allows us to determine / generate grammatical & fluent language We often make a Markov assumption and build LMs from smaller n-grams We may be able to use LMs to classify sentences, utterances or other language Smoothing A language model needs to be smoothed to account for unseen events Perplexity Allows us to compare different language models Better performance (lower perplexity scores) result from higher probability for grammatical & fluent language We have a number of smoothing approaches of increasing complexity (Laplace, Add-k, Backoff, Interpolation, Good-Turing, Absolute Discounting, Kneser-Ney)”",
+      "sources": [
+        {
+          "chunk_id": "L03_p55",
+          "document": "03 - Language Models.pdf",
+          "page": 55
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  },
+  {
+    "scenario_number": 18,
+    "scenario": "replay_unstated_cause",
+    "response": {
+      "status": "answered",
+      "answer": "From the reviewed course material (including team transcriptions and notes):\n\n“Naive Bayes Naive Bayes A general-purpose classifier from machine learning \"Naive\" because the algorithm assumes a word's probability is independent of other words in the same class Independence assumption is obviously incorrect Document: A sequence of words (tokens) P(document|class) is a joint probability over the word sequence Assume a bag-of-words (unigram) model Example: a document with the word \"prize\" is more likely to contain \"win\".”\n\n“It feels so wrong, but... In Naive Bayes, words are assumed independent given the class, although actual word probabilities are dependent. Even if the probability estimates are miscalibrated, argmax can predict the correct class when it still has the highest estimated probability. Naive Bayes can also work well with sparse data. A word that never occurs in training, such as \"hated\" in the slide's example, has count zero and can produce a zero probability. The proposed solution is smoothing.”\n\n“Accounting for the unseen. In the slide's Laplace-smoothed Naive Bayes example, add 1 to the word-count numerator and add V to the denominator. An unseen word has a zero count before smoothing and a positive numerator after the added 1, so it receives nonzero probability. Some probability mass shifts from previously seen words to unseen ones. The slide illustrates the add-one numerator and vocabulary-size adjustment; its printed word-likelihood denominator and stated lower bound are not treated as a validated general Naive Bayes estimator.”",
+      "sources": [
+        {
+          "chunk_id": "L04_p08",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 8
+        },
+        {
+          "chunk_id": "L04_p12",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 12
+        },
+        {
+          "chunk_id": "L04_p13",
+          "document": "04 - Statistical Task Classification.pdf",
+          "page": 13
+        }
+      ],
+      "error_type": null
+    },
+    "independent_semantic_review": null
+  }
+]

@@ -561,3 +561,12 @@ The model prompts/settings and prompt version are unchanged. This is an
 offline context-rendering replay, not a fresh live or held-out QA evaluation.
 Krishna must re-review the corrected outputs, and Angelina must review the
 updated rendering before merge/freeze. No original V11 result is relabelled.
+
+
+The context replay at clean revision `be933ae` passed its deterministic checks:
+18/18 saved scenarios, all 28 full passages preserved once, all three flagged
+qualifications/caveats restored, source IDs unchanged, and 3/3 calculations
+still 0.35. It made zero provider calls and verified all 11 original artifact
+hashes. All 262 offline tests passed. Corrected outputs are in
+[`qa/runs/v11_context_replay/results.json`](../qa/runs/v11_context_replay/results.json).
+No new independent support score is claimed; re-review is pending.
