@@ -29,8 +29,8 @@ zero probabilities. Plain keyword search misses that kind of match.
 
 CourseLens is a study assistant for course materials. A student types a
 natural-language question; the system returns the lecture slides most likely
-to answer it, with document and page, and can optionally write a short answer
-that cites only those slides. The design works for any set of lecture slides;
+to answer it, with document and page, and can optionally build a short answer
+from those slides, made of verified slide passages and checked arithmetic. The design works for any set of lecture slides;
 for this project we limited it to two modules of one course.
 
 **Scope.** Two CS 467 lecture PDFs: *03 – Language Models* (55 pages) and
@@ -43,7 +43,7 @@ chatbot.
 |---|---|
 | Slide retrieval with source document and page (4 methods) | Implemented |
 | Streamlit app with method selector and top-k | Implemented (`app.py`, `docs/app.md`) |
-| Grounded answers with code-checked citations | Implemented (`qa/`, `docs/report_app.md`) |
+| Grounded answers from verified slide passages | Implemented (`qa/`, `docs/report_app.md`; #48, PR #49) |
 | Per-method evidence floors (refuse when retrieval is weak) | Implemented (`qa/evidence_floors.json`) |
 | Broad-query clarification and up to 3 follow-ups (#18) | Implemented (`qa/query_guidance.py`, `docs/app.md`); rule-based, no extra model calls |
 | Multimodal retrieval over slide images | Deferred (future work) |
@@ -132,18 +132,36 @@ None of the models was trained or fine-tuned on our questions.
 2. **App.** A local Streamlit UI lists the implemented methods, shows each
    result's rank, document, page, chunk ID, score and verbatim passage text,
    and rebuilds the index when the corpus bytes change.
-3. **Grounded answers.** `qa.answer_question` sends the question and the
-   retrieved passages, and nothing else, to an LLM (Anthropic Claude Haiku
-   5.5, `claude-haiku-5-5`, prompt `qa-v2-2026-12-06`). The model returns
-   JSON with `source_ids`; code then checks every ID against the supplied
-   passages. A citation to an unsupplied passage rejects the whole answer
-   (`ungrounded_citation`), and an uncited answer is downgraded to
-   `insufficient_evidence`. Provider failures are reported separately from
-   evidence judgements.
+3. **Grounded answers (final design, #48).** Free-text answers proved
+   hard to keep within the evidence (Section 7.4), so the final design never
+   shows model-written explanations:
+   - *Draft.* Claude Haiku 5.5 (`claude-haiku-5-5`, thinking disabled,
+     prompt `qa-v11-2026-12-08`) receives the question and the eligible
+     retrieved passages and returns a draft with cited chunk IDs. Every ID is
+     checked against the supplied passages. The draft text is never
+     displayed.
+   - *Evidence selection.* Claude Sonnet 5.5 (`claude-sonnet-5-5`, thinking
+     `between_tools`, JSON-schema output) sees only the passages the draft
+     cited and selects up to six exact quotations, plus an optional
+     calculation.
+   - *Checks in code.* Each quotation must be an exact substring of its
+     cited passage. A calculation must use a formula quoted from the evidence
+     and numbers that appear in it, and is computed locally with only
+     +, −, ×, ÷ and parentheses. Any failed check returns
+     `invalid_response`.
+   - *Display.* The answer shows the full passage of each selected source
+     once (so qualifications and caveats stay attached), labelled as reviewed
+     course material including team transcriptions and notes, followed by any
+     computed result. Refusals use one fixed local message rather than model
+     text.
+
+   Provider failures are reported separately from evidence judgements. The
+   checker model and its thinking mode are separately configurable
+   (`COURSELENS_LLM_CHECK_MODEL`, `COURSELENS_LLM_CHECK_THINKING`).
 4. **Evidence floors.** Scores are not comparable across methods, so each
    method has its own floor, calibrated only on the development run
    `issue-15-dev`: keyword 3.0 shared words, TF-IDF 0.163, GloVe 0.776,
-   MiniLM 0.412. Passages below the floor are dropped before the model is
+   MiniLM 0.412. Passages below the floor are dropped before any model is
    called.
 5. **Clarification and follow-ups (#18).** A short generic question ("Can
    you explain naive Bayes?") is searched on its own; if the matching
@@ -235,11 +253,14 @@ Corpus `issue-27-v1` (91 chunks), question-file hashes recorded in
 - One held-out question is worth 5 points overall and 10 points within a
   subgroup, so one-hit gaps are not meaningful differences.
 
-## 7.4 Grounded-answer evaluation (#16)
+## 7.4 Grounded-answer evaluation (#16, #48)
+
+### Free-text answers (history)
 
 Source: `docs/report_evaluation.md` and `results/qa_review/real_provider/`.
-Cases: `data/qa_cases.csv`, corpus `issue-27-v1`. Claude Haiku 5.5, fixed passages (retrieval, evidence floors and history
-bypassed), judged by Krishna and adjudicated with Paria on PR #46.
+Cases: `data/qa_cases.csv`, corpus `issue-27-v1`. Claude Haiku 5.5, fixed
+passages (retrieval, evidence floors and history bypassed), judged by Krishna
+and adjudicated with Paria on PR #46.
 
 | Measure | v1, no thinking, 500 tok (`064857Z`) | v1, default thinking, 1500 tok (`070026Z`) | **v2, no thinking, 1500 tok (`071725Z`)** |
 |---|---:|---:|---:|
@@ -253,32 +274,53 @@ bypassed), judged by Krishna and adjudicated with Paria on PR #46.
 Run IDs are the `grounding_20261207T…Z` records in `qa/runs/`. Both v1 runs
 inferred an add-k value from an add-one example (QA07); v2 declined. QA06
 was answered by the app's local empty-input refusal, with no model call, and
-is included in the 7/7 refusal count. **All 11
-cases were exposed during prompt tuning and no held-out QA cases were
-evaluated**, so these are development results. The runs also differ in
+is included in the 7/7 refusal count. All 11 cases were exposed during prompt
+tuning and no held-out QA cases were evaluated. The runs also differ in
 thinking and token settings, so they cannot isolate the prompt change.
 
-**Recorded conversation (#18 demo).** Run
-`qa/runs/guidance_tfidf_20261208T084150Z.json` (TF-IDF, top-k 3, corpus
-`issue-27-v1`, git `c47ea8f`, clean tree, v2 configuration), reviewed in
-`results/qa_review/real_provider/guidance-20261208T084150Z.json`:
+In a full conversation the v2 design failed. In the recorded #18 demo
+(`qa/runs/guidance_tfidf_20261208T084150Z.json`, TF-IDF, top-k 3, git
+`c47ea8f`), routing passed 4/4 turns and source metadata matched 6/6, but
+**only 1 of 3 answers was fully supported**. A follow-up said a zero
+probability "can break the classifier", and a topic-switch answer made an
+unqualified zero-probability claim; the cited slides state neither. Two
+mocked probes checked routing only, with zero model replies.
 
-- Routing (clarify → topic choice → follow-up → topic switch) passed **4/4** turns.
-- All **3/3** attempted answers returned `answered` and their source metadata
-  matched (6/6 citations), but **factual support passed only 1/3** and
-  claim-level citation support 1/3.
-- The follow-up "How is it smoothed?" added that a zero probability "can
-  break the classifier", which the cited slides (L04 pp. 12–13) do not say.
-  After the topic switch, the smoothing answer made an unqualified
-  zero-probability claim beyond the eligible slides (L03 pp. 44, 55).
+Issue #48 then ran predeclared live regression tests on these exposed cases
+(`qa/runs/v3_…` to `v10_regression_20261208/`, all attempts kept). Prompt
+rules alone (v3–v8) and an LLM support checker (v5–v10) did not remove the
+unsupported additions. Krishna's independent review of v3, for example,
+found 8/12 answers fully supported and 0/3 topic switches supported, against
+11/12 in the initial review. v9 failed on checker configuration (HTTP 400)
+rather than judgement.
 
-A correct route and correct source metadata did not guarantee a grounded
-answer. This is one selected conversation. Two separate mocked probes
-(`results/qa_review/mocked/guidance-routing.json`) checked routing only:
-both passed, with zero model replies, so they say nothing about answer
-quality. **[PENDING #23 retest]** A fix
-for these two failures is being prepared and retested before the final
-freeze; the original answers and judgements above remain as recorded.
+### Final design: verified passages (v11)
+
+Live run `qa/runs/v11_regression_20261208/` at clean revision `1c97f9f`,
+corpus `issue-27-v1`, configuration as in Section 6: 18 predeclared
+scenarios (three repeats each of a topic selection, a follow-up, a topic
+switch, a recall calculation (QA02) and an unsupported question (QA04), plus
+the three historical bad drafts replayed), 30 provider calls, no errors,
+retries or extra runs. Display context was then corrected and the saved
+selections re-rendered offline (`qa/runs/v11_context_replay/`, revision
+`be933ae`, zero provider calls).
+
+| Measure | Initial review (Paria) | Independent, live v11 (Krishna) | **Independent, context replay (Krishna)** |
+|---|---:|---:|---:|
+| Expected statuses | 18/18 | 18/18 | **18/18** |
+| Fully supported, fully cited answers | 15/15 | 12/15 | **15/15** |
+| Recall calculation (7 / (7 + 13) = 0.35) | 3/3 | 3/3 | **3/3** |
+| Appropriate refusals | 3/3 | 3/3 | **3/3** |
+| Historical overclaims removed | 3/3 | 3/3 | **3/3** |
+| Exact quotations / source references | 52/52, 28/28 | 52/52, 28/28 | **28/28 sources** |
+
+Krishna's live-run review failed three answers (scenarios 1, 7 and 18): a
+shortened L04_p13 quotation dropped "In the slide's Laplace-smoothed Naive
+Bayes example", turning a slide-specific step into a general rule. Showing
+each source's full passage fixed all three. **These are exposed regression
+cases, and the 15/15 result is an offline re-rendering of saved selections,
+not a new live or held-out evaluation.** The final design was not rerun on
+the 11 fixed cases in `data/qa_cases.csv`.
 
 ## 7.5 Retrieval error analysis (#17)
 
@@ -343,8 +385,8 @@ Remaining limits: broad and follow-up detection are rule-based, so unusual
 phrasings are searched as ordinary questions; topics are editorial labels, not
 slide headings; some narrowed topics fall below the evidence floor and
 correctly yield insufficient evidence;
-and clarification was demonstrated on one recorded conversation, in which
-routing was correct but 2 of 3 answers contained unsupported claims
+and in the recorded v2 conversation routing was correct but 2 of 3 answers
+contained unsupported claims, which led to the final verified-passage design
 (Section 7.4).
 
 # 9. Limitations
@@ -358,11 +400,21 @@ routing was correct but 2 of 3 answers contained unsupported claims
   descriptions.
 - **MiniLM window.** 9 of 91 passages exceed 256 tokens and are truncated for
   embedding (full text is still displayed).
-- **QA evaluation** covers 11 fixed cases, all exposed during prompt tuning,
-  on one model; no held-out QA cases were evaluated.
-- **Grounding in conversation.** Correct routing and source metadata did not
-  prevent unsupported claims (1/3 answers fully supported in the recorded
-  demo). **[PENDING #23 retest]**
+- **Answers are selected passages, not explanations.** The final design
+  shows verified slide passages and computed results, so it is safer but
+  less explanatory, and longer when passages are long. It needs two model
+  calls per answer.
+- **Some checks are partial.** Code verifies that quoted numbers appear in
+  the evidence, not which variable each binds to (all recorded recall
+  calculations bound TP = 7 and FN = 13 correctly). It verifies that quotes
+  exist, not that the chosen passages are the most relevant.
+- **Displayed text includes team annotations.** The audited corpus contains
+  team transcriptions and notes as well as lecture wording; answers are
+  labelled accordingly.
+- **QA evaluation is narrow.** The final design was tested on 18 exposed
+  regression scenarios with one answer model and one checker, all from the
+  Anthropic API; its 15/15 result comes from an offline re-rendering. No
+  held-out QA cases were evaluated.
 - **Clarification and follow-ups** are rule-based, capped at three follow-ups, and tested only on scripted examples.
 
 # 10. Future work
@@ -373,7 +425,9 @@ routing was correct but 2 of 3 answers contained unsupported claims
   *From Slides to Chatbots* found helpful.
 - Hybrid retrieval combining TF-IDF and MiniLM scores, tuned only on
   development data.
-- A held-out QA set and claim-level support checks run automatically.
+- A held-out QA set for the verified-passage design.
+- Highlight the verified excerpt inside each displayed passage, and check
+  value-to-variable bindings in calculations.
 - Larger question sets with multiple acceptable slides per question.
 - Extend to more lectures and to transcripts.
 
