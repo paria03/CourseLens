@@ -1,7 +1,7 @@
 /* A quiet, readable shell around Streamlit's native controls. */
 :root {
     --ink: #243d36;
-    --muted: #65756e;
+    --muted: #52665c;
     --green: #147d69;
     --line: #dfe6df;
 }
@@ -18,7 +18,8 @@
 }
 [data-testid="stSidebarUserContent"] { padding: 2.2rem 1.5rem; }
 [data-testid="stSidebar"] p { font-size: 0.88rem; line-height: 1.6; }
-[data-testid="stCaptionContainer"] { color: var(--muted); }
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] p { color: var(--muted); }
 
 .brand { display: flex; gap: 12px; align-items: center; margin: 0 0 3rem; font-size: 25px; font-weight: 700; letter-spacing: -1px; }
 .brand-icon { display: grid; place-content: center; position: relative; width: 42px; height: 44px; flex-shrink: 0; background: var(--green); color: white; border-radius: 12px 12px 4px 12px; font-family: Georgia, serif; font-size: 31px; font-weight: 400; }
@@ -52,6 +53,7 @@
 }
 .form-heading { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; color: var(--ink); margin-bottom: 4px; }
 [data-testid="stTextInput"] input { font-size: 16px; padding: 15px; min-height: 54px; background: #f8faf7; }
+[data-testid="stTextInput"] input::placeholder { color: #65756e; opacity: 1; }
 [data-testid="stTextInputRootElement"] { border: 1px solid #dce4dc; border-radius: 10px; }
 [data-testid="stWidgetLabel"] p { font-size: 12px; font-weight: 600; color: #52665c; }
 [data-baseweb="select"] > div { background: #f5f7f3; border-radius: 9px; }
@@ -64,9 +66,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--green); out
 .empty-state { text-align: center; margin: 37px 0 10px; padding: 25px 10px; }
 .empty-mark { margin: 0 auto 14px; width: 38px; height: 38px; border-radius: 50%; background: #e8eee4; color: var(--green); font-size: 24px; line-height: 36px; }
 .empty-state h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; letter-spacing: -0.3px; color: #43584c; }
-.empty-state p { font-size: 13px; color: #748277; margin: 0; }
+.empty-state p { font-size: 13px; color: var(--muted); margin: 0; }
 .question-ideas { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin-top: 19px; }
-.question-ideas span { border: 1px solid #e0e6dc; border-radius: 7px; padding: 7px 11px; color: #6b7a6e; font-size: 11px; }
+.question-ideas span { border: 1px solid #e0e6dc; border-radius: 7px; padding: 7px 11px; color: var(--muted); font-size: 11px; }
 
 .st-key-answer-panel { background: #edf4ed; border-color: #d5e3d6 !important; border-radius: 14px !important; padding: 22px !important; margin: 12px 0 15px; }
 [class*="st-key-passage-"] { background: white; border-color: var(--line) !important; border-radius: 14px !important; padding: 24px !important; margin-bottom: 10px; }
